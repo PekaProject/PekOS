@@ -134,7 +134,7 @@ static void save(void) {
     folder_changed();
 }
 
-static const char *themes[]={"Берег","Контур","Комета"};
+static const char *themes[]={"Тема1","Тема2","Тема3"};
 static const char *video_name(void) { return models[D2_DEV_VIDEO]; }
 static const char *audio_name(void) {
     return !sound?"Без звуковой карты":models[D2_DEV_AUDIO];
