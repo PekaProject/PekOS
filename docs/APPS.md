@@ -18,7 +18,7 @@
 
 Откройте `.pek` в "Файлах" или нажмите **С диска** в "Программах" (Ctrl + O). Проверьте содержимое пакета перед установкой. У локального файла нет подписи. Берите программы у авторов, которым доверяете.
 
-Начиная с PekOS 1.6, `mkdisk --app` и `task app:pack` сжимают образ D2FS блоками LZ4 по 32 КиБ. Установщик читает блоки по мере обращения и проверяет контрольную сумму каждого. Несжатые пакеты тоже открываются.
+Начиная с PekOS 1.6, `mkdisk --app` и `task pekos:app:pack` сжимают образ D2FS блоками LZ4 по 32 КиБ. Установщик читает блоки по мере обращения и проверяет контрольную сумму каждого. Несжатые пакеты тоже открываются.
 
 Предел одного пакета составляет 128 МиБ вместе со служебными данными D2FS до сжатия. При установке из сети на HDD должны поместиться загруженный пакет и распакованные файлы. С диска или Shared USB установщик читает пакет прямо с носителя.
 
@@ -52,9 +52,9 @@ install A:/mayak.pek
 Соберите пакет в корне проекта. Нужен [d2cc](D2CC.md#сборка).
 
 ```sh
-task cc -- examples/desk/counter.c --ram 65536 --stack 32768 -o examples/publish/counter/counter.d2
-task app:info -- examples/publish/counter/counter.d2 --title Счётчик --icon calc
-task app:pack -- examples/publish/counter -o examples/publish/counter.pek
+task d2:compile -- examples/desk/counter.c --ram 65536 --stack 32768 -o examples/publish/counter/counter.d2
+task pekos:app:info -- examples/publish/counter/counter.d2 --title Счётчик --icon calc
+task pekos:app:pack -- examples/publish/counter -o examples/publish/counter.pek
 ```
 
 Для сетевых выпусков один раз создайте ключ Ed25519 через OpenSSL 3. Выберите свободное имя вне репозитория и сохраните резервную копию. Закрытый ключ нужен только для подписи на вашем компьютере.
@@ -68,7 +68,7 @@ openssl genpkey -algorithm ED25519 -out ../studio.pem
 Для [последнего выпуска на GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) задайте в `package.app` адрес `update=https://github.com/OWNER/REPO/releases/latest/download`. Замените OWNER и REPO, пересоберите пакет и выполните
 
 ```sh
-task app:publish -- examples/publish/counter.pek --key ../studio.pem -o build/single
+task pekos:app:publish -- examples/publish/counter.pek --key ../studio.pem -o build/single
 ```
 
 Прикрепите `index.bin` и все `app-*.part` из этой папки к одному обычному выпуску. Дайте игроку ссылку `https://github.com/OWNER/REPO/releases/latest/download/index.bin` и отпечаток, который напечатала команда. Для следующего выпуска поднимите `version`, снова соберите пакет и подпишите тем же ключом в пустой каталог.
@@ -78,7 +78,7 @@ task app:publish -- examples/publish/counter.pek --key ../studio.pem -o build/si
 В [catalog.json](../examples/publish/catalog.json) задайте имя и адрес своего каталога. Для каждой программы добавьте запись в `apps`. Путь `file` считается от JSON. Адрес `update` программы складывается из адреса каталога и `channel`, например `https://example.org/programs/counter`.
 
 ```sh
-task app:publish -- examples/publish/catalog.json --key ../studio.pem -o build/site
+task pekos:app:publish -- examples/publish/catalog.json --key ../studio.pem -o build/site
 ```
 
 Выложите содержимое `build/site` по адресу каталога, сохранив структуру папок. Игроку хватит одной ссылки. В одном каталоге помещается до 48 карточек и 16 КиБ описания.

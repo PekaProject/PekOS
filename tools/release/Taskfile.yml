@@ -1,0 +1,17 @@
+version: '3'
+tasks:
+  list:
+    desc: Показать тег и имя архива мода
+    cmds: ['{{.PYTHON}} -B tools/release.py list {{.CLI_ARGS}}']
+  build:
+    desc: Собрать мод из тега Git
+    cmds: ['{{.PYTHON}} -B tools/release.py build {{.CLI_ARGS}}']
+  check:
+    desc: Проверить манифест, контрольные суммы и состав выпуска
+    cmds: ['{{.PYTHON}} -B tools/release.py check {{.CLI_ARGS}}']
+  update:build:
+    desc: Собрать PekOS и Dev из чистого архива Git для проверки
+    cmds: ['{{.PYTHON}} -B tools/updates.py build {{.CLI_ARGS}}']
+  update:site:
+    desc: Собрать и проверить содержимое GitHub Pages по опубликованным подписям
+    cmds: ['{{.PYTHON}} -B tools/updates.py site {{.CLI_ARGS}}']

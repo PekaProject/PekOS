@@ -1,0 +1,38 @@
+version: '3'
+tasks:
+  build:
+    desc: Собрать ядро PekOS, программы и установочный диск на 16 МиБ
+    cmds: ['{{.PYTHON}} -B tools/system.py']
+  desk:build:
+    desc: Собрать PekOS, оконные программы и демонстрационный HDD
+    cmds: ['{{.PYTHON}} -B tools/system.py --desk']
+  volume:
+    desc: Создать образ D2FS, добавить или извлечь файлы
+    cmds: ['{{.PYTHON}} -B tools/volume.py {{.CLI_ARGS}}']
+  app:info:
+    desc: Добавить в программу d2cc название, значок и способ запуска
+    cmds: ['{{.PYTHON}} -B tools/appinfo.py {{.CLI_ARGS}}']
+  app:pack:
+    desc: Собрать .pek из папки с package.app
+    cmds: ['{{.PYTHON}} -B tools/app_package.py pack {{.CLI_ARGS}}']
+  app:publish:
+    desc: Подготовить подписанный каталог или файлы для выпуска одного приложения
+    cmds: ['{{.PYTHON}} -B tools/app_package.py publish {{.CLI_ARGS}}']
+  test:fs:
+    desc: Проверить D2FS на гостевом процессоре с обрывами записи
+    cmds:
+      - '{{.PYTHON}} -B tools/toolchain.py cc tests/cases/d2fs.c system/os/fs.c --stack 131072 -o build/d2fs.d2'
+      - '{{.PYTHON}} -B tools/project.py test --suites d2fs'
+  test:
+    desc: Установка ОС со сменного диска, загрузка с HDD и запуск процессов в LuaJIT
+    cmds:
+      - '{{.PYTHON}} -B tools/system.py {{if not (contains "--upgrade-from" .CLI_ARGS)}}--tests{{end}}'
+      - '{{.PYTHON}} -B tools/project.py test --suites system {{.CLI_ARGS}}'
+  test:desk:
+    desc: Рабочий стол, окно приложения, документы и полный экран в PekOS
+    cmds:
+      - task: :pekos:desk:build
+      - '{{.PYTHON}} -B tools/project.py test --suites desk {{.CLI_ARGS}}'
+  package:
+    desc: Упаковать установочный диск и готовый HDD PekOS
+    cmds: ['{{.PYTHON}} -B tools/platform_pack.py pekos']

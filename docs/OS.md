@@ -91,12 +91,12 @@ echo Привет, %1! >> C:/home/log.txt
 
 ## Собственная программа
 
-Для сборки прямо в игре есть [Peka Dev](DEVELOPMENT.md). На обычном компьютере собрать [hello.c](../examples/os/hello.c) и записать его на дискету можно с помощью [d2cc](D2CC.md) и `task volume`. Команды запускаются из корня проекта.
+Для сборки прямо в игре есть [Peka Dev](DEVELOPMENT.md). На обычном компьютере собрать [hello.c](../examples/os/hello.c) и записать его на дискету можно с помощью [d2cc](D2CC.md) и `task pekos:volume`. Команды запускаются из корня проекта.
 
 ```sh
-task cc -- examples/os/hello.c --ram 262144 -o build/hello.d2
-task volume -- create build/data.img --medium data --add GAMES/HELLO.D2=build/hello.d2
-task os -- --data build/data.img
+task d2:compile -- examples/os/hello.c --ram 262144 -o build/hello.d2
+task pekos:volume -- create build/data.img --medium data --add GAMES/HELLO.D2=build/hello.d2
+task voxelcore:os -- --data build/data.img
 ```
 
 Во временном мире появится дискета с программой. После установки PekOS вставьте её в дисковод и наберите `A:/games/hello`. Можно скопировать программу на HDD командой `copy A:/games/hello.d2 C:/apps`.

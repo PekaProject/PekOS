@@ -111,15 +111,15 @@ open.files=@terminal
 
 ## Собственное окно
 
-[Счётчик](../examples/desk/counter.c) использует только заголовки SDK и вызовы PekOS. Для знакомства выполните `task desk -- --data build/desk-example.img`. Команда соберёт систему и пример, положит сменный носитель в инвентарь временного мира. Вставьте диск, откройте `A:/SETUP.D2`, нажмите Enter, затем Y. Откройте "Программы" → "Счётчик". Кнопка "+1" и пробел увеличивают значение, "Сброс" обнуляет его.
+[Счётчик](../examples/desk/counter.c) использует только заголовки SDK и вызовы PekOS. Для знакомства выполните `task voxelcore:desk -- --data build/desk-example.img`. Команда соберёт систему и пример, положит сменный носитель в инвентарь временного мира. Вставьте диск, откройте `A:/SETUP.D2`, нажмите Enter, затем Y. Откройте "Программы" → "Счётчик". Кнопка "+1" и пробел увеличивают значение, "Сброс" обнуляет его.
 
 Для отдельного образа без установщика выполните следующие команды в корне проекта.
 
 ```sh
-task cc -- examples/desk/counter.c --ram 65536 --stack 32768 -o build/my-counter.d2
-task app:info -- build/my-counter.d2 --title "Счётчик" --kind window --icon program
-task volume -- create build/counter.img --medium data --add APPS/COUNTER.D2=build/my-counter.d2
-task desk -- --data build/counter.img
+task d2:compile -- examples/desk/counter.c --ram 65536 --stack 32768 -o build/my-counter.d2
+task pekos:app:info -- build/my-counter.d2 --title "Счётчик" --kind window --icon program
+task pekos:volume -- create build/counter.img --medium data --add APPS/COUNTER.D2=build/my-counter.d2
+task voxelcore:desk -- --data build/counter.img
 ```
 
 Скопируйте `A:/APPS/COUNTER.D2` в `C:/APPS` или запустите его прямо с носителя. `app:info` пишет [описание D2AP](../system/sdk/include/d2_app.h) в отведённое место первой страницы программы d2cc. Повторяйте этот шаг после пересборки. Варианты запуска - `window`, `console`, `fullscreen` и `tool`. Без описания программа запускается с обычной передачей управления. Для оконного клиента описание `window` обязательно.

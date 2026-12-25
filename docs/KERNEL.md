@@ -7,8 +7,8 @@ BIOS может запустить любое ядро в формате [D2IR](
 [Пример](../examples/kernel/main.c) запускает дочерний процесс и выдаёт ему доступ к последовательному порту. Затем выводит текст своим [шрифтом](../examples/kernel/font.h) в сетке 40×15 и загружает указатель в видеокарту. Для сборки нужны [d2cc](D2CC.md#сборка) и LuaJIT.
 
 ```sh
-task kernel:build
-task standalone -- --disk build/kernel.img
+task computer:kernel:build
+task standalone:play -- --disk build/kernel.img
 ```
 
 В последовательный порт придёт буква `K`, на экране появится `D2B1 + IPC + SERIAL OK`. Подключите устройство к корпусу. Пример покажет его [протокол USB](USB.md#своё-ядро). В VoxelCore нажмите физическую W, чтобы открыть поле для рисования. Левая кнопка мыши ставит метку под центром указателя, Esc возвращает к тексту.
@@ -16,8 +16,8 @@ task standalone -- --disk build/kernel.img
 ## Мод со своим диском
 
 ```sh
-task play -- --boot build/kernel.img
-task package -- --boot build/kernel.img --boot-label "Kernel SDK"
+task voxelcore:demo -- --boot build/kernel.img
+task voxelcore:package -- --boot build/kernel.img --boot-label "Kernel SDK"
 ```
 
 `--boot` подставляет ваш загрузочный образ D2B1 объёмом до 16 МиБ в привод готового ПК. Сборка использует прошивку M1 и SDK компьютера. Каталог `system/` с исходниками PekOS ей не нужен. Результат находится в `build/custom/content/peka` и `dist/Peka-<версия>-custom.zip`. Указанное имя видно в инвентаре. Без `--boot` мод поставляется с установщиком PekOS.
@@ -26,18 +26,18 @@ task package -- --boot build/kernel.img --boot-label "Kernel SDK"
 
 ## Как загружается приложение
 
-1. Сразу за последним сектором [ядра](../examples/kernel/main.c) лежит второй образ D2B1. Смещения в его загрузочной записи отсчитываются от её начала. Для сборки такого диска вручную у [task disk](../tools/disk.py) есть параметр `--child`
+1. Сразу за последним сектором [ядра](../examples/kernel/main.c) лежит второй образ D2B1. Смещения в его загрузочной записи отсчитываются от её начала. Для сборки такого диска вручную у [task computer:disk](../tools/disk.py) есть параметр `--child`
 2. Ядро проверяет длину и контрольную сумму [приложения](../examples/kernel/child.c). `d2_validate` проверяет D2IR и возвращает размер требуемой ОЗУ. `D2_CREATE` выделяет 128 КиБ и создаёт процесс без прав на устройства
 3. Приложение проверяет, что диск и последовательный порт недоступны. Через собственный системный вызов 42 оно запрашивает у ядра право на порт
 4. Ядро выдаёт разрешение. Приложение отправляет байт `K` и возвращает 0. Ядро освобождает память процесса, выводит результат и засыпает
 
-Проверка `task test:kernel` также проверяет отказ при повреждении кода на копии носителя.
+Проверка `task computer:test:kernel` также проверяет отказ при повреждении кода на копии носителя.
 
 Для собственной программы с одной точкой входа `int main(void)` и без дочерней задачи достаточно
 
 ```sh
-task cc -- examples/hello.c --ram 262144 -o build/guest.d2
-task disk -- build/guest.d2 --medium data -o build/guest.img
+task d2:compile -- examples/hello.c --ram 262144 -o build/guest.d2
+task computer:disk -- build/guest.d2 --medium data -o build/guest.img
 ```
 
 В готовый образ включите собственный установщик, если хотите записывать ОС с него на HDD. BIOS считывает готовую программу с носителя. Сам он ничего на HDD не устанавливает.
