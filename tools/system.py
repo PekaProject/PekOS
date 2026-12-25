@@ -11,7 +11,7 @@ import wave
 import math
 import zlib
 import re
-from project import ROOT, BUILD
+from paths import ROOT, BUILD
 from toolchain import build_compiler
 from volume import volume, driver
 from appinfo import describe

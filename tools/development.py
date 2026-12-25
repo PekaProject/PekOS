@@ -224,11 +224,11 @@ def archive(package, sources):
 
 
 def voxelcore(game, play, images):
-    import media
+    from media_pack import PACK, add_dev, template
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
-        pack = Path(folder)/media.PACK.name
-        media.template(pack, ())
-        media.add_dev(pack, images)
+        pack = Path(folder)/PACK.name
+        template(pack, ())
+        add_dev(pack, images)
         tests(argparse.Namespace(game=game, action="play" if play else "headless", media_pack=pack, dev_disks=True,
                                  system_image=system.IMAGE, suites="", seed=1,
                                  timeout=None if play else 90, firmware=None,

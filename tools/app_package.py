@@ -12,8 +12,8 @@ import tempfile
 from urllib.parse import urlsplit
 
 import appinfo
-from project import ROOT
-import release
+from paths import ROOT
+import manifest
 import signing
 from volume import volume
 
@@ -30,7 +30,7 @@ def field(s, limit, required=True):
 
 
 def version(s):
-    if not re.fullmatch(rf"{release.VERSION}\.{release.VERSION}\.{release.VERSION}", s):
+    if not re.fullmatch(rf"{manifest.VERSION}\.{manifest.VERSION}\.{manifest.VERSION}", s):
         raise ValueError(f"Неверная версия {s!r}")
     return s
 
@@ -145,7 +145,7 @@ def info(image, notes="", flat=False, out=None):
     if out:
         out = out if flat else out / app["version"]
         out.mkdir(parents=True, exist_ok=True)
-    image = release.parts(raw, "app.pek", out)
+    image = manifest.parts(raw, "app.pek", out)
     if (packed or len(image["parts"])>32) and tuple(map(int,app["requires"].split("."))) < (1,6,0):
         raise ValueError("Для этого пакета укажите requires=pekos>=1.6.0 в package.app")
     if packed:

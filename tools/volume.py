@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
-from project import ROOT, BUILD
+from paths import ROOT, BUILD
 from toolchain import CLANG
 
 CAPACITY = {"floppy": 2880, "data": 32768, "data32": 65536, "hdd32": 65536, "hdd": 262144}

@@ -5,7 +5,7 @@ import posixpath
 import re
 
 import system
-from project import ROOT, BUILD
+from paths import ROOT, BUILD
 
 OUT = BUILD / "dev" / "src"
 EDITABLE = 28*1024

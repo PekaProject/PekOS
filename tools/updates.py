@@ -12,7 +12,7 @@ import zipfile
 import app_package as apps
 import release
 import signing
-from project import ROOT, BUILD
+from paths import ROOT, BUILD
 
 CONFIG = ROOT / "distribution"
 VERSIONS = CONFIG / "versions.json"

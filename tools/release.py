@@ -2,7 +2,6 @@
 
 import argparse
 from contextlib import contextmanager
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,7 +11,8 @@ import sys
 import tempfile
 import zipfile
 
-from project import ROOT, BUILD
+from manifest import VERSION, describe, digest, parts
+from paths import ROOT, BUILD
 
 PACKS = {"peka": "peka", "media": "peka_media"}
 PEKA_IMAGES = {"programs/bios.d2", "disks/service.img", "disks/boot.img"}
@@ -30,9 +30,7 @@ TARGETS = {
 }
 TITLES = {"peka": "Peka", "dev": "Peka Dev", "media": "Peka Media",
           "computer": "Peka Computer", "d2": "D2", "pekos": "PekOS"}
-VERSION = r"(?:0|[1-9][0-9]{0,2})"
 TAG = re.compile(rf"peka-v({VERSION}\.{VERSION}\.{VERSION})(?:-rc\.([1-9][0-9]{{0,2}}))?")
-PART = 512 * 1024
 DIST = ROOT / "dist"
 
 
@@ -108,30 +106,10 @@ def archives(product, tag=None):
     return {product: f"{base}-{v}.zip"}
 
 
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def describe(name, data):
-    return dict(name=name, size=len(data), sha256=digest(data))
-
-
 def image_info(image, output=None):
     if not image.startswith(b"D2B1") or len(image) % 512 or len(image) > 16 * 1024**2:
         raise ValueError("Повреждён установочный диск PekOS")
     return parts(image, "install.img", output)
-
-
-def parts(image, filename, output=None):
-    info = describe(filename, image)
-    info["parts"] = []
-    for pos in range(0, len(image), PART):
-        block = image[pos:pos+PART]
-        name = f"{Path(filename).stem}-{pos//PART:02d}.part"
-        info["parts"].append(describe(name, block))
-        if output:
-            (output / name).write_bytes(block)
-    return info
 
 
 def check_zip(path, kind):

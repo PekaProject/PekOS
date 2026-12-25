@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import system
 
-from project import ROOT, BUILD
+from paths import ROOT, BUILD
 from volume import volume
 
 OUT = BUILD / "dev"
