@@ -10,27 +10,86 @@ import tempfile
 from paths import ROOT, BUILD
 from toolchain import CLANG
 
-CAPACITY = {"floppy": 2880, "data": 32768, "data32": 65536, "hdd32": 65536, "hdd": 262144}
-ERRORS = {2: "нет файла", 5: "ошибка чтения или записи", 13: "защита от записи",
-          17: "имя занято", 20: "ожидался каталог", 21: "ожидался файл",
-          22: "неверный путь или формат", 23: "каталог заполнен", 28: "нет места", 36: "длинное имя",
-          39: "каталог не пуст"}
+CAPACITY = {
+    "floppy": 2880,
+    "data": 32768,
+    "data32": 65536,
+    "hdd32": 65536,
+    "hdd": 262144,
+}
+ERRORS = {
+    2: "нет файла",
+    5: "ошибка чтения или записи",
+    13: "защита от записи",
+    17: "имя занято",
+    20: "ожидался каталог",
+    21: "ожидался файл",
+    22: "неверный путь или формат",
+    23: "каталог заполнен",
+    28: "нет места",
+    36: "длинное имя",
+    39: "каталог не пуст",
+}
 
 
 def driver():
     target = BUILD / ("volume.exe" if os.name == "nt" else "volume")
     sources = [ROOT / "tools/volume.c", ROOT / "system/os/fs.c"]
-    inputs = [*sources, ROOT / "tools/packed.h", ROOT / "system/os/packed.h", ROOT / "system/os/pack.h", ROOT / "system/os/fs.h", ROOT / "core/sdk/d2_vm.h", ROOT / "computer/sdk/d2.h",
-              ROOT / "computer/sdk/include/d2_boot.h", ROOT / "computer/sdk/include/d2_devices.h"]
+    inputs = [
+        *sources,
+        ROOT / "tools/packed.h",
+        ROOT / "system/os/packed.h",
+        ROOT / "system/os/pack.h",
+        ROOT / "system/os/fs.h",
+        ROOT / "core/sdk/d2_vm.h",
+        ROOT / "computer/sdk/d2.h",
+        ROOT / "computer/sdk/include/d2_boot.h",
+        ROOT / "computer/sdk/include/d2_devices.h",
+    ]
     BUILD.mkdir(exist_ok=True)
-    if not target.is_file() or any(p.stat().st_mtime_ns > target.stat().st_mtime_ns for p in inputs):
-        subprocess.run([CLANG, "-std=c11", "-O2", "-Wall", "-Wextra", "-DD2_NATIVE",
-                        "-I", ROOT / "core/sdk", "-I", ROOT / "computer/sdk", "-I", ROOT / "computer/sdk/include", *sources, "-o", target], check=True)
+    if not target.is_file() or any(
+        p.stat().st_mtime_ns > target.stat().st_mtime_ns for p in inputs
+    ):
+        subprocess.run(
+            [
+                CLANG,
+                "-std=c11",
+                "-O2",
+                "-Wall",
+                "-Wextra",
+                "-DD2_NATIVE",
+                "-I",
+                ROOT / "core/sdk",
+                "-I",
+                ROOT / "computer/sdk",
+                "-I",
+                ROOT / "computer/sdk/include",
+                *sources,
+                "-o",
+                target,
+            ],
+            check=True,
+        )
     return target
 
 
-def volume(image, *, medium=None, files=(), boot=None, tools=(), managed=(), directories=(), action=None, name="", output=None):
-    command = [driver(), "package" if medium=="package" else str(CAPACITY[medium] if medium else 0)]
+def volume(
+    image,
+    *,
+    medium=None,
+    files=(),
+    boot=None,
+    tools=(),
+    managed=(),
+    directories=(),
+    action=None,
+    name="",
+    output=None,
+):
+    command = [
+        driver(),
+        "package" if medium == "package" else str(CAPACITY[medium] if medium else 0),
+    ]
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
         disk = Path(folder) / "disk.img"
         if not medium:
@@ -53,7 +112,9 @@ def volume(image, *, medium=None, files=(), boot=None, tools=(), managed=(), dir
             command.extend([action, name])
         result = subprocess.run(command, cwd=folder, stdout=subprocess.PIPE)
         if result.returncode:
-            raise SystemExit("D2FS - " + ERRORS.get(result.returncode, str(result.returncode)))
+            raise SystemExit(
+                "D2FS - " + ERRORS.get(result.returncode, str(result.returncode))
+            )
         if action == "capacity":
             return int(result.stdout)
         if action == "space":
@@ -78,10 +139,10 @@ def volume(image, *, medium=None, files=(), boot=None, tools=(), managed=(), dir
         image.parent.mkdir(exist_ok=True, parents=True)
         tmp = tempfile.NamedTemporaryFile(dir=image.parent, delete=False)
         try:
-            with tmp, disk.open('rb') as src:
+            with tmp, disk.open("rb") as src:
                 shutil.copyfileobj(src, tmp)
-                if medium=="data32" and tmp.tell()<=16*1024**2:
-                    tmp.truncate(16*1024**2 + 512)
+                if medium == "data32" and tmp.tell() <= 16 * 1024**2:
+                    tmp.truncate(16 * 1024**2 + 512)
             os.replace(tmp.name, image)
         finally:
             Path(tmp.name).unlink(missing_ok=True)
@@ -98,7 +159,13 @@ def main():
             cmd.add_argument("--medium", choices=CAPACITY, default="floppy")
             cmd.add_argument("--boot")
         if name in ("create", "put"):
-            cmd.add_argument("--add", action="append", default=[], metavar="КУДА=ОТКУДА", required=name=="put")
+            cmd.add_argument(
+                "--add",
+                action="append",
+                default=[],
+                metavar="КУДА=ОТКУДА",
+                required=name == "put",
+            )
         if name in ("get", "rm", "mkdir"):
             cmd.add_argument("name")
         if name == "get":
@@ -110,15 +177,20 @@ def main():
         if not dest or not eq or not path:
             parser.error("Нужен аргумент вида --add BIN/TEST.D2=build/test.d2")
         files.append((dest, Path(path)))
-    result = volume(args.image, medium=getattr(args, "medium", None), files=files,
-                    boot=getattr(args, "boot", None), name=getattr(args, "name", ""),
-                    output=getattr(args, "output", None),
-                    action=None if args.action in ("create", "put") else args.action)
+    result = volume(
+        args.image,
+        medium=getattr(args, "medium", None),
+        files=files,
+        boot=getattr(args, "boot", None),
+        name=getattr(args, "name", ""),
+        output=getattr(args, "output", None),
+        action=None if args.action in ("create", "put") else args.action,
+    )
     if args.action == "capacity":
-        print(f"Ёмкость {result//2} КиБ   секторов {result}")
+        print(f"Ёмкость {result // 2} КиБ   секторов {result}")
     elif args.action == "space":
         free, entries, limit = result
-        print(f"Свободно {free/1024:g} КиБ   записей {entries} из {limit}")
+        print(f"Свободно {free / 1024:g} КиБ   записей {entries} из {limit}")
     elif result:
         print(result, end="")
 

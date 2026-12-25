@@ -1,4 +1,5 @@
 """Проверки Peka Dev. Сборка самой системы и компилятора запускается отдельно."""
+
 import hashlib
 from pathlib import Path
 import tempfile
@@ -19,7 +20,9 @@ def get(image, name, target):
 
 def self_build(guest):
     """Второе поколение собирает и линкует третье. Даже LIBC.A собирается заново."""
-    guest("blank", f"""{INSTALL}
+    guest(
+        "blank",
+        f"""{INSTALL}
 cd src
 make -f cc.mk
 @save cc-first.img
@@ -29,8 +32,13 @@ out/cc.d2 ../ex/hello.c -o out/hello.d2
 @ok
 out/hello.d2
 ?Привет из PekOS!
-""", SYSTEM, log="self-first.log")
-    guest("cc-first.img", """cd src
+""",
+        SYSTEM,
+        log="self-first.log",
+    )
+    guest(
+        "cc-first.img",
+        """cd src
 copy out/cc.d2 out/mid.d2
 @ok
 make -B -f cc.mk CC=out/mid.d2
@@ -41,22 +49,27 @@ out/cc.d2 ../ex/hello.c -o out/test.d2
 @ok
 out/test.d2
 ?Привет из PekOS!
-""", log="self-next.log")
+""",
+        log="self-next.log",
+    )
     for name in ("cc.d2", "libc.a"):
-        first = get("cc-first.img", "SRC/OUT/"+name, OUT / ("first-"+name))
-        again = get("cc-next.img", "SRC/OUT/"+name, OUT / ("next-"+name))
-        if first != again or (name=="libc.a" and first != (OUT/name).read_bytes()):
+        first = get("cc-first.img", "SRC/OUT/" + name, OUT / ("first-" + name))
+        again = get("cc-next.img", "SRC/OUT/" + name, OUT / ("next-" + name))
+        if first != again or (name == "libc.a" and first != (OUT / name).read_bytes()):
             raise SystemExit(f"После пересборки изменился {name}")
-        print(f"{name} совпадает побайтно, {len(first)} байт, SHA-256 {hashlib.sha256(first).hexdigest()}")
+        print(
+            f"{name} совпадает побайтно, {len(first)} байт, SHA-256 {hashlib.sha256(first).hexdigest()}"
+        )
     for path in ("cc-first.img", "cc-next.img"):
         (OUT / path).unlink()
 
 
 def screenshot(*names):
     from screen import write_png
+
     for name in names:
-        rgba = OUT / (name+".rgba")
-        write_png(OUT / (name+".png"), rgba.read_bytes(), 640, 400)
+        rgba = OUT / (name + ".rgba")
+        write_png(OUT / (name + ".png"), rgba.read_bytes(), 640, 400)
         rgba.unlink()
 
 
@@ -76,15 +89,24 @@ def quick(guest):
     with tempfile.TemporaryDirectory(dir=OUT) as folder:
         temp = Path(folder)
         blank = temp / "bad.img"
-        blank.write_bytes(bytes(2880*512))
+        blank.write_bytes(bytes(2880 * 512))
         # Файлы из внешнего редактора на Windows
         for src in ("examples/dev/counter.lua", "tests/dev/peer.c"):
             text = (ROOT / src).read_text(encoding="utf-8")
-            (temp / Path(src).name).write_bytes(text.replace("\n", "\r\n").encode("utf-8-sig"))
-        volume(temp / "extra.img", medium="data", files=[
-            ("language.lua", ROOT / "tests/dev/language.lua"), ("document.lua", ROOT / "tests/dev/document.lua"),
-            ("peer.c", temp / "peer.c"), ("counter.lua", temp / "counter.lua"),
-            ("bad.img", blank)])
+            (temp / Path(src).name).write_bytes(
+                text.replace("\n", "\r\n").encode("utf-8-sig")
+            )
+        volume(
+            temp / "extra.img",
+            medium="data",
+            files=[
+                ("language.lua", ROOT / "tests/dev/language.lua"),
+                ("document.lua", ROOT / "tests/dev/document.lua"),
+                ("peer.c", temp / "peer.c"),
+                ("counter.lua", temp / "counter.lua"),
+                ("bad.img", blank),
+            ],
+        )
         commands = f"""@insert:{temp.name}/extra.img
 a:/language.lua
 ?LUA OK
@@ -183,15 +205,25 @@ a:/sum 20
 @ok
 @receiveapp"""
         result = guest("blank", commands, SYSTEM, log="quick.log")
-    screenshot("window", "clicked", "source", "error", "output", "properties", "programs")
+    screenshot(
+        "window", "clicked", "source", "error", "output", "properties", "programs"
+    )
+
     def work(program):
-        line = next(s for s in result if s.startswith("D2_DEV  "+program+" 60000  "))
+        line = next(
+            s for s in result if s.startswith("D2_DEV  " + program + " 60000  ")
+        )
         return int(line.split()[-2])
+
     slow, fast = work("plain"), work("fast")
-    if fast>=slow:
+    if fast >= slow:
         raise SystemExit("Специализация числового цикла Lua не уменьшила работу гостя")
-    print(f"Lua, сумма 1..60000 с запуском, бюджет гостя {slow} → {fast}, в {slow/fast:.2f} раза меньше")
-    print("Оба редактора, C, Lua, зависимости, окно, FM и диск для второго ПК проверены")
+    print(
+        f"Lua, сумма 1..60000 с запуском, бюджет гостя {slow} → {fast}, в {slow / fast:.2f} раза меньше"
+    )
+    print(
+        "Оба редактора, C, Lua, зависимости, окно, FM и диск для второго ПК проверены"
+    )
 
 
 def compare(guest):
@@ -200,30 +232,64 @@ def compare(guest):
     import subprocess
     from test_d2cc import WORK, CASES, native_values
     from toolchain import build_compiler
+
     WORK.mkdir(parents=True, exist_ok=True)
-    names = ("bulk", "stack", "records", "decimal", "single", "jumps", "wide", "wide_calls",
-             "division", "varargs", "libc_heap", "libc_numbers", "libc_text")
+    names = (
+        "bulk",
+        "stack",
+        "records",
+        "decimal",
+        "single",
+        "jumps",
+        "wide",
+        "wide_calls",
+        "division",
+        "varargs",
+        "libc_heap",
+        "libc_numbers",
+        "libc_text",
+    )
     with tempfile.TemporaryDirectory(dir=OUT) as folder:
         temp = Path(folder)
-        files = [(name+".c", CASES / (name+".c")) for name in names]
+        files = [(name + ".c", CASES / (name + ".c")) for name in names]
         volume(temp / "cases.img", medium="data", files=files)
-        lines = ["@insert:tools.img", "@setup", "@insert:"+temp.name+"/cases.img"]
+        lines = ["@insert:tools.img", "@setup", "@insert:" + temp.name + "/cases.img"]
         for name in names:
             lines += [f"cc a:/{name}.c --ram 1048576 -o {name}.d2", "@ok"]
-        lines += ["@save "+temp.name+"/result.img"]
+        lines += ["@save " + temp.name + "/result.img"]
         guest("blank", "\n".join(lines), SYSTEM)
         expected = []
         compiler = build_compiler()
         for name in names:
-            source = CASES / (name+".c")
-            get(temp.name+"/result.img", name+".d2", temp / ("cc-"+name+".d2"))
-            subprocess.run([compiler, "-O2", source, "--ram", "1048576",
-                            "-o", temp / ("llvm-"+name+".d2")], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
-            values = list(range(8)) if name in ("libc_heap", "libc_numbers") else native_values(source)
+            source = CASES / (name + ".c")
+            get(temp.name + "/result.img", name + ".d2", temp / ("cc-" + name + ".d2"))
+            subprocess.run(
+                [
+                    compiler,
+                    "-O2",
+                    source,
+                    "--ram",
+                    "1048576",
+                    "-o",
+                    temp / ("llvm-" + name + ".d2"),
+                ],
+                cwd=ROOT,
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
+            values = (
+                list(range(8))
+                if name in ("libc_heap", "libc_numbers")
+                else native_values(source)
+            )
             expected.append(" ".join([name, *map(str, values)]))
         exe = shutil.which(os.getenv("LUAJIT", "luajit"))
-        proc = subprocess.run([exe, "tests/dev/compare.lua", temp.relative_to(ROOT).as_posix()],
-                              cwd=ROOT, input=("\n".join(expected)+"\n").encode(), stdout=subprocess.PIPE)
+        proc = subprocess.run(
+            [exe, "tests/dev/compare.lua", temp.relative_to(ROOT).as_posix()],
+            cwd=ROOT,
+            input=("\n".join(expected) + "\n").encode(),
+            stdout=subprocess.PIPE,
+        )
         print(proc.stdout.decode(), end="")
         proc.check_returncode()
         (OUT / "compare.log").write_bytes(proc.stdout)
@@ -231,6 +297,7 @@ def compare(guest):
 
 def check_art(actual):
     import re
+
     # Внутренний ART пишет строки октетов. Внешний генератор использует массивы чисел
     def unpack(data):
         parts = re.split(rb"static (?:const )?unsigned char [^=]+=", data)
@@ -238,16 +305,22 @@ def check_art(actual):
         for part in parts[1:]:
             init = part.split(b";", 1)[0]
             literals = re.findall(rb"\\([0-7]{3})", init)
-            result.append(bytes(int(v, 8) for v in literals) if literals
-                          else bytes(map(int, re.findall(rb"[0-9]+", init))))
+            result.append(
+                bytes(int(v, 8) for v in literals)
+                if literals
+                else bytes(map(int, re.findall(rb"[0-9]+", init)))
+            )
         return result
+
     expected = unpack((BUILD / "desk_art.h").read_bytes())
-    if len(expected)!=5 or unpack(actual)!=expected:
+    if len(expected) != 5 or unpack(actual) != expected:
         raise SystemExit("Одни и те же исходные рисунки дали разные ресурсы PekOS")
 
 
 def system_build(guest):
-    guest("blank", f"""{INSTALL}
+    guest(
+        "blank",
+        f"""{INSTALL}
 cd src
 @insert os/version.h #define D2_OS_NAME "PekOS LAB"
 make
@@ -268,7 +341,10 @@ test.lua
 @ok
 dir apps
 ?notepad.d2
-@desktop""", SYSTEM, log="system-test.log")
+@desktop""",
+        SYSTEM,
+        log="system-test.log",
+    )
     with tempfile.TemporaryDirectory(dir=OUT) as folder:
         check_art(get("lab-hdd.img", "SRC/OUT/desk_art.h", Path(folder) / "art.h"))
     get("lab-hdd.img", "SRC/OUT/os.img", OUT / "lab.img")
@@ -280,7 +356,9 @@ dir apps
 
 
 def lua_build(guest):
-    guest("blank", f"""{INSTALL}
+    guest(
+        "blank",
+        f"""{INSTALL}
 cd src
 make -f tools.mk
 @save lua-hdd.img
@@ -308,7 +386,10 @@ make
 @write disk.img
 a:/hello
 ?1 + ... + 10 = 55
-@ok""", SYSTEM, log="lua-test.log")
+@ok""",
+        SYSTEM,
+        log="lua-test.log",
+    )
     get("lua-hdd.img", "SRC/OUT/lua.d2", OUT / "guest-lua.d2")
     (OUT / "lua-hdd.img").unlink()
     print("Гостевые сборки Lua, LD, MAKE и MKDISK проверены")

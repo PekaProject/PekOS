@@ -1,4 +1,5 @@
 """Проверка и публикация независимых выпусков PekOS и Dev."""
+
 import argparse
 import json
 from pathlib import Path
@@ -44,7 +45,9 @@ def assemble(commit, products, output):
     """Выполняется внутри архива. Версии, упаковщик и лицензии берутся из того же коммита."""
     for name in products:
         script, action = release.TARGETS[name]
-        subprocess.run([sys.executable, "-B", f"tools/{script}.py", action], cwd=ROOT, check=True)
+        subprocess.run(
+            [sys.executable, "-B", f"tools/{script}.py", action], cwd=ROOT, check=True
+        )
         data = release.write_or_check(release.DIST, name, commit, write=True)
         folder = output / name
         if folder.exists():
@@ -73,10 +76,28 @@ def build(products, folder):
             source = release.git("rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
         groups.setdefault((source, commit), []).append(name)
     for (source_id, commit), selected in groups.items():
-        subprocess.run(["git", "merge-base", "--is-ancestor", source_id, "HEAD"], cwd=ROOT, check=True)
+        subprocess.run(
+            ["git", "merge-base", "--is-ancestor", source_id, "HEAD"],
+            cwd=ROOT,
+            check=True,
+        )
         with release.snapshot(source_id) as (source, env):
-            subprocess.run([sys.executable, "-B", "tools/updates.py", "assemble", *selected,
-                            "--commit", commit, "--folder", folder.resolve()], cwd=source, env=env, check=True)
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    "tools/updates.py",
+                    "assemble",
+                    *selected,
+                    "--commit",
+                    commit,
+                    "--folder",
+                    folder.resolve(),
+                ],
+                cwd=source,
+                env=env,
+                check=True,
+            )
 
 
 def manifest(folder, product, commit, dest=None):
@@ -85,7 +106,11 @@ def manifest(folder, product, commit, dest=None):
     raw = (root / "manifest.json").read_bytes()
     data = json.loads(raw)
     number = apps.version(data["version"])
-    if data["commit"] != commit or data["product"] != product or len(data["files"]) != 1:
+    if (
+        data["commit"] != commit
+        or data["product"] != product
+        or len(data["files"]) != 1
+    ):
         raise ValueError(f"Чужой выпуск в {root}")
     title = "PekOS" if product == "pekos" else "PekaDev"
     filename = f"{title}-{number}.zip"
@@ -106,8 +131,12 @@ def manifest(folder, product, commit, dest=None):
         meta = apps.info(package, "Редактор кода, C, Lua, SDK и примеры", out=dest)
         if dest:
             shutil.copyfile(package, dest / "dev.pek")
-    if (meta["id"] != "peka.dev" or meta["version"] != number or
-            meta["update"] != channel()[0] + "/dev" or meta["requires"]["pekos"] != data["requires"]["pekos"]):
+    if (
+        meta["id"] != "peka.dev"
+        or meta["version"] != number
+        or meta["update"] != channel()[0] + "/dev"
+        or meta["requires"]["pekos"] != data["requires"]["pekos"]
+    ):
         raise ValueError("Проверьте версию, адрес и зависимости Dev в package.app")
     meta["package"] = data
     return apps.encoded(meta), apps.row(meta, "dev", meta["notes"], "code")
@@ -116,18 +145,27 @@ def manifest(folder, product, commit, dest=None):
 def game_files(item, output, public=None):
     row, commit = item["app"], item["commit"]
     name = apps.identifier(row["channel"])
-    if not re.fullmatch("[a-z0-9][a-z0-9_-]*", name) or name in PRODUCTS or not re.fullmatch("[0-9a-f]{40}", commit):
+    if (
+        not re.fullmatch("[a-z0-9][a-z0-9_-]*", name)
+        or name in PRODUCTS
+        or not re.fullmatch("[0-9a-f]{40}", commit)
+    ):
         raise ValueError(f"Недопустимый канал или коммит {name}")
 
     def blob(filename):
-        return subprocess.check_output(["git", "show", f"{commit}:{name}/{filename}"], cwd=ROOT)
+        return subprocess.check_output(
+            ["git", "show", f"{commit}:{name}/{filename}"], cwd=ROOT
+        )
 
     target = output / name
     target.mkdir()
     image = target / "app.pek"
     image.write_bytes(blob("app.pek"))
     meta = apps.info(image, row["notes"], out=target)
-    if meta["update"] != channel()[0] + "/" + name or apps.row(meta, name, row["description"], row["icon"]) != row:
+    if (
+        meta["update"] != channel()[0] + "/" + name
+        or apps.row(meta, name, row["description"], row["icon"]) != row
+    ):
         raise ValueError(f"Карточка {name} не совпадает с пакетом")
     msg = apps.encoded(meta)
     if public is None:
@@ -155,6 +193,7 @@ def catalog(versions):
 def newer(number, old):
     def parts(value):
         return tuple(map(int, apps.version(value).split(".")))
+
     if parts(number) <= parts(old):
         raise ValueError(f"Версия {number} должна быть выше {old}")
 
@@ -192,7 +231,10 @@ def prepare(work, mode, name):
     elif name:
         raise ValueError("Канал заполняют только для app")
 
-    build({k: {"commit": commit} if k in products else versions[k] for k in PRODUCTS}, folder)
+    build(
+        {k: {"commit": commit} if k in products else versions[k] for k in PRODUCTS},
+        folder,
+    )
     for product in products:
         data = release.write_or_check(folder / product, product, commit)
         newer(data["version"], versions[product]["version"])
@@ -211,6 +253,7 @@ def prepare(work, mode, name):
 
 def finish(work, output, mode):
     versions = read(work / "versions.json")
+
     def proof(name):
         message = (work / "requests" / (name + ".json")).read_bytes()
         sig = (work / "signed" / (name + ".sig")).read_bytes()
@@ -226,7 +269,9 @@ def finish(work, output, mode):
     versions["catalog"] = proof("catalog")
     if mode in ("check", "publish") and versions != read(VERSIONS):
         raise ValueError("Изменились опубликованные версии")
-    VERSIONS.write_bytes((json.dumps(versions, ensure_ascii=False, indent=2) + "\n").encode())
+    VERSIONS.write_bytes(
+        (json.dumps(versions, ensure_ascii=False, indent=2) + "\n").encode()
+    )
     publish(output, work / "packages")
 
 
@@ -266,14 +311,20 @@ def publish(output, folder):
     link = "https://github.com/boolean-false/Peka#readme"
     (output / "index.html").write_text(
         f'<!doctype html><meta charset="utf-8"><title>Peka</title>'
-        f'<meta http-equiv="refresh" content="0;url={link}"><a href="{link}">Peka</a>\n', encoding="utf-8")
+        f'<meta http-equiv="refresh" content="0;url={link}"><a href="{link}">Peka</a>\n',
+        encoding="utf-8",
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("build", "assemble", "prepare", "finish", "site"))
+    parser.add_argument(
+        "action", choices=("build", "assemble", "prepare", "finish", "site")
+    )
     parser.add_argument("products", nargs="*")
-    parser.add_argument("--mode", choices=(*PRODUCTS, "both", "sources", "app", "check", "publish"))
+    parser.add_argument(
+        "--mode", choices=(*PRODUCTS, "both", "sources", "app", "check", "publish")
+    )
     parser.add_argument("--channel", default="")
     parser.add_argument("--commit")
     parser.add_argument("--folder", type=Path)
@@ -314,5 +365,11 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
+    except (
+        ValueError,
+        KeyError,
+        OSError,
+        subprocess.CalledProcessError,
+        zipfile.BadZipFile,
+    ) as exc:
         sys.exit(str(exc))
