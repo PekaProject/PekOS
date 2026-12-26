@@ -406,7 +406,7 @@ def voxelcore(game, play, images):
 
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
         pack = Path(folder) / PACK.name
-        template(pack, ())
+        template(pack)
         add_dev(pack, images)
         tests(
             argparse.Namespace(

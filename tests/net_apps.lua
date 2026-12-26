@@ -57,32 +57,8 @@ return function(lab)
         assert(match(pc,needle),needle.."\n"..screen(pc))
     end
     wait(true,true)
-    if os.getenv("D2_NET_APPS")=="quake" then
-        local function untilGame(label,condition)
-            for i=1,38000 do
-                local idleA=run(a)
-                local idleB=run(b)
-                if idleA and idleB then now=now+.004 end
-                if condition() then return end
-                if i>800 and (not a.system.slots[3] and not a.pending or
-                    label~="Сервер" and not b.system.slots[3] and not b.pending) then break end
-            end
-            error(label.."\n"..a.serial.."\n"..screen(a).."\n"..b.serial.."\n"..screen(b))
-        end
-        cmd(a,"cd games") cmd(b,"cd games")
-        wait("C:/games>","C:/games>")
-        cmd(a,"quake -d2status -nosound -listen 2 +map e1m1")
-        untilGame("Сервер",function() return a.serial:find("[D2 map maps/e1m1.bsp]",1,true) end)
-        cmd(b,"quake -d2status -nosound +connect pc-1")
-        untilGame("Второй игрок",function()
-            return a.serial:find("[D2 LAN 2]",1,true) and b.serial:find("[D2 map maps/e1m1.bsp]",1,true)
-        end)
-        local sent,received,fa,fb=a.nic.tx,b.nic.tx,a.frames,b.frames
-        untilGame("Обмен после входа",function()
-            return a.frames>=fa+3 and b.frames>=fb+3 and a.nic.tx>sent and b.nic.tx>received
-        end)
-        assert(a.nic.rx==b.nic.tx and b.nic.rx==a.nic.tx and a.nic.lost+b.nic.lost==0)
-        lab.record("Quake LAN","Два игрока на E1M1, двусторонний обмен, байт",a.nic.tx,b.nic.tx)
+    if os.getenv("D2_NET_APPS")=="lan" then
+        lab.load("lan_apps")(lab,a,b,run,wait,cmd,function(dt) now=now+dt end)
         pool:clear()
         return
     elseif os.getenv("D2_NET_APPS")=="sdk" then
