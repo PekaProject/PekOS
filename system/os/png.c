@@ -16,7 +16,7 @@ typedef struct {
     unsigned checksum,crc[256],bits,sum,adler;
     int pos,end,left,nbits,bad,produced,expected;
     int type,depth,colors,channels,step,stride,line,x,y,filter;
-    int transparent,key[3];
+    int transparent,key[3],rgba;
     desk_region r;
     Codes literals,distances;
 } Reader;
@@ -212,6 +212,11 @@ static int pixel(Reader *p,int x) {
             else if (p->transparent && sample[0]==p->key[0] && sample[1]==p->key[1] && sample[2]==p->key[2]) a=0;
         }
     }
+    if (p->rgba) {
+        Byte *out=p->out+4*(p->y*p->r.w+x);
+        out[0]=r; out[1]=g; out[2]=b; out[3]=a;
+        return 0;
+    }
     if (a<255) {
         r=255-((255-r)*a+127)/255;
         g=255-((255-g)*a+127)/255;
@@ -236,7 +241,10 @@ static int finish_row(Reader *p) {
     desk_region *r=&p->r;
     if (p->line<r->h && p->y==r->y+p->line*r->height/r->h) {
         Byte *dst=p->out+p->line*r->w;
-        if (p->type==2 && p->depth==8 && !p->transparent && r->width==r->w) {
+        if (p->rgba && p->type==6 && p->depth==8 && r->width==r->w) {
+            /* Фильтр уже снят, строка имеет требуемый порядок каналов RGBA. */
+            memcpy(p->out+4*p->line*r->w,s+4*r->x,4*r->w);
+        } else if (!p->rgba && p->type==2 && p->depth==8 && !p->transparent && r->width==r->w) {
             const Byte *rgb=s+3*r->x;
             for (int i=0;i<r->w;i++,rgb+=3) dst[i]=desk_rgb(rgb[0],rgb[1],rgb[2]);
         } else {
@@ -244,7 +252,7 @@ static int finish_row(Reader *p) {
                 int x=r->x+i*r->width/r->w;
                 int value=pixel(p,x);
                 if (value<0) return 0;
-                dst[i]=value;
+                if (!p->rgba) dst[i]=value;
             }
         }
         p->line++;
@@ -378,6 +386,7 @@ static int read_png(Reader *p,desk_region *r,Byte *data) {
     r->original_w=w;
     r->original_h=height;
     if (!data) return 0;
+    if (p->rgba && ((int)w!=r->maxw || (int)height!=r->maxh)) return PNG_SIZE;
     if (desk_region_fit(r)) return PNG_DAMAGED;
     p->r=*r;
     if (!p->r.width) p->r.width=w;
@@ -421,16 +430,27 @@ static int read_png(Reader *p,desk_region *r,Byte *data) {
     return PNG_DAMAGED;
 }
 
-int png_read(desk_region *r,Byte *data,const char *name) {
+static int decode_file(desk_region *r,Byte *data,const char *name,int rgba) {
     FILE *f=fopen(name,"rb");
     if (!f) return -2;
     Reader *p=calloc(1,sizeof(Reader));
     if (!p) { fclose(f); return -12; }
     p->f=f;
+    p->rgba=rgba;
     int rc=read_png(p,r,data);
     free(p->row);
     free(p->prev);
     free(p);
     fclose(f);
     return rc;
+}
+
+int png_read(desk_region *r,Byte *data,const char *name) {
+    return decode_file(r,data,name,0);
+}
+
+int png_rgba(const char *name,Byte *data,int width,int height) {
+    desk_region r={.maxw=width,.maxh=height};
+    if (!data) return -22;
+    return decode_file(&r,data,name,1);
 }
