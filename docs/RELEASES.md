@@ -11,7 +11,6 @@
 | Peka Dev | [package.app](../system/dev/package.app) | `task release:update:build -- dev` |
 | D2 | [core/VERSION](../core/VERSION) | `task d2:package` |
 | Peka Computer | [computer/VERSION](../computer/VERSION) | `task computer:package` |
-| Peka Media | [package.json](../platforms/voxelcore/peka_media/package.json) | [Локальная сборка](MEDIA.md#сборка) |
 
 ## Обновления через Pages
 

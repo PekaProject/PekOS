@@ -14,13 +14,13 @@ import zipfile
 from manifest import VERSION, describe, digest, parts
 from paths import ROOT, BUILD
 
-PACKS = {"peka": "peka", "media": "peka_media"}
 PEKA_IMAGES = {"programs/bios.d2", "disks/service.img", "disks/boot.img"}
 PEKA_RUNTIME = {
     "modules/vm/runtime.lua",
     "modules/machine/platform.lua",
     "modules/machine/crypto.lua",
     "modules/machine/VERSION",
+    "modules/disk_api.lua",
     "modules/shared.lua",
     "modules/shared_store.lua",
     "fonts/unifont.bitmap",
@@ -28,7 +28,6 @@ PEKA_RUNTIME = {
 TARGETS = {
     "peka": ("project", "package"),
     "dev": ("development", "package"),
-    "media": ("media", "package"),
     "d2": ("platform_pack", "d2"),
     "computer": ("platform_pack", "computer"),
     "pekos": ("platform_pack", "pekos"),
@@ -36,7 +35,6 @@ TARGETS = {
 TITLES = {
     "peka": "Peka",
     "dev": "Peka Dev",
-    "media": "Peka Media",
     "computer": "Peka Computer",
     "d2": "D2",
     "pekos": "PekOS",
@@ -47,10 +45,10 @@ TAG = re.compile(
 DIST = ROOT / "dist"
 
 
-def package(product):
-    path = ROOT / "platforms/voxelcore" / PACKS[product] / "package.json"
+def package():
+    path = ROOT / "platforms/voxelcore/peka/package.json"
     data = json.loads(path.read_text(encoding="utf-8"))
-    if data["id"] != PACKS[product]:
+    if data["id"] != "peka":
         raise ValueError(f"Проверьте id в {path}")
     return data
 
@@ -64,8 +62,8 @@ def dev_info():
 def version(product):
     if product == "dev":
         return dev_info()["version"]
-    if product in PACKS:
-        return package(product)["version"]
+    if product == "peka":
+        return package()["version"]
     if product == "pekos":
         import system
 
@@ -90,11 +88,10 @@ def release_number(tag):
 def metadata(product, commit, tag=None):
     number = version(product)
     requires, includes = {}, {}
-    if product in PACKS:
-        for dep in package(product).get("dependencies", ()):
+    if product == "peka":
+        for dep in package().get("dependencies", ()):
             name, minimum = dep.removeprefix("!").split("@>=")
             requires["voxelcore" if name == "base" else name] = minimum
-    if product == "peka":
         includes = {p: version(p) for p in ("d2", "computer", "pekos")}
     elif product == "dev":
         includes["pekos_src"] = version("pekos")
@@ -131,7 +128,6 @@ def archives(product, tag=None):
     base = {
         "peka": "Peka",
         "dev": "PekaDev",
-        "media": "PekaMedia",
         "computer": "Peka-Computer",
         "pekos": "PekOS",
     }[product]
@@ -149,29 +145,19 @@ def check_zip(path, kind):
     licenses = {"LICENSE": "LICENSE"}
     disks = set()
     required = set()
-    if kind in PACKS:
-        name = PACKS[kind]
+    if kind == "peka":
+        name = "peka"
         licenses = {f"{name}/licenses/{n}": n for n in ("LICENSE", "ASSETS.md")}
         required.update(
             (f"{name}/package.json", f"{name}/icon.png", f"{name}/scripts/world.lua")
         )
-        if kind == "peka":
-            disks = {f"{name}/{path}" for path in PEKA_IMAGES}
-            required.update(f"{name}/{path}" for path in PEKA_RUNTIME)
-            licenses["peka/licenses/MECHANICS.md"] = (
-                "platforms/voxelcore/peka/licenses/MECHANICS.md"
-            )
-            for n in ("OFL-Unifont.txt", "Unicode.txt"):
-                licenses["peka/licenses/" + n] = "computer/licenses/" + n
-        else:
-            disks = {"peka_media/disks/tools.img", "peka_media/disks/source.img"}
-            licenses.update(
-                {
-                    "peka_media/licenses/lua.txt": "core/lua/COPYRIGHT",
-                    "peka_media/licenses/xcc.txt": "system/dev/cc/xcc/LICENSE",
-                    "peka_media/licenses/OFL-Unifont.txt": "computer/licenses/OFL-Unifont.txt",
-                }
-            )
+        disks = {f"{name}/{path}" for path in PEKA_IMAGES}
+        required.update(f"{name}/{path}" for path in PEKA_RUNTIME)
+        licenses["peka/licenses/MECHANICS.md"] = (
+            "platforms/voxelcore/peka/licenses/MECHANICS.md"
+        )
+        for n in ("OFL-Unifont.txt", "Unicode.txt"):
+            licenses["peka/licenses/" + n] = "computer/licenses/" + n
     elif kind == "dev":
         required.update(("dev.pek", "src/readme.txt"))
         licenses.update(
@@ -223,15 +209,13 @@ def check_zip(path, kind):
                     and entry not in licenses
                     and not entry.startswith("src/")
                 )
-                or (kind in PACKS and not entry.startswith(PACKS[kind] + "/"))
+                or (kind == "peka" and not entry.startswith("peka/"))
             ):
                 raise ValueError(f"Лишний файл в {path.name}   {entry}")
         for dest, src in licenses.items():
             if z.read(dest) != (ROOT / src).read_bytes():
                 raise ValueError(f"Проверьте лицензию {dest}")
-        if kind in PACKS and json.loads(
-            z.read(PACKS[kind] + "/package.json")
-        ) != package(kind):
+        if kind == "peka" and json.loads(z.read("peka/package.json")) != package():
             raise ValueError(f"Изменён package.json в {path.name}")
         if kind == "pekos":
             return image_info(z.read("install.img"))

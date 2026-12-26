@@ -402,26 +402,34 @@ def archive(package, sources):
 
 
 def voxelcore(game, play, images):
-    from media_pack import PACK, add_dev, template
-
+    dev = images is not None
+    # Имя пака хранится в инвентарях уже созданных миров PekaDevelopment.
+    BUILD.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
-        pack = Path(folder) / PACK.name
-        template(pack)
-        add_dev(pack, images)
+        pack = Path(folder) / "peka_media"
+        shutil.copytree(ROOT / "tests/dev_disks", pack)
+        dest = pack / "disks"
+        dest.mkdir()
+        if not dev:
+            (dest / "tools.img").write_bytes(b"A" * 16384 + b"B" * 512)
+            (dest / "source.img").write_bytes(b"Q" * 512)
+        else:
+            for image in images:
+                shutil.copyfile(image, dest / image.name)
         tests(
             argparse.Namespace(
                 game=game,
                 action="play" if play else "headless",
-                media_pack=pack,
-                dev_disks=True,
-                system_image=system.IMAGE,
+                disk_pack=pack,
+                dev_disks=dev,
+                system_image=system.IMAGE if dev else None,
                 suites="",
                 seed=1,
                 timeout=None if play else 90,
                 firmware=None,
                 pc=True,
-                bios=True,
-                system=True,
+                bios=dev,
+                system=dev,
                 floppy=None,
                 hdd=None,
                 persistent_profile=play,
@@ -431,7 +439,9 @@ def voxelcore(game, play, images):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("build", "package", "play", "test"))
+    parser.add_argument(
+        "action", choices=("build", "package", "play", "test", "disk-api")
+    )
     parser.add_argument(
         "--game",
         type=Path,
@@ -464,6 +474,9 @@ def main():
         args.headless or args.compare or args.self or args.system or args.lua
     ):
         parser.error("Режим проверки можно указать только для test")
+    if args.action == "disk-api":
+        voxelcore(args.game, False, None)
+        return
     package, sources = build()
     if args.action == "package":
         archive(package, sources)

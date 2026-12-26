@@ -1,9 +1,9 @@
 -- Ставим с реальных предметов. HDD и обе смены диска проходят через инвентарь VoxelCore
-return function(box,pid,case)
+return function(box,pid,case,pack)
     local lab=require("peka:platform")
     local bus=require("peka:machine/bus")
     local storage=require("peka:storage")
-    local api=require("peka:media_api")
+    local api=require("peka:disk_api")
     local screen=require("peka:machine/console")
     local installer=assert(loadstring(file.read("script:installer.lua"),"@tests/installer.lua"))()
     local bag=player.get_inventory(pid)
@@ -53,9 +53,9 @@ return function(box,pid,case)
     assert(case.exchange(box,pid,9,nil))
     boot(false,"C:/>")
     for index,name in ipairs({"tools","source"}) do
-        local id="peka_media:disk_"..name
+        local id=pack..":disk_"..name
         assert(item.icon(item.index(id))=="items:d2dev_"..name)
-        assert(api.image(id)=="peka_media:disks/"..name..".img")
+        assert(api.image(id)==pack..":disks/"..name..".img")
         local choice=assert(case.choice(bag,6+index))
         assert(choice.part==id and case.exchange(box,pid,9,choice,pc))
         local disk=pc.bus.drive.disk
@@ -87,5 +87,5 @@ return function(box,pid,case)
     expect("sum 40\r","1 + ... + 40 = 820",true)
     pool:clear()
     assert(pool.bytes==0)
-    print("D2_OK","Диски DEV и SRC, установка с предметов, C, Lua и запуск с HDD без дискеты")
+    print("D2_OK","DEV и SRC после повторного входа, установка с предметов, C, Lua и запуск с HDD без дискеты")
 end
