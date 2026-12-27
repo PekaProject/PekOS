@@ -123,7 +123,7 @@ static inline int d2_http_open(const char *method,const char *url,const char *he
     if (!headers) headers="";
     unsigned a=strlen(method)+1,b=strlen(url)+1,c=strlen(headers)+1;
     if (len>D2_CALL_MAX || a+b+c>D2_CALL_MAX-len) return -90;
-    char *buf=malloc(a+b+c+len);
+    char *buf=(char *)malloc(a+b+c+len);
     if (!buf) return -12;
     memcpy(buf,method,a);
     memcpy(buf+a,url,b);
