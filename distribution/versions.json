@@ -20,7 +20,7 @@
     },
     "signature": "204b2f4b74058575abccbc714bd714170425cf1bb13fc3ab855bc6857c51019e407d75e790a7843a96cb1cfdb7d3cd678748d5914ae16c3f873ba8f754f7d105"
   },
-  "catalog": "8ac6ec3ba5f5f769f9daa346e1c7e432eb94d6c75bbf7f22cc54f0bfe95cb7c84c3be4951fd55898fa12c4980b642853b281ff405fde4d4057dd72c3a045d208",
+  "catalog": "0ef2e96674129e677b200f68f3998396b64b95fbdd555f6a7930cd4cce016640c16ba8b0df5ee2b0166fa8b458a933351f7f545673c54feae6ceb0f7b2f13105",
   "apps": [
     {
       "app": {
@@ -53,21 +53,6 @@
       "source": "f8d8955c20284136aec9daa27647294bd975402d4f224177d7192859fb0164d0",
       "commit": "79f02695761e747063094a664b125c80c8e0063a",
       "signature": "d48ff846dada71a34184689c5f871e728a70ea1f0f145b11cd55b0c0be23e12c190d66b9d422b7aebad642b8cbff5f8d1c06156244524787972095b8feb35701"
-    },
-    {
-      "app": {
-        "id": "media.p8",
-        "title": "Peka P8",
-        "version": "0.2.1",
-        "channel": "p8",
-        "size": 312320,
-        "requires": "1.6.1",
-        "notes": "Первый выпуск для PekOS 1.6.1. Добавьте картридж через USB или откройте ONLINE.",
-        "description": "Плеер картриджей PICO-8 для .p8 и .p8.png. Библиотека и загрузка игр.",
-        "icon": "joy"
-      },
-      "commit": "32b2ddf5cb94c14e0ea49d884e510673ee5916c0",
-      "signature": "b6b3656e64896018c165024ed6f79cc15c94c8ac09ec3efd50eb8ae035deb3f41394c5fb693cea6ae819d0e2c4dbf9323721c24516cd17b7b2858c7f6f595d0d"
     }
   ]
 }
