@@ -39,7 +39,7 @@ return function(box,pid,case,pack)
         local config=assert(case.hardware.configure(box.parts))
         pc.hardware=config
         pc:startClock(function() return now end)
-        local disk=floppy and assert(storage.mount(box,9,config.disk)) or nil
+        local disk=floppy and assert(storage.mount(box,8,config.disk)) or nil
         pc.bus=bus.new(pc,config,assert(storage.mount(box,7,config.hdd)),disk)
         pc.bios={pool=pool,loader=lab.vm.loader,settings=floppy and 2 or 3}
         if not floppy then pc:keyboard(256) end
@@ -50,14 +50,14 @@ return function(box,pid,case,pack)
     expect(13,"format")
     expect("y","done")
     pool:clear()
-    assert(case.exchange(box,pid,9,nil))
+    assert(case.exchange(box,pid,8,nil))
     boot(false,"C:/>")
     for index,name in ipairs({"tools","source"}) do
         local id=pack..":disk_"..name
         assert(item.icon(item.index(id))=="items:d2dev_"..name)
         assert(api.image(id)==pack..":disks/"..name..".img")
         local choice=assert(case.choice(bag,6+index))
-        assert(choice.part==id and case.exchange(box,pid,9,choice,pc))
+        assert(choice.part==id and case.exchange(box,pid,8,choice,pc))
         local disk=pc.bus.drive.disk
         assert(disk.sectors==32768 and disk.store.readonly and not disk.store.base)
         assert(select(2,disk:transfer(0,1,string.rep("\0",512)))==-5)
@@ -78,7 +78,7 @@ return function(box,pid,case,pack)
             expect("a:/setup\r","Сохраните свою папку",true)
             expect("type src/note.txt\r","project-12",true)
         end
-        assert(case.exchange(box,pid,9,nil,pc))
+        assert(case.exchange(box,pid,8,nil,pc))
     end
     expect("type src/os/version.h\r","D2_OS_NAME",true)
     expect("cc apps/dev/ex/hello.c -o hi.d2\r","C:/> cc apps/dev/ex/hello.c",true)
