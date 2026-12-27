@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "packed.h"
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 static unsigned char *image;
 static unsigned size;
@@ -141,8 +145,26 @@ static int process(int argc, char **argv) {
     return !f || fwrite(image,1,size,f)!=size || fclose(f)?FS_IO:0;
 }
 
+#ifdef _WIN32
+/* У D2FS имена в UTF-8. Обычный main получает их в системной кодировке. */
+int wmain(int argc, wchar_t **wide) {
+    char **argv=calloc(argc+1,sizeof(*argv));
+    if (!argv) return -FS_IO;
+    for (int i=0;i<argc;i++) {
+        int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,wide[i],-1,NULL,0,NULL,NULL);
+        if (!n) return -FS_INVALID;
+        argv[i]=malloc(n);
+        if (!argv[i]) return -FS_IO;
+        WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,wide[i],-1,argv[i],n,NULL,NULL);
+    }
+#else
 int main(int argc, char **argv) {
+#endif
     int code=process(argc,argv);
+#ifdef _WIN32
+    for (int i=0;i<argc;i++) free(argv[i]);
+    free(argv);
+#endif
     free(image);
     return code<0?-code:0;
 }
