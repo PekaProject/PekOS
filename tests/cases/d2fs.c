@@ -28,8 +28,14 @@ int main(void) {
     CHECK(!fs_path(&disk,child,path,8) && !strcmp(path,"/Data/b"));
     CHECK(fs_find(&disk,0,"/DATA//b/./..")==dir);
     for (int i=0;i<40000;i++) pattern[i]=(i*73+1)%251;
+    int prefix=fs_replace(&disk,0,"prefix","x",1);
+    CHECK(prefix>0);
     int id=fs_replace(&disk,child,"Файл.bin",pattern,40000);
     CHECK(id>0 && fs_find(&disk,0,"Data/B/Файл.BIN")==id);
+    CHECK(fs_entry(&disk,id)->runs[0].start%(FS_CHUNK/512)==0);
+    int small=fs_replace(&disk,0,"small","x",1);
+    CHECK(small>0 && fs_entry(&disk,small)->runs[0].start==FS_FIRST+1);
+    CHECK(!fs_remove(&disk,prefix) && !fs_remove(&disk,small));
     CHECK(fs_read(&disk,id,503,data,20145)==20145 && !memcmp(data,pattern+503,20145));
     CHECK(fs_write(&disk,id,511,"ABCD",4)==4);
     memcpy(pattern+511,"ABCD",4);
@@ -115,5 +121,11 @@ int main(void) {
     CHECK(fs_create(&disk,0,"full",FS_FILE)==FS_CATALOG);
     CHECK(!fs_remove(&disk,1023) && fs_free_entries(&disk)==1);
     CHECK(fs_create(&disk,0,"last",FS_FILE)==1023);
+    /* В последнем зазоре хватает места ровно на блок, но нет места для выравнивания. */
+    hdd.value=FS_FIRST+1+FS_CHUNK/512;
+    CHECK(!fs_format(&disk,&hdd) && fs_replace(&disk,0,"prefix","x",1)>0);
+    id=fs_replace(&disk,0,"last",pattern,FS_CHUNK);
+    CHECK(id>0 && !fs_free(&disk) && !fs_mount(&disk,&hdd));
+    CHECK(fs_read(&disk,id,0,data,FS_CHUNK)==FS_CHUNK && !memcmp(data,pattern,FS_CHUNK));
     return 0;
 }

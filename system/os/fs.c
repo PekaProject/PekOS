@@ -661,7 +661,15 @@ static int reserve(Volume *v, FsEntry *e, unsigned count) {
     /* Сначала ищем один непрерывный участок, затем пробуем несколько */
     while (count) {
         unsigned n=gap(v,&cursor);
-        if (n>=count) return append(e,cursor,count);
+        if (n>=count) {
+            /* Запись 16 КиБ в середине страницы HDD меняет сразу две копии.
+               Сдвигаем только начало файла, если в этом же зазоре хватает места. */
+            if (v->disk.kind==D2_DEV_HDD && !e->runs[0].count && count>=BANK) {
+                unsigned skip=(BANK-cursor%BANK)%BANK;
+                if (skip<=n-count) cursor+=skip;
+            }
+            return append(e,cursor,count);
+        }
         if (!n) break;
         cursor+=n;
     }
