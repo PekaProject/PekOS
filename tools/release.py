@@ -16,6 +16,7 @@ from paths import ROOT, BUILD
 
 PEKA_IMAGES = {"programs/bios.d2", "disks/service.img", "disks/boot.img"}
 PEKA_RUNTIME = {
+    "manual.txt",
     "modules/vm/runtime.lua",
     "modules/machine/platform.lua",
     "modules/machine/crypto.lua",

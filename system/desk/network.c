@@ -66,6 +66,7 @@ static void draw(int x,int y) {
     mono(x+160,y,nic.ip,SLATE,153,0);
     snprintf(text,sizeof(text),"%s    %s",nic.name,
         nic.flags&D2_NET_ROUTES?"Несколько роутеров":
+        nic.flags&D2_NET_OFFICIAL_ONLY?"Каталог и обновления":
         nic.flags&D2_NET_CATALOG_ONLY?"Каталог Peka":
         nic.flags&D2_NET_GATEWAY?"Интернет по запросу":
         nic.flags&D2_NET_LINK?"Локальная сеть":"Выберите сеть Wi-Fi");

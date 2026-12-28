@@ -35,6 +35,7 @@ static int status_line(void) {
     const char *info=n.flags&D2_NET_CONFLICT?"Подключите только одну линию к ПК":
         n.flags&D2_NET_OVERLOAD?"Для трёх и более ПК нужен роутер":
         n.flags&D2_NET_ROUTES?"В линии несколько роутеров":
+        n.flags&D2_NET_OFFICIAL_ONLY?"Доступны каталог программ и обновления PekOS":
         n.flags&D2_NET_CATALOG_ONLY?"Внешний доступ только к каталогу Peka":
         n.flags&D2_NET_LOCAL_ONLY?"Только локальная сеть":
         n.flags&D2_NET_GATEWAY?"Доступ в интернет по разрешению игрока":

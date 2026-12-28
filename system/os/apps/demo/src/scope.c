@@ -8,7 +8,7 @@ enum { W=192,H=72,RATE=16000,FRAMES=512 };
 static desk_canvas scope;
 static short table[256],samples[FRAMES*2];
 static unsigned char pixels[H][W];
-static int freq=220,wave,playing,mic;
+static int freq=220,wave,playing,mic,has_input;
 static short input[4096],trace[W];
 static unsigned phase;
 static const char *status="Пауза";
@@ -114,7 +114,7 @@ static int show(void) {
         desk_label(v,47,192,text,DESK_INK);
         desk_button(v,5,111,189,29,"+");
     }
-    desk_control(v,DESK_BUTTON,7,152,189,120,mic?"Остановить":"Микрофон",mic);
+    if (has_input) desk_control(v,DESK_BUTTON,7,152,189,120,mic?"Остановить":"Микрофон",mic);
     desk_button(v,6,282,189,110,playing?"Пауза":"Звук");
     scope.x=8; scope.y=34;
     scope.cols=W; scope.rows=H; scope.w=W*2; scope.h=H*2;
@@ -137,6 +137,8 @@ static int show(void) {
 }
 
 int main(void) {
+    int caps=d2_audio_caps();
+    has_input=caps>0 && (caps&D2_AUDIO_INPUT);
     generate();
     int dirty=1;
     for (;;) {
@@ -154,7 +156,7 @@ int main(void) {
             if (k==27) break;
             k=d2_command_key(k)=='m'?7:k==' '?6:k=='-'?4:k=='+' || k=='='?5:0;
         } else if (e.kind!=DESK_CLICK) continue;
-        if (k==7) microphone();
+        if (k==7 && has_input) microphone();
         if (mic && k>=1 && k<=3) stop();
         if (k>=1 && k<=3) { wave=k-1; generate(); }
         if (k==4 && freq>55) freq/=2;

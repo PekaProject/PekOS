@@ -208,9 +208,7 @@ void open_guide(int type) {
     }
     update_favorites();
     if (!prefs.guide.available) {
-        if (type==ABOUT && (network_flags()&D2_NET_RESTRICTED))
-            message("Загрузитесь с новой дискеты PekOS через F10");
-        else message("Гайд не установлен");
+        message("Гайд не установлен");
         return;
     }
     if (type==CLIENT && v && !strcasecmp(v->key,leaf(prefs.guide.path))) return;

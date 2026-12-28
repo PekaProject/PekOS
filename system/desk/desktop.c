@@ -879,7 +879,8 @@ static void keyboard(int k) {
     else if (k==prefs.key[HELP_KEY]) open_guide(v?v->type:-1);
     else if (k==prefs.key[CLOSE_KEY] && v) request_close(v);
     else if (k==prefs.key[TERM_KEY]) open_window(TERM);
-    else if (k==prefs.key[FILES_KEY]) open_window(FILES);
+    else if (k==prefs.key[FILES_KEY] && !(k==5 && v && (v->type==FILES || v->type==CLIENT)))
+        open_window(FILES);
     else if (k==prefs.key[LAUNCH_KEY] && *prefs.launch.path) open_program(prefs.launch.path);
     else if (k==D2_F3 && (desktop_focus || !v)) open_window(JOBS);
     else if (desktop_focus || desktop>=0 || !v) {

@@ -2,6 +2,8 @@
 #include <d2_app.h>
 #include <pek_app.h>
 #include <d2_document.h>
+#include <d2_devices.h>
+#include <d2_net.h>
 
 enum { OPEN=1, SOURCE, COPY, FIRST=100, EXAMPLES=10, WIDTH=572, SIDE=164 };
 static desk_view view;
@@ -21,6 +23,24 @@ static char *next(char **p,char sep) {
     return s;
 }
 
+static int available(const char *feature) {
+    if (!feature) return 1;
+    if (!strcmp(feature,"internet")) {
+        d2_net_info nic;
+        return d2_net_config(&nic)>=0 && !(nic.flags&D2_NET_RESTRICTED);
+    }
+    if (!strcmp(feature,"dual")) {
+        d2_device d;
+        for (int i=0;!d2_request(D2_ENUM,i,0,0,&d,0,sizeof(d));i++)
+            if (d.kind==D2_DEV_VIDEO && (d.caps&D2_VIDEO_DUAL)) return 1;
+        return 0;
+    }
+    int caps=d2_audio_caps();
+    if (caps<0) return 0;
+    return (!strcmp(feature,"fm") && (caps&D2_AUDIO_FM)) ||
+           (!strcmp(feature,"pcm") && (caps&D2_AUDIO_STREAM));
+}
+
 static void load(void) {
     char path[256];
     if (pek_resource(path,"gallery.txt")) return;
@@ -32,11 +52,11 @@ static void load(void) {
     char *p=manifest,*s;
     while (total<EXAMPLES && (s=next(&p,'\n')) && *s) {
         struct Entry *e=items+total;
-        e->file=next(&s,'|'); e->name=next(&s,'|'); e->title=next(&s,'|'); e->group=s;
+        e->file=next(&s,'|'); e->name=next(&s,'|'); e->title=next(&s,'|'); e->group=next(&s,'|');
         for (int i=0;i<3;i++) e->text[i]=next(&p,'\n');
-        if (!s || !e->text[2] || strlen(e->file)>32 || pek_leaf(e->file)!=e->file ||
+        if (!e->group || !e->text[2] || strlen(e->file)>32 || pek_leaf(e->file)!=e->file ||
             strchr(e->file,':') || (strchr(e->file,'.') && !d2_lua_path(e->file)) || !*e->file) return;
-        total++;
+        if (available(s)) total++;
     }
 }
 

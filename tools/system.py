@@ -114,9 +114,18 @@ def managed_file(dest):
     return dest in ASSETS or dest.startswith(("APPS/", "SYS/LICENSES/"))
 
 
-def check_book(path):
+def check_book(path, manual=None):
     """Статьи имеют фиксированную высоту. Не допускаем обрезанных страниц и неверных переходов."""
     data = path.read_bytes()
+    size = len(data) + 1
+    if manual:
+        extra = manual.read_bytes()
+        if len(extra) > 16384 or not extra.startswith(b"#"):
+            raise ValueError(f"{manual}   Нужны статьи до 16 КиБ")
+        if any(line.startswith(b"@") and b"|page " not in line for line in extra.splitlines()):
+            raise ValueError(f"{manual}   Допустимы только переходы к другим статьям")
+        size += len(extra) + 1
+        data = data.rstrip(b"\r\n") + b"\n" + extra
     topics, links = set(), set()
     rows = 0
     for n, line in enumerate(data.decode("utf-8").splitlines(), 1):
@@ -145,7 +154,7 @@ def check_book(path):
                 raise ValueError(f"{path}:{n}   Строка выходит за границы статьи")
     if links - topics:
         raise ValueError(f"{path}   Нет статей {sorted(links - topics)}")
-    if not topics or len(topics) > 64 or len(data) >= 28672:
+    if not topics or len(topics) > 64 or size > 28672:
         raise ValueError(f"{path}   Проверьте размер книги")
 
 
@@ -298,7 +307,9 @@ def programs():
             f"{gallery}   Для каждого примера нужны заголовок и три строки описания"
         )
     for entry in lines[::4]:
-        key, title, _, _ = entry.split("|")
+        key, title, _, _, *requires = entry.split("|")
+        if requires and (len(requires) != 1 or requires[0] not in {"dual", "fm", "pcm", "internet"}):
+            raise ValueError(f"{entry}   Неизвестное требование примера")
         if key.endswith(".lua"):
             source = gallery / "src" / key
             if not source.read_bytes().startswith(b"-- @window\n"):

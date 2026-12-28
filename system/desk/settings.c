@@ -149,8 +149,9 @@ static void check_update(Window *v) {
     if (*restart_version) {
         update.stage=UP_DONE;
         strcpy(update.version,restart_version);
-    } else if (network_flags()&D2_NET_RESTRICTED) {
-        open_guide(ABOUT);
+    } else if (network_flags()&D2_NET_NO_UPDATES) {
+        update.stage=UP_FAILED;
+        strcpy(update.reason,"Вставьте дискету PekOS и введите update A:");
     } else {
         int pid=d2_start_linked("C:/bin/update.d2","--window");
         if (pid>0) {
@@ -204,7 +205,9 @@ static void draw_update(int x,int y) {
         button(x+147,y+227,95,"Позже",0);
         button(x+251,y+227,133,"Перезагрузить",1);
     } else if (s==UP_FAILED || s==UP_CURRENT) {
-        label(x+23,y+166,s==UP_FAILED?"Не удалось обновить PekOS":"Установлена последняя версия",INK,355,0);
+        const char *title=s==UP_CURRENT?"Установлена последняя версия":
+            network_flags()&D2_NET_NO_UPDATES?"Обновления по сети отключены":"Не удалось обновить PekOS";
+        label(x+23,y+166,title,INK,355,0);
         if (s==UP_FAILED) label(x+23,y+187,update.reason,SLATE,360,0);
         button(x+275,y+227,109,"Назад",0);
     } else {
@@ -284,7 +287,7 @@ void about(Window *v,int op,int a,int b) {
         label(l,y+110,line,SLATE,235,0);
         rect(x+21,y+150,364,1,EDGE);
         if (update.stage) { draw_update(x,y); return; }
-        button(x+252,y+103,133,!*restart_version && (network_flags()&D2_NET_RESTRICTED)?"Как обновить":"Обновления",0);
+        button(x+252,y+103,133,"Обновления",0);
         static const char *names[]={"Память","Видео","Накопители","Звук"};
         for (int i=0;i<4;i++) label(x+24,y+163+23*i,names[i],SLATE,105,0);
         snprintf(line,sizeof(line),"%u МиБ     Свободно %u КиБ",ram/1048576,available_ram/1024);

@@ -1,5 +1,5 @@
-/* Содержание и действия лежат рядом с программой в book.txt */
 #include <desk.h>
+#include <d2_devices.h>
 #include <pek_app.h>
 #include <d2_document.h>
 unsigned cells_in(const char *text);
@@ -14,7 +14,7 @@ typedef struct {
 } Topic;
 static char book[28672],query[80];
 static Topic topics[MAX_TOPICS];
-static int total,order[MAX_TOPICS],matches,top,current,typing;
+static int total,common,order[MAX_TOPICS],matches,top,current,typing;
 
 static char *take(char **source,char delimiter) {
     char *p=*source;
@@ -24,37 +24,56 @@ static char *take(char **source,char delimiter) {
     return p;
 }
 
-static int read_book(void) {
-    char path[256];
-    if (pek_resource(path,"book.txt")) return 0;
-    FILE *f=fopen(path,"rb");
-    if (!f) return 0;
-    int n=fread(book,1,sizeof(book),f);
-    fclose(f);
-    if (n<1 || n>=(int)sizeof(book)) return 0;
-    char *p=book,*s;
+static int chapters(char *p) {
+    char *s;
     Topic *t=NULL;
     while ((s=take(&p,'\n'))) {
         int len=strlen(s);
         if (len && s[len-1]=='\r') s[len-1]=0;
         if (*s=='#') {
-            if (total==MAX_TOPICS) break;
+            if (total==MAX_TOPICS) return 0;
             s++;
             t=&topics[total];
             t->id=take(&s,'|');
             t->name=take(&s,'|');
             t->title=s;
-            if (!s || !*t->name || !*t->title || strlen(t->title)>=120 || strlen(t->name)>=120) return 0;
+            if (!s || !*t->id || !*t->name || !*t->title || strlen(t->title)>=120 || strlen(t->name)>=120) return 0;
+            for (int i=0;i<total;i++) if (!strcasecmp(t->id,topics[i].id)) return 0;
             total++;
         } else if (t && *s=='@') {
             s++;
             t->label=take(&s,'|');
+            if (!s || !*t->label || (common && strncmp(s,"page ",5))) return 0;
             t->action=s;
         } else if (t && t->lines<LINES && (*s || p)) {
             t->line[t->lines++]=s;
         }
     }
     return total;
+}
+
+static void read_book(void) {
+    char path[256];
+    if (pek_resource(path,"book.txt")) return;
+    FILE *f=fopen(path,"rb");
+    if (!f) return;
+    int n=fread(book,1,sizeof(book),f);
+    fclose(f);
+    if (n<1 || n>=(int)sizeof(book) || !chapters(book)) { total=0; return; }
+    common=total;
+    int caps=d2_machine_caps();
+    if (caps<0 || !(caps&D2_CAP_MANUAL)) return;
+    char *extra=book+n+1;
+    d2_manual_page page;
+    int offset=0;
+    for (;;) {
+        int count=d2_manual_read(offset,&page);
+        if (count<0 || count>(int)sizeof(page.data) || n+1+offset+count>=(int)sizeof(book)) return;
+        if (!count) break;
+        memcpy(extra+offset,page.data,count);
+        offset+=count;
+    }
+    if (!chapters(extra)) total=common;
 }
 
 static int lower(int ch) {
@@ -76,9 +95,8 @@ skip:
     return 0;
 }
 
-static void filter(const char *id) {
-    matches=top=current=0;
-    for (int i=0;i<total;i++) {
+static void collect(const char *id,int start,int end) {
+    for (int i=start;i<end;i++) {
         Topic *t=topics+i;
         int found=!*query || contains(t->title) || contains(t->name);
         for (int j=0;j<t->lines && !found;j++) found=contains(t->line[j]);
@@ -87,6 +105,14 @@ static void filter(const char *id) {
             order[matches++]=i;
         }
     }
+}
+
+static void filter(const char *id) {
+    matches=top=current=0;
+    if (!total) return;
+    collect(id,0,1);
+    collect(id,common,total);
+    collect(id,1,common);
     if (current>=LIST) top=current-LIST+1;
 }
 

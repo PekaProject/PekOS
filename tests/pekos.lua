@@ -238,15 +238,20 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         lab.record("Программы","Своя папка, установка из контекстного меню, удаление проигрывателя и замена обработчика WAV")
         return
     end
+    local help=0x110011
+    if section=="guide" or section=="demo" then
+        terminal("echo help=F9 >> C:/home/config/keys.ini")
+        key(0x11000d)
+    end
     if section=="guide" then
         local lan=require(lab.game and "peka:machine/lan" or "machine.lan").new()
         local pair={count=2}
         lan:attach(pc,"1",1)
         lan:attach({},"2",17)
         lan:connect({["1"]=pair,["2"]=pair})
-        key(0x110009)
+        key(help)
         advance(.34)
-        assert(process(),"F1 не открыл Гайд")
+        assert(process(),"Назначенная клавиша не открыла Гайд")
         shot("guide")
         key(6)
         key("СОСЕДУ")
@@ -266,7 +271,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         assert(not process(),"Гайд остался в памяти")
         menu(3)
         advance(.14)
-        key(0x110009)
+        key(help)
         advance(.22)
         assert(process(5),"Не открылась справка по Блокноту")
         key(13)
@@ -278,7 +283,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         assert(process(6),"Не открылся Блокнот из статьи Lua")
         for i=1,3 do key(23) advance(.11) end
         menu(7)
-        key(0x110009)
+        key(help)
         advance(.34)
         assert(process(),"Нет справки об обновлении")
         shot("guide-update")
@@ -398,7 +403,30 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         return
     end
     if section=="demo" then
-        key(0x110009)
+        local lan=require(lab.game and "peka:machine/lan" or "machine.lan").new()
+        lan:attach(pc,"1",1)
+        local started,music,pcm
+        local function stream(rate,s)
+            assert(s:find("[^%z]"),"На выходе тишина")
+            started=clock()
+            if rate==16000 then pcm=s else music=s end
+            return 1,function() end
+        end
+        local input={
+            request=function(f) f("scope") end,
+            clock=clock,info=function() return {channels=1,sample_rate=44100,bits_per_sample=16} end,
+            fetch=function()
+                local s={}
+                for i=1,192 do
+                    local v=math.floor(14200*math.sin(i*math.pi/24))
+                    s[i]=string.char(v%256,math.floor(v/256)%256)
+                end
+                return table.concat(s)
+            end
+        }
+        pc.sound=lab.sound.new({input=input,stream=stream,pcm=stream,active=function() return true end,
+            time=function() return clock()-started end,stop=function() end,volume=function() end})
+        key(help)
         advance(.23)
         key(13)
         advance(.4)
@@ -434,27 +462,6 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         assert(process(6),"Не открылся пример в Блокноте")
         key(23)
         advance(.13)
-        local started,music,pcm
-        local function stream(rate,s)
-            assert(s:find("[^%z]"),"На выходе тишина")
-            started=clock()
-            if rate==16000 then pcm=s else music=s end
-            return 1,function() end
-        end
-        local input={
-            request=function(f) f("scope") end,
-            clock=clock,info=function() return {channels=1,sample_rate=44100,bits_per_sample=16} end,
-            fetch=function()
-                local s={}
-                for i=1,192 do
-                    local v=math.floor(14200*math.sin(i*math.pi/24))
-                    s[i]=string.char(v%256,math.floor(v/256)%256)
-                end
-                return table.concat(s)
-            end
-        }
-        pc.sound=lab.sound.new({input=input,stream=stream,pcm=stream,active=function() return true end,
-            time=function() return clock()-started end,stop=function() end,volume=function() end})
         key(0x110002)
         key(0x110002)
         advance(.15)

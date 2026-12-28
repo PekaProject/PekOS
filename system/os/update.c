@@ -136,7 +136,7 @@ const char *update_error(int rc) {
     case UP_OFFLINE: return "Подключите источник программы";
     case UP_ID: return "Нет такой программы в каталоге";
     case UP_SOURCES: return "Достигнут лимит источников программ";
-    case UP_INSTALLER: return "Вставьте новую дискету PekOS и введите update A:";
+    case UP_INSTALLER: return "Обновления по сети отключены. С дискеты выполните update A:";
     case UP_OFFICIAL_ONLY: return "Только каталог Peka. Другие пакеты ставьте с диска";
     case UP_NO_CATALOG: return "Каталог отключён на сервере";
     case FS_EXISTS: return "Файл или источник уже существует";
@@ -155,7 +155,7 @@ int main(void) {
     check_only=!strcmp(args,"--check");
     if (!strcmp(args,"/?") || !strcmp(args,"--help")) {
         unsigned policy=net_policy();
-        if (!policy) {
+        if (!(policy&D2_NET_NO_UPDATES)) {
             puts("update          Найти обновление и предложить установку");
             puts("update --check  Только проверить версию");
         }
@@ -174,7 +174,7 @@ int main(void) {
     }
     int rc;
     if (!n || window || check_only) {
-        if (!net_policy()) rc=update_online(&info,check_only);
+        if (!(net_policy()&D2_NET_NO_UPDATES)) rc=update_online(&info,check_only);
         else if (window) rc=UP_INSTALLER;
         else { puts(update_error(UP_INSTALLER)); return 0; }
     }
