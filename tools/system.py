@@ -44,10 +44,10 @@ def guest_compiler():
         *cc.parents[1].joinpath("sdk").glob("*.bc"),
     ]
 
-    def compile_guest(name, *files, ram=262144, stack=65536, headers=(), flags=()):
+    def compile_guest(name, *files, ram=262144, stack=65536, headers=(), flags=(), force=False):
         target = BUILD / (name + ".d2")
         target.parent.mkdir(parents=True, exist_ok=True)
-        if not target.is_file() or any(
+        if force or not target.is_file() or any(
             p.stat().st_mtime_ns > target.stat().st_mtime_ns
             for p in [*files, *headers, *inputs]
         ):

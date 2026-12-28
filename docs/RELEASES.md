@@ -1,12 +1,15 @@
 # Выпуски
 
-В [GitHub Releases](https://github.com/boolean-false/Peka/releases) выходят новые версии мода. PekOS и Dev обновляются через GitHub Pages. Установочная дискета в уже скачанном моде остаётся прежней.
+В [GitHub Releases](https://github.com/boolean-false/Peka/releases) у двух игр отдельные выпуски. Тег `peka-v*` запускает сборку для VoxelCore. Для [Minecraft Java 1.21.1](MINECRAFT.md) используйте `minecraft-v*`. К такому выпуску вручную прикладывают JAR NeoForge, мастерскую и комплект для отдельного профиля. Ссылка `releases/latest` остаётся у VoxelCore.
+
+В VoxelCore PekOS и Dev обновляются через GitHub Pages. В Minecraft обновление самой системы ставят с новой [дискеты PekOS](MINECRAFT.md#обновление-pekos).
 
 Для ручной загрузки используйте [PekOS.zip](https://boolean-false.github.io/Peka/pekos/PekOS.zip) и [PekaDev.zip](https://boolean-false.github.io/Peka/dev/PekaDev.zip). Архив Dev содержит файл [dev.pek](https://boolean-false.github.io/Peka/dev/dev.pek) и исходники. Версию Dev задаёт один файл package.app. Файл `SHA256SUMS` в той же папке содержит контрольную сумму архива с номером версии.
 
 | Продукт | Где указать версию | Как собрать |
 | --- | --- | --- |
-| Peka | [package.json](../platforms/voxelcore/peka/package.json) | `task release:build` |
+| Peka для VoxelCore | [package.json](../platforms/voxelcore/peka/package.json) | `task release:build` |
+| Peka для Minecraft | [build.gradle](../platforms/minecraft/build.gradle) | `task minecraft:build` |
 | PekOS | [version.h](../system/os/version.h) | `task release:update:build -- pekos` |
 | Peka Dev | [package.app](../system/dev/package.app) | `task release:update:build -- dev` |
 | D2 | [core/VERSION](../core/VERSION) | `task d2:package` |
