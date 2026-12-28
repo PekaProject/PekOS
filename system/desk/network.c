@@ -36,6 +36,8 @@ void network_tick(void) {
     if (!next_status || !((now-next_status)&0x40000000u)) read_status();
 }
 
+unsigned network_flags(void) { return nic.flags; }
+
 static void signal(int x,int y,int c) {
     for (int i=0;i<4;i++) rect(x+i*4,y+12-i*3,3,4+i*3,c);
 }
@@ -64,6 +66,7 @@ static void draw(int x,int y) {
     mono(x+160,y,nic.ip,SLATE,153,0);
     snprintf(text,sizeof(text),"%s    %s",nic.name,
         nic.flags&D2_NET_ROUTES?"Несколько роутеров":
+        nic.flags&D2_NET_CATALOG_ONLY?"Каталог Peka":
         nic.flags&D2_NET_GATEWAY?"Интернет по запросу":
         nic.flags&D2_NET_LINK?"Локальная сеть":"Выберите сеть Wi-Fi");
     label(x,y+23,text,SLATE,305,0);

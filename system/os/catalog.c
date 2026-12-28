@@ -3,6 +3,7 @@
 #include "channel.h"
 #include "commands.h"
 #include "update.h"
+#include "netio.h"
 #include "version.h"
 #include <d2_crypto.h>
 #include <pek_json.h>
@@ -230,15 +231,16 @@ static int selected(UpdateInfo *u,const Choice *item,int accept) {
     return app_online(u,accept);
 }
 
-static int read_sources(void) {
-    int rc=saved();
-    if (rc) return rc;
+static int read_sources(int restricted) {
     Source *root=sources;
     strcpy(root->url,PEK_SITE);
     strcpy(root->key,PEK_PUBLIC_KEY);
     strcpy(root->name,"Peka");
     root->kind=OFFICIAL;
     total=1;
+    if (restricted) return 0;
+    int rc=saved();
+    if (rc) return rc;
     for (int i=0;i<locals;i++) if (personal[i].kind) {
         if (total==SOURCES) return UP_SOURCES;
         sources[total++]=personal[i];
@@ -281,8 +283,7 @@ static int report_source(UpdateInfo *u,const Source *s,int rc,int online,const c
 }
 
 int catalog_command(UpdateInfo *u,char *args) {
-    int rc=read_sources();
-    if (rc) return rc;
+    unsigned policy=net_policy();
     int adding=!strncmp(args,"--add ",6),removing=!strncmp(args,"--remove ",9);
     int listing=!strcmp(args,"--sources"),check=!strcmp(args,"--apps"),all=!strcmp(args,"--all");
     int pick=!strncmp(args,"--pick ",7),install=!strncmp(args,"--install ",10);
@@ -290,6 +291,10 @@ int catalog_command(UpdateInfo *u,char *args) {
     int find=pick || install || (bundle_id(args) && strncmp(args,"--",2));
     char *id=args,*address="",*version="";
     int direct=install && !strncmp(args+10,"https://",8);
+    if ((policy&D2_NET_LOCAL_ONLY) && !listing && strcmp(args,"--cache")) return UP_NO_CATALOG;
+    if (policy && (adding || removing || direct)) return UP_OFFICIAL_ONLY;
+    int rc=read_sources(policy);
+    if (rc) return rc;
     if (adding || removing || direct) {
         address=args+(adding?6:direct?10:9);
         int n=strlen(address);
@@ -329,7 +334,7 @@ int catalog_command(UpdateInfo *u,char *args) {
         char warning[160]={0};
         rc=load(u,s,online,0,warning);
         if (rc==UP_STOP) return rc;
-        if (!rc && !i) rc=community();
+        if (!rc && !i && !policy) rc=community();
         if (removing) continue;
         if (rc || warning[0]) {
             if (online || rc!=FS_MISSING) {

@@ -1,6 +1,7 @@
 /* Сеть, проверка и запись принадлежат update.d2. Окно получает только описания и ход работы */
 #include "ui.h"
 #include "../os/update.h"
+#include <d2_nic.h>
 
 enum { MINE, BROWSE, UPDATES, SOURCES };
 enum { IDLE, ADDRESS, TRUST, CONTENTS, DETAILS, WORKING, RESULT };
@@ -332,6 +333,10 @@ static void details(UpdateInfo *u,int l,int b,int w) {
 static int top(void) { return page==BROWSE?74:71; }
 static int step(void) { return page==SOURCES?55:31; }
 
+static int editable_sources(void) {
+    return !(network_flags()&D2_NET_RESTRICTED);
+}
+
 static void draw_page(Window *v) {
     int l=v->x+149,y=v->y,w=v->w-165,b=y+v->h,n=rows(v);
     if (page==SOURCES) {
@@ -339,9 +344,9 @@ static void draw_page(Window *v) {
         rect(l,b-47,w,1,FAINT);
         if (count) {
             button(l,b-34,106,"Сведения",0);
-            if (shown[chosen]->trust!=OFFICIAL) button(l+115,b-34,99,"Убрать",0);
+            if (editable_sources() && shown[chosen]->trust!=OFFICIAL) button(l+115,b-34,99,"Убрать",0);
         }
-        button(l+w-110,b-34,110,"Добавить",1);
+        if (editable_sources()) button(l+w-110,b-34,110,"Добавить",1);
     } else if (page==BROWSE) {
         box(l,y+38,w-126,23,LIGHT,editing?SEA:EDGE);
         if (editing) input_draw(&search,l+7,y+42,w-142,INK,LIGHT);
@@ -539,7 +544,13 @@ static void action(Window *v) {
 }
 
 static void drop(Window *v) {
-    if (count && shown[chosen]->trust!=OFFICIAL) request(v,"--remove",shown[chosen]->url);
+    if (editable_sources() && count && shown[chosen]->trust!=OFFICIAL) request(v,"--remove",shown[chosen]->url);
+}
+
+static void add_source(void) {
+    if (!editable_sources()) return;
+    dialog=ADDRESS;
+    input_set(&address,"");
 }
 
 int program_center(Window *v,int op,int a,int b) {
@@ -554,7 +565,11 @@ int program_center(Window *v,int op,int a,int b) {
     if (op==DRAW) {
         rail(v);
         if (!page) return 0;
-        draw_page(v);
+        if (network_flags()&D2_NET_LOCAL_ONLY) {
+            int x=v->x+149,y=v->y+48;
+            label(x,y,"Каталог отключён на сервере",INK,w-165,1);
+            label(x,y+30,"Установить пакет .pek можно с диска.",SLATE,w-165,0);
+        } else draw_page(v);
         draw_package_dialog(v);
         return 1;
     }
@@ -574,6 +589,10 @@ int program_center(Window *v,int op,int a,int b) {
         if (inside(a,b,7,h-41,122,27)) { open_window(JOBS); return 1; }
     }
     if (!page) return 0;
+    if (network_flags()&D2_NET_LOCAL_ONLY) {
+        if (op==KEY && a==27) close_window(v);
+        return 1;
+    }
     int n=rows(v);
     if (op==KEY) {
         if (a==27) {
@@ -586,7 +605,7 @@ int program_center(Window *v,int op,int a,int b) {
         else if (loading) return 1;
         else if (a==13) action(v);
         else if (a==D2_DELETE && page==SOURCES) drop(v);
-        else if (a==14 && page==SOURCES) { dialog=ADDRESS; input_set(&address,""); }
+        else if (a==14 && page==SOURCES) add_source();
         else if ((a==D2_HOME || a==D2_END) && !editing) {
             chosen=a==D2_HOME?0:max(0,count-1);
             first=max(0,chosen-n+1);
@@ -625,7 +644,7 @@ int program_center(Window *v,int op,int a,int b) {
             if (page==SOURCES) {
                 if (inside(a,b,149,h-34,106,21)) action(v);
                 else if (inside(a,b,264,h-34,99,21)) drop(v);
-                else if (inside(a,b,w-126,h-34,110,21)) { dialog=ADDRESS; input_set(&address,""); }
+                else if (inside(a,b,w-126,h-34,110,21)) add_source();
             } else if (page==UPDATES && count>1 && inside(a,b,w-270,h-34,135,21))
                 confirm("Установить все доступные обновления?","Обновить",all_confirmed);
             else if (inside(a,b,w-142,h-34,126,21)) action(v);

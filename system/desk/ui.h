@@ -146,6 +146,7 @@ void ask_password(const char *title,void (*done)(const char *));
 void network_settings(void);
 int network_visible(void);
 void network_tick(void);
+unsigned network_flags(void);
 void network_icon(int x,int y);
 void network_page(Window *v,int op,int a,int b);
 void files(Window *win,int op,int a,int b);

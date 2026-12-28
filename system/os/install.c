@@ -4,6 +4,7 @@
 #include <sys/stat.h>
 #ifndef D2_MEDIA_SETUP
 #include "commands.h"
+#include "netio.h"
 
 void shell_stream_output(const char *text,unsigned n) { fwrite(text,1,n,stdout); }
 
@@ -23,10 +24,13 @@ int main(void) {
     if (n) { puts("SETUP   Установить программы с этой дискеты на диск C:"); return 1; }
 #else
     if (n<=0 || !strcmp(args,"/?") || !strcmp(args,"--help")) {
-        puts("install dev          Установить Peka Dev");
-        puts("install ID           Установить программу из каталога");
+        unsigned policy=net_policy();
+        if (!(policy&D2_NET_LOCAL_ONLY)) {
+            puts("install dev          Установить Peka Dev");
+            puts("install ID           Установить программу из каталога");
+        }
         puts("install A:/name.pek  Открыть локальный пакет");
-        puts("install https://...  Получить программу от автора");
+        if (!policy) puts("install https://...  Получить программу от автора");
         puts("install A:           Установить с дискеты");
         return n<=0;
     }

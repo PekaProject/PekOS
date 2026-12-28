@@ -3,6 +3,7 @@
 #include "../os/update.h"
 #include "../os/commands.h"
 #include "workspace.h"
+#include <d2_nic.h>
 #include <desk_image.h>
 
 static int choice,section,resolution,speed,volume,master=100,slider;
@@ -148,6 +149,8 @@ static void check_update(Window *v) {
     if (*restart_version) {
         update.stage=UP_DONE;
         strcpy(update.version,restart_version);
+    } else if (network_flags()&D2_NET_RESTRICTED) {
+        open_guide(ABOUT);
     } else {
         int pid=d2_start_linked("C:/bin/update.d2","--window");
         if (pid>0) {
@@ -281,7 +284,7 @@ void about(Window *v,int op,int a,int b) {
         label(l,y+110,line,SLATE,235,0);
         rect(x+21,y+150,364,1,EDGE);
         if (update.stage) { draw_update(x,y); return; }
-        button(x+252,y+103,133,"Обновления",0);
+        button(x+252,y+103,133,!*restart_version && (network_flags()&D2_NET_RESTRICTED)?"Как обновить":"Обновления",0);
         static const char *names[]={"Память","Видео","Накопители","Звук"};
         for (int i=0;i<4;i++) label(x+24,y+163+23*i,names[i],SLATE,105,0);
         snprintf(line,sizeof(line),"%u МиБ     Свободно %u КиБ",ram/1048576,available_ram/1024);

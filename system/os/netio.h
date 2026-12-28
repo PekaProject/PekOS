@@ -3,6 +3,11 @@
 
 #include <d2_net.h>
 
+static inline unsigned net_policy(void) {
+    d2_net_info nic;
+    return d2_net_config(&nic)<0?0:nic.flags&D2_NET_RESTRICTED;
+}
+
 const char *net_error(int code);
 int net_ready(int fd,unsigned events,unsigned ms);
 int net_exact(int fd,void *data,unsigned len,int sending);

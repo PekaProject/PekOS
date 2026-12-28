@@ -136,6 +136,9 @@ const char *update_error(int rc) {
     case UP_OFFLINE: return "Подключите источник программы";
     case UP_ID: return "Нет такой программы в каталоге";
     case UP_SOURCES: return "Достигнут лимит источников программ";
+    case UP_INSTALLER: return "Вставьте новую дискету PekOS и введите update A:";
+    case UP_OFFICIAL_ONLY: return "Только каталог Peka. Другие пакеты ставьте с диска";
+    case UP_NO_CATALOG: return "Каталог отключён на сервере";
     case FS_EXISTS: return "Файл или источник уже существует";
     case FS_FULL: return "Недостаточно места на диске C";
     case -71: return "Загрузка прервалась. Попробуйте ещё раз";
@@ -151,21 +154,30 @@ int main(void) {
     window=!strcmp(args,"--window");
     check_only=!strcmp(args,"--check");
     if (!strcmp(args,"/?") || !strcmp(args,"--help")) {
-        puts("update          Найти обновление и предложить установку");
-        puts("update --check  Только проверить версию");
+        unsigned policy=net_policy();
+        if (!policy) {
+            puts("update          Найти обновление и предложить установку");
+            puts("update --check  Только проверить версию");
+        }
         puts("update A:       Обновить систему с дискеты");
+        if (policy&D2_NET_LOCAL_ONLY) return 0;
         puts("update --apps   Проверить программы");
         puts("update --all    Обновить программы");
         puts("update dev      Обновить Peka Dev");
         puts("update --catalog   Получить каталоги программ");
         puts("update --cache     Показать каталог без сети");
         puts("update --sources   Показать подключённые источники");
+        if (policy) return 0;
         puts("update --add URL   Подключить каталог или index.bin");
         puts("update --remove URL   Удалить источник");
         return 0;
     }
     int rc;
-    if (!n || window || check_only) rc=update_online(&info,check_only);
+    if (!n || window || check_only) {
+        if (!net_policy()) rc=update_online(&info,check_only);
+        else if (window) rc=UP_INSTALLER;
+        else { puts(update_error(UP_INSTALLER)); return 0; }
+    }
     else {
         window=!strncmp(args,"--gui ",6);
         rc=app_command(&info,args+(window?6:0));

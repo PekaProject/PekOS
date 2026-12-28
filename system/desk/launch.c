@@ -1,5 +1,6 @@
 /* Рабочий стол и файловый менеджер читают описание программы из файла D2 */
 #include "workspace.h"
+#include <d2_nic.h>
 #include "../os/commands.h"
 #include <sys/stat.h>
 #include <errno.h>
@@ -206,7 +207,12 @@ void open_guide(int type) {
         topic=name;
     }
     update_favorites();
-    if (!prefs.guide.available) { message("Гайд не установлен"); return; }
+    if (!prefs.guide.available) {
+        if (type==ABOUT && (network_flags()&D2_NET_RESTRICTED))
+            message("Загрузитесь с новой дискеты PekOS через F10");
+        else message("Гайд не установлен");
+        return;
+    }
     if (type==CLIENT && v && !strcasecmp(v->key,leaf(prefs.guide.path))) return;
     if (has_extension(prefs.guide.path,"d2") || d2_lua_path(prefs.guide.path)) execute(prefs.guide.path,topic,0,0);
     else open_path(prefs.guide.path);
