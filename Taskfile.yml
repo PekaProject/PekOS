@@ -59,7 +59,7 @@ tasks:
     desc: Проверить рабочий стол
     cmds:
       - task: build
-      - '{{.PYTHON}} -B tools/peka.py computer/tools/checks.py --suites desk {{.CLI_ARGS}}'
+      - '{{.PYTHON}} -B tools/peka.py system/tools/os_checks.py --suites desk {{.CLI_ARGS}}'
   test:cc:
     desc: Проверить d2cc с SDK системы
     cmds:

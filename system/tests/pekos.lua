@@ -244,7 +244,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         key(0x11000d)
     end
     if section=="guide" then
-        local lan=require(lab.game and "peka:machine/lan" or "machine.lan").new()
+        local lan=lab.machine("lan").new()
         local pair={count=2}
         lan:attach(pc,"1",1)
         lan:attach({},"2",17)
@@ -403,7 +403,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         return
     end
     if section=="demo" then
-        local lan=require(lab.game and "peka:machine/lan" or "machine.lan").new()
+        local lan=lab.machine("lan").new()
         lan:attach(pc,"1",1)
         local started,music,pcm
         local function stream(rate,s)
@@ -522,22 +522,25 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         return
     end
     if section=="web" then
-        local Lan=require(lab.game and "peka:machine/lan" or "machine.lan")
-        local Internet=require(lab.game and "peka:internet" or "voxelcore.peka.modules.internet")
-        -- Вместо выхода в интернет отвечаем на границе API движка. Драйвер, роутер и ОС настоящие
+        local Lan=lab.machine("lan")
+        local http=lab.httpBridge or lab.load("http")
         local pending,calls=nil,0
-        local bridge=Internet.new({is_available=function() return true end,request=function(url,options)
-            assert(not pending and options.verify_ssl and not options.follow_location and options.method=="GET")
+        local bridge=http(clock,function(url,answer)
+            assert(not pending)
             calls=calls+1
-            pending={url=url,answer=options.on_response}
-        end},clock,true)
+            pending={url=url,answer=answer}
+        end)
         local lan=Lan.new(bridge)
         local nic=lan:attach(pc,"1",1)
         local line={count=2}
         local links={["1"]=line}
         lan:connect(links)
+        local repo
         local function answer(path,body,code)
-            assert(pending and pending.url=="https://api.github.com:443/repos/MihailRis/voxelcore"..path,
+            if not repo and pending then
+                repo=pending.url:match("^https://api%.github%.com:443/repos/[%w_.%-]+/[%w_.%-]+$")
+            end
+            assert(pending and repo and pending.url==repo..path,
                 "Запрошен неверный адрес "..tostring(pending and pending.url))
             local q=pending
             pending=nil

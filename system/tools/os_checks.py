@@ -64,8 +64,15 @@ def previous(archive, folder):
 def main():
     parser = checks.arguments()
     parser.add_argument("--upgrade-from", type=Path)
+    parser.add_argument("--section", choices=(
+        "core", "files", "apps", "audio", "guide", "demo", "graphics", "web", "profile"
+    ))
     args = parser.parse_args()
     args.settings = {"PEK_VERSION": system.version()}
+    if args.section:
+        if "desk" not in args.suites.split(","):
+            parser.error("--section требует --suites desk")
+        args.settings["D2_DESKTOP_SECTION"] = args.section
     if not args.upgrade_from:
         checks.tests(args)
         return

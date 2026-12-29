@@ -555,12 +555,16 @@ def main():
         "--desk", action="store_true", help="Собрать HDD для знакомства с PekOS"
     )
     args = parser.parse_args()
+    images(desk=args.desk, tests=args.tests)
+
+
+def images(*, desk=False, tests=False):
     compile_guest = guest_compiler()
-    build(compile_guest, args.desk)
+    build(compile_guest, desk)
     disk_space(IMAGE)
-    if args.desk or args.tests:
+    if desk or tests:
         setup = media_setup(compile_guest)
-    if args.desk:
+    if desk:
         app = compile_guest(
             "counter", ROOT / "system/examples/desk/counter.c", ram=65536, stack=32768
         )
@@ -604,8 +608,7 @@ def main():
                         *pictures(Path(temp)),
                     ],
                 )
-        return
-    if args.tests:
+    if tests:
         app = compile_guest("os-probe", ROOT / "system/tests/cases/system.c")
         image = BUILD / "os-test.img"
         samples = list(examples(compile_guest, "hello", "timer", "video"))
