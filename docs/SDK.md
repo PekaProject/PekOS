@@ -72,7 +72,7 @@ Messages range from 1 byte to 32 KiB. The parent and its linked windows share th
 
 ## Networking
 
-In C, include [d2_net.h](../system/sdk/include/d2_net.h). In Lua, use `local net = require("net")`. Dev includes examples of [Wi-Fi selection](../system/examples/dev/wifi.lua), [HTTP](../system/examples/dev/web.lua) and an [echo server](../system/examples/dev/echo.lua). Check the [network adapter](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md#network-adapter) flags first. External access depends on the host.
+In C, include [d2_net.h](../system/sdk/include/d2_net.h). In Lua, use `local net = require("net")`. Dev includes examples of [Wi-Fi selection](../system/examples/dev/wifi.lua), [HTTP](../system/examples/dev/web.lua) and an [echo server](../system/examples/dev/echo.lua). Check the [network adapter](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ABI.md#network-adapter) flags first. External access depends on the host.
 
 | Purpose | C | Lua |
 | --- | --- | --- |
@@ -122,5 +122,5 @@ For text protocols, `device:query(command,...)` calls operation 1. Tabs separate
 
 - [Windows, events and dialogs](DESK.md#window-protocol), [Lua calls](../system/dev/README.md#guest-lua-sdk) and [palette and clipboard](../system/os/apps/demo/src/palette.lua)
 - [d2_os.h](../system/sdk/include/d2_os.h) provides `d2_command_key()` for shortcuts and `d2_yes()` for confirmation on Russian and English keyboard layouts. Keep the original character when entering text.
-- For [microphone input](https://github.com/PekaProject/Computer/blob/main/docs/DEVICES.md#pcm-input), check `D2_AUDIO_INPUT`. In a window, call `d2_audio_acquire()` before capture and `d2_audio_release()` on exit, including errors. See the [oscilloscope](../system/os/apps/demo/src/scope.c).
+- For [microphone input](https://github.com/PekaProject/Peka-Computer/blob/main/docs/DEVICES.md#pcm-input), check `D2_AUDIO_INPUT`. In a window, call `d2_audio_acquire()` before capture and `d2_audio_release()` on exit, including errors. See the [oscilloscope](../system/os/apps/demo/src/scope.c).
 - [JSON in C](../system/sdk/include/pek_json.h) and a [GitHub client in Lua](../system/os/apps/demo/src/github.lua)

@@ -100,7 +100,7 @@ A floppy installer is an ordinary program, `A:/setup.d2`. You can also distribut
 
 ## How programs start
 
-The [BIOS](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md) reads the D2B1 record and starts `sys/kernel.d2`. The kernel mounts the volume and hands off to [init.d2](../system/os/init.c). On a floppy, init opens the [installer](../system/os/setup.c). On a hard drive it starts [shell.d2](../system/os/shell.c) with `/auto`.
+The [BIOS](https://github.com/PekaProject/Peka-Computer/blob/main/docs/BIOS.md) reads the D2B1 record and starts `sys/kernel.d2`. The kernel mounts the volume and hands off to [init.d2](../system/os/init.c). On a floppy, init opens the [installer](../system/os/setup.c). On a hard drive it starts [shell.d2](../system/os/shell.c) with `/auto`.
 
 The kernel gets 2.5 MiB, init 64 KiB and the shell 128 KiB. On a 16 MiB machine with an available shared pool, this leaves 13,632 KiB for the next program. Its image has to fit in the free part of the kernel heap during loading.
 
@@ -120,7 +120,7 @@ When replacing a file up to 256 KiB, the old contents stay available until `fflu
 
 ## Process communication
 
-Functions in [d2_os.h](../system/sdk/include/d2_os.h) call the kernel through [ports 32 and 33](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md#kernel-ports).
+Functions in [d2_os.h](../system/sdk/include/d2_os.h) call the kernel through [ports 32 and 33](https://github.com/PekaProject/Peka-Computer/blob/main/docs/KERNEL.md#kernel-ports).
 
 - `d2_exec(name,args,0)` waits for the program and returns its exit status.
 - `d2_run(name,args,0,buffer,capacity)` also captures the first `capacity-1` bytes of combined stdout and stderr, then adds a terminating zero. The buffer limit is 2048 bytes. The last UTF-8 character may be incomplete.

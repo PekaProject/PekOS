@@ -15,7 +15,7 @@ task release:build -- pekos
 task release:build -- dev
 ```
 
-Для Dev нужен LuaJIT 2.1. Сборка использует версии D2 и Computer из [peka.lock](../../peka.lock). Соседние проекты в выпуск не попадут.
+Для Dev нужен LuaJIT 2.1. Сборка использует версии D2 и Peka Computer из [peka.lock](../../peka.lock). Соседние проекты в выпуск не попадут.
 
 ## Публикация
 

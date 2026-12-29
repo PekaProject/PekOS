@@ -15,7 +15,7 @@ task release:build -- pekos
 task release:build -- dev
 ```
 
-Dev needs LuaJIT 2.1. Release builds use the D2 and Computer revisions in [peka.lock](../peka.lock) and ignore adjacent checkouts.
+Dev needs LuaJIT 2.1. Release builds use the D2 and Peka Computer revisions in [peka.lock](../peka.lock) and ignore adjacent checkouts.
 
 ## Publishing
 

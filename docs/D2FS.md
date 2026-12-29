@@ -36,12 +36,12 @@ Sectors are 512 bytes. Numbers are little-endian unsigned integers, 32 bits unle
 
 | Sectors | Contents |
 | --- | --- |
-| 0 | Empty or a [D2B1 record](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md) pointing to a contiguous kernel file |
+| 0 | Empty or a [D2B1 record](https://github.com/PekaProject/Peka-Computer/blob/main/docs/BIOS.md) pointing to a contiguous kernel file |
 | 1-31 | Reserved |
 | 32-63, 64-95 | Two 16 KiB indexes for even and odd generations |
 | 96 onward | File data |
 
-On a hard drive, the driver tries to align files of 16 KiB or more with a [storage page](https://github.com/PekaProject/Computer/blob/main/docs/HARDWARE.md#d2s1-storage). A 16 KiB write at that boundary touches one page. The gap before the file stays free. If alignment won't fit, allocation starts at the first free sector in the run.
+On a hard drive, the driver tries to align files of 16 KiB or more with a [storage page](https://github.com/PekaProject/Peka-Computer/blob/main/docs/HARDWARE.md#d2s1-storage). A 16 KiB write at that boundary touches one page. The gap before the file stays free. If alignment won't fit, allocation starts at the first free sector in the run.
 
 The index header takes 128 bytes. The first five words are `D2FS`, version 3, capacity in sectors, generation and an Adler-32 checksum of the first 16 KiB of the index with the checksum field set to zero. Next come the number of extra pages (0-7), a bit mask selecting their active copies, seven page checksums and the bound kernel's sector, length and checksum. Unused fields are zero.
 

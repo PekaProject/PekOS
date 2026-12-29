@@ -8,4 +8,4 @@ Credit the creators, link to the project and license, and describe any changes. 
 
 > [Peka](https://github.com/PekaProject/PekOS) by boolean-false and contributors, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Case color changed.
 
-Hardware recordings and fonts have separate terms in `MECHANICS.md` and [OFL-Unifont.txt](https://github.com/PekaProject/Computer/blob/main/computer/licenses/OFL-Unifont.txt) in their respective packages. This license excludes games and their data.
+Hardware recordings and fonts have separate terms in `MECHANICS.md` and [OFL-Unifont.txt](https://github.com/PekaProject/Peka-Computer/blob/main/computer/licenses/OFL-Unifont.txt) in their respective packages. This license excludes games and their data.

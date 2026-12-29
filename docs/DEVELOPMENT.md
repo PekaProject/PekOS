@@ -115,7 +115,7 @@ make
 format A: /image boot.img
 ```
 
-Restart, press F10 at the M1 logo and select FDD 0. Your kernel now displays its own title and handles keyboard input. The floppy boots on a machine without PekOS, too. To return to the hard drive, eject the floppy and restart. See [how the BIOS transfers control](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md).
+Restart, press F10 at the M1 logo and select FDD 0. Your kernel now displays its own title and handles keyboard input. The floppy boots on a machine without PekOS, too. To return to the hard drive, eject the floppy and restart. See [how the BIOS transfers control](https://github.com/PekaProject/Peka-Computer/blob/main/docs/KERNEL.md).
 
 ## Connecting a device
 

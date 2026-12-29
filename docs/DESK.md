@@ -77,7 +77,7 @@ To open help for the active window, assign a shortcut to `help` in [keys.ini](..
 
 Guide reads the [built-in chapters](../system/os/apps/guide/book.txt). A host can supply additional chapters through the M1 `manual` field. These chapters can only link to articles. Demo selects examples based on devices and network access.
 
-The synthesizer needs a D2 Sound FM card. Use the oscilloscope to see [microphone input](https://github.com/PekaProject/Computer/blob/main/docs/DEVICES.md#pcm-input) or the GitHub client to explore a project's history if the GitHub API is reachable.
+The synthesizer needs a D2 Sound FM card. Use the oscilloscope to see [microphone input](https://github.com/PekaProject/Peka-Computer/blob/main/docs/DEVICES.md#pcm-input) or the GitHub client to explore a project's history if the GitHub API is reachable.
 
 ## Color and Unicode
 
@@ -89,7 +89,7 @@ net get https://wttr.in/London?lang=en
 
 If the table wraps, widen the window. The terminal reflows existing output without another request.
 
-The PekOS font covers Latin, Cyrillic and digits. For other characters the system requests [glyph masks from the M1](https://github.com/PekaProject/Computer/blob/main/docs/GRAPHICS.md#text-and-font-rom). A wide character takes two cells. A combining mark overlays the previous character. The terminal preserves one such mark. Complex right-to-left layout and joined emoji sequences aren't supported yet. A missing glyph appears as `�` at the original character's width.
+The PekOS font covers Latin, Cyrillic and digits. For other characters the system requests [glyph masks from the M1](https://github.com/PekaProject/Peka-Computer/blob/main/docs/GRAPHICS.md#text-and-font-rom). A wide character takes two cells. A combining mark overlays the previous character. The terminal preserves one such mark. Complex right-to-left layout and joined emoji sequences aren't supported yet. A missing glyph appears as `�` at the original character's width.
 
 The terminal supports ANSI foreground and background colors, 256-color and RGB escapes, bold, italic, dim, underline and strikethrough. In graphics mode the whole screen shares one palette. Rare colors are approximated when it fills up. The text console keeps exact RGB values.
 

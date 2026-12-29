@@ -72,7 +72,7 @@ end
 
 ## Сеть
 
-В C подключите [d2_net.h](../../system/sdk/include/d2_net.h), в Lua используйте `local net = require("net")`. В Dev есть [выбор Wi-Fi](../../system/examples/dev/wifi.lua), [запрос HTTP](../../system/examples/dev/web.lua) и [эхо-сервер](../../system/examples/dev/echo.lua). Сначала проверьте `flags` [сетевого адаптера](https://github.com/PekaProject/Computer/blob/main/docs/ru/ABI.md#сетевой-адаптер). Доступ к внешней сети зависит от хоста.
+В C подключите [d2_net.h](../../system/sdk/include/d2_net.h), в Lua используйте `local net = require("net")`. В Dev есть [выбор Wi-Fi](../../system/examples/dev/wifi.lua), [запрос HTTP](../../system/examples/dev/web.lua) и [эхо-сервер](../../system/examples/dev/echo.lua). Сначала проверьте `flags` [сетевого адаптера](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/ABI.md#сетевой-адаптер). Доступ к внешней сети зависит от хоста.
 
 | Назначение | C | Lua |
 | --- | --- | --- |
@@ -122,5 +122,5 @@ end
 
 - [Окна, события и диалоги](DESK.md#протокол-окна), [вызовы Lua](../../system/dev/README.ru.md#гостевой-sdk-lua) и [палитра с буфером обмена](../../system/os/apps/demo/src/palette.lua)
 - В [d2_os.h](../../system/sdk/include/d2_os.h) есть `d2_command_key()` для сочетаний клавиш и `d2_yes()` для подтверждений на русской и английской раскладках. При вводе текста сохраняйте исходный символ.
-- Для [сигнала микрофона](https://github.com/PekaProject/Computer/blob/main/docs/ru/DEVICES.md#вход-pcm) проверьте `D2_AUDIO_INPUT`. В оконной программе вызовите `d2_audio_acquire()` перед захватом и `d2_audio_release()` при выходе, в том числе при ошибке. Пример есть в [осциллографе](../../system/os/apps/demo/src/scope.c).
+- Для [сигнала микрофона](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/DEVICES.md#вход-pcm) проверьте `D2_AUDIO_INPUT`. В оконной программе вызовите `d2_audio_acquire()` перед захватом и `d2_audio_release()` при выходе, в том числе при ошибке. Пример есть в [осциллографе](../../system/os/apps/demo/src/scope.c).
 - [Разбор JSON в C](../../system/sdk/include/pek_json.h) и [клиент GitHub на Lua](../../system/os/apps/demo/src/github.lua)

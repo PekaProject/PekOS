@@ -41,7 +41,7 @@ int main(void) {
 | [Streams](../system/sdk/libc/io.inc) | `fopen` with `r w a`, `b` and `+`, `fread`, `fwrite`, positioning, EOF and error flags. When run directly, `stdout` and `stderr` use the serial port and `stdin` is empty. A PekOS process gets terminal streams |
 | Termination | `exit` and return from `main` flush pending output. `_Exit` exits without flushing. `abort` triggers `fault / trap`. No `atexit` handlers |
 
-The heap starts at the first aligned address after global objects and reserved buffers and ends at the start of the C stack. During final linking, d2cc replaces `__d2_heap_base` and `__d2_heap_size` with constants. On a small machine, account for the `--stack` reserve. See the [ABI](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md).
+The heap starts at the first aligned address after global objects and reserved buffers and ends at the start of the C stack. During final linking, d2cc replaces `__d2_heap_base` and `__d2_heap_size` with constants. On a small machine, account for the `--stack` reserve. See the [ABI](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ABI.md).
 
 ## Output buffering
 
@@ -63,6 +63,6 @@ The [file layer](../system/sdk/libc/files.inc) supports `open`, `read`, `write`,
 
 [`d2_mount(path, data, size)`](../system/sdk/include/d2fs.h) exposes a guest RAM buffer as a read-only file without copying. Keep the buffer alive until `d2_unmount(path)` succeeds. With open descriptors, unmount returns `-1` and `EBUSY`. A mount grants no access to the host's disks, environment or network.
 
-`d2_mount_resource(path, id)` names a resource attached by the host using `pc:attach(id, data)`. The guest initially receives only the size. `read` and `fread` request up to 64 KiB at a time through [ports 6 and 7](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md) and can stop at EOF. Seeking, independent descriptors, `stat` and `fstat` are available. Writing or deleting fails with `EACCES`. Unmounting the name leaves the resource attached on the host. `fscanf` returns `EOF` and `ENOSYS` for a resource. Read the text into RAM and use `sscanf` instead.
+`d2_mount_resource(path, id)` names a resource attached by the host using `pc:attach(id, data)`. The guest initially receives only the size. `read` and `fread` request up to 64 KiB at a time through [ports 6 and 7](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ABI.md) and can stop at EOF. Seeking, independent descriptors, `stat` and `fstat` are available. Writing or deleting fails with `EACCES`. Unmounting the name leaves the resource attached on the host. `fscanf` returns `EOF` and `ENOSYS` for a resource. Read the text into RAM and use `sscanf` instead.
 
 `task test:cc` runs the [library cases](../system/tests/cases).

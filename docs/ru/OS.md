@@ -100,7 +100,7 @@ task volume -- create build/data.img --medium data --add GAMES/HELLO.D2=build/he
 
 ## Как загружается программа
 
-[BIOS](https://github.com/PekaProject/Computer/blob/main/docs/ru/BIOS.md) читает запись D2B1 и запускает `sys/kernel.d2`. Ядро монтирует диск и передаёт управление [init.d2](../../system/os/init.c). При загрузке с дискеты init открывает [установщик](../../system/os/setup.c), с HDD запускает [shell.d2](../../system/os/shell.c) с параметром `/auto`.
+[BIOS](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/BIOS.md) читает запись D2B1 и запускает `sys/kernel.d2`. Ядро монтирует диск и передаёт управление [init.d2](../../system/os/init.c). При загрузке с дискеты init открывает [установщик](../../system/os/setup.c), с HDD запускает [shell.d2](../../system/os/shell.c) с параметром `/auto`.
 
 У ядра 2,5 МиБ памяти, у init 64 КиБ, у shell 128 КиБ. На ПК с 16 МиБ при свободном общем пуле следующей программе доступно 13 632 КиБ. Во время загрузки её образ должен поместиться в свободную часть кучи ядра.
 
@@ -120,7 +120,7 @@ task volume -- create build/data.img --medium data --add GAMES/HELLO.D2=build/he
 
 ## Связь программ
 
-Функции из [d2_os.h](../../system/sdk/include/d2_os.h) обращаются к ядру через [порты 32 и 33](https://github.com/PekaProject/Computer/blob/main/docs/ru/KERNEL.md#порты-ядра).
+Функции из [d2_os.h](../../system/sdk/include/d2_os.h) обращаются к ядру через [порты 32 и 33](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ru/KERNEL.md#порты-ядра).
 
 - `d2_exec(name,args,0)` ждёт завершения и возвращает код программы.
 - `d2_run(name,args,0,buffer,capacity)` дополнительно сохраняет первые `capacity-1` байт общего вывода stdout и stderr и завершает строку нулём. Предел буфера 2048 байт. Последний символ UTF-8 может оказаться неполным.

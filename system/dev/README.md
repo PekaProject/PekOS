@@ -23,7 +23,7 @@ The compiler and linker write a temporary file on the same volume as the output.
 - `cc -E` prints preprocessed output. `-I` adds a search path, `-D` defines a macro and `-U` undefines it. Installed headers live in `C:/apps/dev/include`.
 - `cc -c` compiles one C file. Without `-c`, you can add objects or libraries. `ld -r` combines modules into an archive. The default library is `C:/apps/dev/lib/LIBC.A`. Use `--lib` for your own or `-nostdlib` to omit the standard library.
 - `--ram` and `--stack` take bytes. `--map` writes a symbol map. `--kind`, `--title` and `--icon` set the D2AP record. For a single source, start with `// @window` or `// @fullscreen`. An explicit `--kind` takes precedence.
-- The entry point is `int main(void)`. Read arguments with `d2_arguments`. The [ABI](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md) describes the stack and memory. A 64-bit integer travels as low and high words. A hidden first argument carries the destination for a 64-bit or structure result. Variadic functions receive the address of packed extra arguments. Indirect calls use the `calli` signature.
+- The entry point is `int main(void)`. Read arguments with `d2_arguments`. The [ABI](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ABI.md) describes the stack and memory. A 64-bit integer travels as low and high words. A hidden first argument carries the destination for a 64-bit or structure result. Variadic functions receive the address of packed extra arguments. Indirect calls use the `calli` signature.
 - CC accepts a subset of C. Don't assume full C11, variable-length arrays or Clang extensions. Complex expressions can exhaust 64 registers. Split functions larger than 4096 instructions. Headers that rely on compiler details differ between CC and Clang.
 
 ### D2O1 format
@@ -62,7 +62,7 @@ Read arguments through `arg` and `...`. The runtime provides base functions, cor
 | `d2.key()`, `d2.keys()`, `d2.mouse()` | Input. Mouse events give x, y, buttons and wheel |
 | `d2.clear(rgb)`, `d2.rect(x,y,w,h,rgb)`, `d2.present()` | 320×200 frame. Colors use `0xRRGGBB` |
 | `d2.command_key(code)` | Map a shortcut from a Russian layout to the Latin key. Keep the original `d2.key()` result for text input |
-| `d2.mic_open()`, `d2.mic_info()` | Request [PCM input](https://github.com/PekaProject/Computer/blob/main/docs/DEVICES.md#pcm-input), check sample rate, channel count and dropped frames. Rate 0 means permission is pending |
+| `d2.mic_open()`, `d2.mic_info()` | Request [PCM input](https://github.com/PekaProject/Peka-Computer/blob/main/docs/DEVICES.md#pcm-input), check sample rate, channel count and dropped frames. Rate 0 means permission is pending |
 | `d2.mic_read(n)`, `d2.mic_close()` | Receive up to n S16LE frames as a byte string, close the input. Check for negative error codes |
 | `d2.note(pitch,ms,volume)` | FM note. Pitch and volume range from 0 to 127. Default volume 80 |
 | `desk.begin(title,w,h[,flags])` | Start a window description. Width 160-628, height 48-338. Add flags `desk.ON_CLOSE`, `desk.ON_FOCUS`, `desk.TRACK` and `desk.DIRTY` as needed |
