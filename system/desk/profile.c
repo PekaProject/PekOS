@@ -1,4 +1,4 @@
-/* Личные параметры читаются при открытии или изменении, без фонового опроса диска */
+/* Read settings on open or on change. Don't poll the disk in the background. */
 #include "ui.h"
 #include <sys/stat.h>
 
@@ -30,7 +30,7 @@ int ini_load(const char *path,void (*pair)(const char *,const char *)) {
     return 0;
 }
 
-/* Одно сохранение на файл. Оставляем комментарии и незнакомые ключи владельцу профиля */
+/* Rewrite each file once and preserve unknown keys and user comments. */
 int ini_merge(const char *path,const char *const *keys,const char *const *values,int count) {
     if (!system_drive) return FS_RO;
     int err=ensure_dir(path,0);

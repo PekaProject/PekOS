@@ -1,4 +1,4 @@
-/* Отдельная программа для PekOS. Всё взаимодействие с окном проходит через SDK */
+/* All window operations go through the public SDK. */
 #include <desk.h>
 #include <stdio.h>
 

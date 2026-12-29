@@ -75,7 +75,7 @@ static int app_description(const pek_json *nodes) {
     return 0;
 }
 
-/* У крупных пакетов 256 хешей в Base64 помещаются в подписанные 16 КиБ. */
+/* Base64 lets 256 hashes fit in the signed 16 KiB manifest. */
 static int compact_parts(const char *s,unsigned size) {
     static const char alphabet[]="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     count=(size+PART-1)/PART;
@@ -154,7 +154,7 @@ static int parse_index(char *s,unsigned length,int machine) {
 
 enum { URL_LIMIT=4096, REDIRECT=-416 };
 
-/* Временную ссылку на файл выпуска не сохраняем. Новый узел проходит обычное разрешение роутера */
+/* Release URLs expire. Ask for permission again if the redirect changes hosts. */
 static int location(int fd,char *next) {
     char *fields=malloc(D2_NET_MTU+1);
     if (!fields) return -12;
@@ -274,7 +274,7 @@ static int store(int fd,unsigned loaded) {
     return 0;
 }
 
-/* Читаем с диска заново. До конца установки этот же дескриптор закрывает файл от записи */
+/* Read back from disk and keep the same handle open to exclude writers until installation finishes. */
 static int apply(int fd,d2_drive *disk) {
     if (lseek(fd,0,SEEK_END)!=(int)progress->size) return UP_IMAGE;
     if (update_status(UP_VERIFY,progress->size)) return UP_STOP;

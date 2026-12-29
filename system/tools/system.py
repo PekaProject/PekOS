@@ -1,4 +1,4 @@
-"""Сборка гостевых программ и установочного диска без игровых данных."""
+"""Build guest programs and the installer without game data."""
 
 import argparse
 from dataclasses import dataclass
@@ -115,7 +115,7 @@ def managed_file(dest):
 
 
 def check_book(path, manual=None):
-    """Статьи имеют фиксированную высоту. Не допускаем обрезанных страниц и неверных переходов."""
+    """Articles have a fixed height. Reject clipped pages and invalid links."""
     data = path.read_bytes()
     size = len(data) + 1
     if manual:
@@ -173,7 +173,7 @@ def lua_sources():
 
 
 def programs():
-    """Один набор программ для d2cc и для сборки на самом Peka."""
+    """Share the program list between d2cc and builds inside Peka."""
     src, desk = ROOT / "system/os", ROOT / "system/desk"
 
     def guest(name, modules, dst=None, ram=262144, flags=(), stack=65536):
@@ -298,7 +298,7 @@ def programs():
             (*APPS.get(app.stem, (app.stem, "program")), "window"),
         )
 
-    # То же соглашение о первой строке, что и у компилятора в Peka Dev
+    # Use the same first-line convention as the compiler in Peka Dev.
     gallery = src / "apps/demo"
     cards = (gallery / "gallery.txt").read_bytes()
     lines = cards.decode("utf-8").splitlines()
@@ -339,7 +339,7 @@ def programs():
 
 
 def examples(compile_guest, *names):
-    """Демонстрационные программы ставятся на отдельный диск для проверок."""
+    """Install demos on a separate test disk."""
     for name in names:
         modules = [ROOT / "system/examples/os" / (name + ".c")]
         if name in ("chat", "five"):
@@ -460,8 +460,8 @@ def disk_space(image):
 
 
 def pictures(folder):
-    # Широкий рисунок проходит через несколько сообщений SDK. На обычной
-    # дискете он помещается только без второй крупной программы.
+    # The wide image spans several SDK messages. It fits on a standard floppy only without the
+    # other large application.
     for name, width, height, depth in (("wide", 800, 500, 24), ("small", 128, -80, 32)):
         if depth == 24:
             row = b"\x00\x00\xff" * 200 + b"\x00\xff\x00" * 400 + b"\xff\x00\x00" * 200
@@ -496,7 +496,7 @@ def pictures(folder):
             + struct.pack(">I", zlib.crc32(tag + data))
         )
 
-    # Пять фильтров PNG и разрыв потока посреди IDAT
+    # Exercise all five PNG filters and interrupt the stream inside IDAT.
     signature = b"\x89PNG\r\n\x1a\n"
     rows = bytearray()
     last = bytes(160 * 4)
@@ -524,14 +524,15 @@ def pictures(folder):
         + chunk(b"IDAT", zlib.compress((b"\0" * 6 + b"\xff" * 5) * 48))
         + chunk(b"IEND", b"")
     )
-    # Полоса шире экрана. В окно SDK должен попасть уменьшенный растр
+    # The strip exceeds the screen width. The SDK window should receive a scaled bitmap.
     strip = (
         signature
         + chunk(b"IHDR", struct.pack(">2I5B", 1280, 8, 16, 0, 0, 0, 0))
         + chunk(b"IDAT", zlib.compress((b"\0" + b"\xff\xff" * 1280) * 8, 0))
         + chunk(b"IEND", b"")
     )
-    # У большого PNG нет кэша. Обрыв потока при перелистывании должен оставить прежний кадр
+    # The large PNG bypasses the cache. An interrupted page change must preserve the previous
+    # frame.
     broken = (
         signature
         + chunk(b"IHDR", struct.pack(">2I5B", 2048, 1024, 8, 2, 0, 0, 0))

@@ -3,7 +3,7 @@
 
 #include <d2_boot.h>
 
-/* Номер 0 обозначает корень. Страницы каталога добавляются по мере заполнения */
+/* Directory 0 is the root. Grow the directory one page at a time. */
 enum {
     FS_FILE=1, FS_DIR=2, FS_SYSTEM=4, FS_TOOL=8, FS_MANAGED=16, FS_PRIVATE=32,
     FS_NAMES=48, FS_PAGE=128, FS_PAGES=8, FS_SLOTS=FS_PAGE*FS_PAGES, FS_RUNS=8, FS_FIRST=96,
@@ -54,7 +54,7 @@ static inline FsEntry *fs_entry(Volume *v, int id) {
     return id>0 && id<FS_SLOTS ? &v->table.entries[id-1] : 0;
 }
 
-/* Хостовые утилиты подключают транспорт образа вместо шины */
+/* Host tools access the image directly instead of going through the bus. */
 int fs_io(Volume *v, int op, unsigned sector, unsigned count, void *data);
 unsigned fs_capacity(FsIndex *index);
 int fs_mount(Volume *v, const d2_device *device);

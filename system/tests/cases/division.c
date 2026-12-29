@@ -3,7 +3,7 @@
 typedef unsigned long long U64;
 typedef long long S64;
 
-/* Нулевым может быть каждое слово делителя по отдельности */
+/* Either word of the divisor can be zero. */
 static U64 numerators[] = {
     0xffffffffffffffffULL, 0x8000000000000000ULL, 0x7fffffffffffffffULL, 0x010000000000ULL,
     0x80000001fffeffffULL, 0x1234567887654321ULL, 0xfffffff1ULL, 0

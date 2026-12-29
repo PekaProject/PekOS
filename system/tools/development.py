@@ -1,4 +1,4 @@
-"""Инструменты для разработки программ внутри PekOS."""
+"""Build the tools for developing applications inside PekOS."""
 
 import argparse
 import os
@@ -29,7 +29,7 @@ def opcodes():
     inputs = ",\n".join(f'    "{schema}"' for _, schema in ops)
     out = OUT / "ops.h"
     text = (
-        f"/* Из vm/isa.lua */\nenum {{\n#ifdef D2_LUA_ENCODER\n"
+        f"/* Generated from core/vm/isa.lua */\nenum {{\n#ifdef D2_LUA_ENCODER\n"
         f"{names.replace('OP_', 'IR_')},\n#else\n{names},\n#endif\n"
         f"    LAST_V2={limits['lastV2']},LAST_V3={limits['lastV3']}\n}};\n"
         f'#ifdef D2_ENCODER\nstatic const char *forms[]={{"",\n{inputs}\n}};\n#endif\n'
@@ -113,7 +113,7 @@ def source_project():
 
 
 def catalog(base, project, tools, source):
-    # Совпадающие имена на дисках и общие каталоги считаем один раз
+    # Count shared directories and identical names across disks once.
     names = set(system.HOME)
     for entries in (base, tools, source):
         names.update(
@@ -172,7 +172,7 @@ def changed(target, inputs):
 
 
 def bootstrap(cc, programs):
-    """Выпускаем LIBC.A на том же гостевом CC. Нативный порт CC для этого не нужен."""
+    """Build LIBC.A with the guest CC so this step needs no native port."""
     library = OUT / "libc.a"
     sources = [
         ("apps/dev/bin/cc.d2", cc),
@@ -214,7 +214,7 @@ def programs(compile_guest):
     compat = [*sorted((DEV / "compat").glob("*.h"))]
 
     def build(name, files, ram, stack, extra=(), flags=()):
-        # Диагностика __FILE__ не должна включать путь к проекту на компьютере разработчика
+        # Keep local checkout paths out of __FILE__ diagnostics.
         flags = (*flags, f"-ffile-prefix-map={ROOT}=.")
         params = save(
             name + ".flags",

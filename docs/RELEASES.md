@@ -1,26 +1,26 @@
-# Обновления PekOS
+# PekOS releases
 
-В окне "О системе" нажмите "Обновления". После установки перезагрузите виртуальный ПК. Если доступа к сети нет, возьмите дискету из [PekOS.zip](https://pekaproject.github.io/PekOS/pekos/PekOS.zip). Приложения обновляются в "Программах". [Dev](https://pekaproject.github.io/PekOS/dev/PekaDev.zip) можно поставить отдельно.
+English · [Русский](ru/RELEASES.md)
 
-Канал переехал на https://pekaproject.github.io/PekOS. Чтобы перейти со старой установки, обновите мод и загрузитесь с новой системной дискеты. Выберите обновление существующего диска и перезагрузите ПК.
+To update an installation, open [About](OS.md#updating-an-existing-installation) or boot the floppy from [PekOS.zip](https://pekaproject.github.io/PekOS/pekos/PekOS.zip). Restart the virtual computer afterwards. Applications and [Dev](https://pekaproject.github.io/PekOS/dev/PekaDev.zip) have their [own updates](APPS.md).
 
-## Для разработчиков
+The archive contains [boot instructions](../system/README.md) for both disk images.
 
-Версии системы и Dev хранятся в [version.h](../system/os/version.h) и [package.app](../system/dev/package.app). После изменения версии зафиксируйте исходники. Для проверки архива из текущего коммита выполните в этом репозитории
+## Checking a build
+
+The version numbers are in [version.h](../system/os/version.h) and [package.app](../system/dev/package.app). Commit the sources after changing a version. Run either command from the repository root to check the archive for the current commit.
 
 ```sh
 task release:build -- pekos
 task release:build -- dev
 ```
 
-Для Dev нужен LuaJIT 2.1. Сборка использует версии D2 и Computer из peka.lock. Соседние проекты в выпуск не попадут.
+Dev needs LuaJIT 2.1. Release builds use the D2 and Computer revisions in [peka.lock](../peka.lock) and ignore adjacent checkouts.
 
-## Публикация
+## Publishing
 
-Владелец запускает [Обновления PekOS](https://github.com/PekaProject/PekOS/actions/workflows/updates.yml) из main. Для одного пакета выберите pekos или dev, для обоих выберите both. Для приложения используйте app и заполните канал. Пакеты хранятся в ветке pages-packages. Список сторонних [источников](../distribution/sources.json) обновляется в режиме sources.
+The owner runs the [updates workflow](https://github.com/PekaProject/PekOS/actions/workflows/updates.yml) on `main`. Choose `pekos`, `dev` or `both`. For an application, select `app` and specify the channel. The `pages-packages` branch holds the packages. Use `sources` to update the [source list](../distribution/sources.json).
 
-Перед подписью сверьте хеш коммита, версии, состав артефакта packages и адреса в каталоге. В окружении pekos-signing подписываются только манифесты. Сборка проверяет подписи, сохраняет их в [versions.json](../distribution/versions.json) и передаёт сайт GitHub Pages.
+Before signing, check the commit hash, versions, contents of the `packages` artifact and catalog URLs. The `pekos-signing` environment signs only manifests. The workflow verifies the signatures, records them in [versions.json](../distribution/versions.json) and deploys to GitHub Pages.
 
-Режим check повторяет проверку без публикации. Если подписи сохранены, а загрузка сайта оборвалась, используйте publish. Для локального восстановления сайта выполните task release:site. Нужна полная история main и pages-packages.
-
-Архивы модов выходят отдельно в [Minecraft](https://github.com/PekaProject/Minecraft/releases) и [VoxelCore](https://github.com/PekaProject/VoxelCore/releases).
+Use `check` to verify without publishing. If deployment failed after the signatures were saved, run `publish`. Rebuild the site locally with `task release:site` using a full checkout of `main` and `pages-packages`.

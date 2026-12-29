@@ -1,4 +1,4 @@
-/* Сетка консоли хранит маски локального шрифта по номеру, остальные знаки по коду */
+/* Index custom font glyphs by slot and other characters by code point. */
 #include "version.h"
 #include "tty.h"
 #include "pekfont.h"

@@ -1,4 +1,4 @@
-/* Каталог Peka может ссылаться на авторов. Вложенные каталоги таких прав не получают */
+/* Only the root catalog can delegate to other authors. */
 #include "system.h"
 #include "channel.h"
 #include "commands.h"
@@ -313,7 +313,7 @@ int catalog_command(UpdateInfo *u,char *args) {
     } else if (install) id=args+10;
     else if (find) online=1;
     else if (!online && !listing && strcmp(args,"--cache")) return UP_ID;
-    /* Короткое имя ищем среди официальных пакетов до обхода остальных каталогов */
+    /* Resolve short names against official packages first. */
     char official[APP_ID]={0};
     if (find && !pick && !strchr(id,'.') && strlen(id)+5<sizeof(official))
         snprintf(official,sizeof(official),"peka.%s",id);

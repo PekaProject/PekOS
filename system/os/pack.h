@@ -1,6 +1,6 @@
 #include "packed.h"
 
-/* Дополнительные страницы каталога D2FS пишутся в конце тома */
+/* D2FS allocates extra directory pages at the end of the volume. */
 static unsigned package_sectors(unsigned data) {
     unsigned reserve=FS_FIRST+2*(FS_PAGES-1)*(FS_CHUNK/512);
     return data>FS_LIMIT-reserve?FS_LIMIT:data+reserve;

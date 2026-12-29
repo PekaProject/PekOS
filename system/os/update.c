@@ -114,7 +114,7 @@ int update_status(int stage,unsigned done) {
     if (rc) return UP_STOP;
     if (stage==UP_AVAILABLE || stage==UP_TRUST) return command(1)==UP_ACCEPT?0:UP_STOP;
     if (stage==UP_INSTALL) return command(1)==UP_ACK?0:UP_STOP;
-    /* При выходе процесса ядро освобождает очередь. Ждём, пока окно прочитает итог */
+    /* Wait for the window to read the result. The kernel discards the queue on exit. */
     if (stage==UP_DONE || stage==UP_FAILED || stage==UP_CURRENT || stage==UP_LIST || stage==UP_SAVED) command(1);
     return 0;
 }

@@ -1,5 +1,5 @@
-/* В образе есть каталог ускоренных циклов и обычное дерево функций Lua.
-   Упаковка меняет только начальные данные и дописывает проверяемые функции D2IR */
+/* Keep the Lua function tree alongside accelerated loops. Packing changes initial data and
+ * appends verifiable D2IR functions. */
 #include "lua.h"
 #include "lauxlib.h"
 #include "lstate.h"
@@ -30,7 +30,7 @@ int d2_loop(Proto *p,const Instruction *pc,TValue *base) {
     return 0;
 }
 
-/* Номера прототипов определяются порядком в исходнике, адреса меняются при загрузке */
+/* Identify prototypes in source order. Addresses change on load. */
 static void bind(Proto *p,const Package *image,unsigned *seq,unsigned *pos) {
     unsigned id=++*seq;
     while (*pos<image->count && image->entries[*pos].proto==id) {

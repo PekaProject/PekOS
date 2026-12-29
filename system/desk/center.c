@@ -1,4 +1,4 @@
-/* Сеть, проверка и запись принадлежат update.d2. Окно получает только описания и ход работы */
+/* update.d2 handles networking, verification and writes. The window receives metadata and progress. */
 #include "ui.h"
 #include "../os/update.h"
 #include <d2_nic.h>

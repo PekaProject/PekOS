@@ -1,4 +1,4 @@
-/* Соберите в консоли и впишите C:/ex/menu.d2 в последнюю строку autoexec.bat */
+/* Build in the terminal and put C:/ex/menu.d2 on the last line of autoexec.bat. */
 #include <pek_app.h>
 
 int main(void) {

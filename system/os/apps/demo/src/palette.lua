@@ -5,7 +5,7 @@ local floor = math.floor
 local column, row = 9, 2
 local color, rgb
 
--- В палитре PekOS пять таблиц по 6 x 6 оттенков
+-- Five 6x6 color tables make up the PekOS palette.
 local function index(x, y)
     return 64 + (x % 6) * 30 + (5 - y) * 5 + floor(x / 6)
 end

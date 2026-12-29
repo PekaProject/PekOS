@@ -1,4 +1,4 @@
--- Список сетей этого мира. PekOS хранит подключения на системном диске
+-- List nearby networks. PekOS stores connection profiles on the system disk.
 local net = require("net")
 if arg[1] == "--leave" then
     assert(net.leave())

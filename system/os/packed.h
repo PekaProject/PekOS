@@ -1,8 +1,8 @@
 #ifndef PEK_PACKED_H
 #define PEK_PACKED_H
 
-/* PKZ1: длина D2FS, затем для каждого блока LZ4 конец в байтах и Adler-32.
-   Блок без выигрыша хранится как есть. Все числа little-endian. */
+/* PKZ1 stores the D2FS length followed by each LZ4 block's end offset and Adler-32, all
+ * little-endian. Store blocks raw if compression doesn't help. */
 enum { PK_MAGIC=0x315a4b50, PK_BLOCK=32768, PK_MAX=128*1024*1024 };
 typedef struct { unsigned end, check; } PackedEntry;
 typedef struct {

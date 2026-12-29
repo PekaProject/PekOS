@@ -1,4 +1,4 @@
--- На втором ПК запустите hello_net.c
+-- Run hello_net.c on the second machine.
 local net = require("net")
 local fd = assert(net.udp(7420))
 print("Ожидаю приветствие")

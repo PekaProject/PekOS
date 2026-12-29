@@ -1,4 +1,4 @@
-/* Аргументы и стандартный вывод через системные вызовы PekOS */
+/* Arguments and stdout via PekOS system calls. */
 #include <d2_os.h>
 
 int main(void) {

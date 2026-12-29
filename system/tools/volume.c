@@ -1,4 +1,4 @@
-/* Тот же код тома, что у ядра. Имена файлов хоста обрабатывает переносимый драйвер */
+/* Use the kernel's volume code. The portable driver handles host paths. */
 #include "../os/fs.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -146,7 +146,7 @@ static int process(int argc, char **argv) {
 }
 
 #ifdef _WIN32
-/* У D2FS имена в UTF-8. Обычный main получает их в системной кодировке. */
+/* D2FS names use UTF-8. A regular main receives arguments in the system encoding. */
 int wmain(int argc, wchar_t **wide) {
     char **argv=calloc(argc+1,sizeof(*argv));
     if (!argv) return -FS_IO;

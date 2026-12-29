@@ -1,6 +1,6 @@
 #include "d2.h"
 
-/* Кадр должен пережить рекурсивный вызов и остановку между командами */
+/* Keep the frame across a recursive call and a pause between instructions. */
 __attribute__((noinline)) static unsigned walk(unsigned n) {
     volatile unsigned local[8];
     local[n & 7] = 3 + n * 11;

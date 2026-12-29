@@ -1,4 +1,4 @@
-/* Цифры в map задают индексы цветов значка */
+/* Each digit in map is a palette index. */
 #include <desk_image.h>
 #include <fcntl.h>
 #include <unistd.h>

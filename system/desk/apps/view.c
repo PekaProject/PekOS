@@ -1,4 +1,4 @@
-/* При увеличении перечитываем участок оригинала, а не растягиваем миниатюру */
+/* On zoom, reread the source region at full resolution. */
 #include <desk_file.h>
 #include "../../os/picture.h"
 #include <d2_document.h>
@@ -86,7 +86,7 @@ static int load(const char *name) {
         }
     }
     if (!rc && !decoded) {
-        /* Повреждённый файл при перелистывании не должен закрыть предыдущий рисунок */
+        /* Keep the previous image if decoding the next file fails. */
         int w=r.original_w,h=r.original_h;
         viewport(&r,0,0,w,h);
         unsigned char *preview=malloc(r.maxw*r.maxh);
@@ -207,7 +207,7 @@ int main(void) {
     if (!*name && desk_ask(DESK_OPEN,"Открыть рисунок","C:/home/pictures/",name)!=1) return 0;
     if (!load(name)) return 0;
     for (;;) {
-        /* Большой PNG читаем заново только в конце перетаскивания */
+        /* Wait for the drag to finish before decoding a large PNG again. */
         int rc=drag && !cache && is_png(path)?0:show();
         if (rc<0) {
             if (rc!=-2) desk_ask(DESK_ALERT,picture_error(rc),"",NULL);

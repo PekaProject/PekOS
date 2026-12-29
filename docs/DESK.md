@@ -1,43 +1,43 @@
-# Рабочий стол PekOS
+# PekOS desktop
 
-F10 открывает меню PekOS, F6 переключает окна, Ctrl + W закрывает текущее окно. Если программа перестала отвечать, нажмите F3 на рабочем столе и найдите её в списке задач.
+English · [Русский](ru/DESK.md)
 
-## Экран и мышь
+Press F10 for the PekOS menu, F6 to switch windows or Ctrl + W to close the current one. If a program stops responding, press F3 on the desktop and look for it in the task list.
 
-Если текст слишком мелкий, оставьте разрешение 640×400 и увеличьте изображение регулятором SIZE на [рамке монитора](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md#рамки-мониторов). Если окнам тесно, откройте "Настройки", выберите "Экран" и попробуйте 800×500 или 960×600. Предельное разрешение 1024×640.
+## Display and mouse
 
-В окне монитора работает обычная мышь. В полном экране и за клавиатурой курсор рисует PekOS. Его скорость меняется в тех же настройках экрана. Чтобы освободить мышь, нажмите правый Ctrl или правый Option на Mac.
+For larger text, choose 640×400. To fit more windows, open **Settings > Display** and try 800×500 or 960×600. The maximum is 1024×640. The same panel controls pointer speed when PekOS handles mouse movement.
 
-## Файлы
+## Files
 
-Для [обмена с реальным компьютером](https://github.com/PekaProject/VoxelCore/blob/main/docs/ASSEMBLY.md#обмен-файлами-через-shared-usb) вставьте Shared USB. Путь к общей папке виден при выборе диска и в его свойствах.
+If your computer supports Shared USB, insert a drive to share files with the host. Select the drive or open its properties to find the shared folder path.
 
-Откройте "Компьютер". Стрелки влево и вправо возвращают к недавно открытым папкам. У каждого окна своя история. Стрелка вверх или Backspace открывает родительскую папку. Кнопка с диском показывает накопители.
+Open Computer. The left and right arrows take you through the folders you've visited in this window. Each window has its own history. Use the up arrow or Backspace for the parent directory and the disk button for a list of drives.
 
-Нажмите Ctrl + L, чтобы перейти по пути к папке или файлу, например `C:/autoexec.bat`. Скопировать полный путь можно через меню правой кнопки мыши.
+Press Ctrl + L to enter a folder or file path such as `C:/autoexec.bat`. Right-click a file to copy its full path.
 
-| Клавиши | Действие в "Файлах" |
+| Keys | Action in Files |
 | --- | --- |
-| Ctrl+клик, Shift+клик, Ctrl+A | Изменить выбор одного объекта, выделить диапазон, выделить все объекты |
-| Ctrl+N, Ctrl+F, Esc | Второе окно этой папки, поиск с подпапками, выход из поиска. Подходят часть имени и маски `*.txt`, `a?.d2` |
-| F2, F5, F7 | Переименовать, обновить, создать папку |
-| Ctrl+C, Ctrl+X, Ctrl+V | Копировать, вырезать, вставить. Копирование доступно между томами, перенос - внутри тома |
-| Ctrl+P, Ctrl+D, Ctrl+E | Свойства, ярлык на столе, открыть для правки |
-| Del, Ctrl+R | Переместить в корзину, восстановить из корзины |
+| Ctrl+click, Shift+click, Ctrl+A | Toggle one item, select a range, select all |
+| Ctrl+N, Ctrl+F, Esc | Open a second window here, search subdirectories, leave search. Try a partial name, `*.txt` or `a?.d2` |
+| F2, F5, F7 | Rename, refresh, create a folder |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste. Copy across volumes, move within a volume |
+| Ctrl+P, Ctrl+D, Ctrl+E | Properties, desktop shortcut, edit |
+| Del, Ctrl+R | Move to Trash, restore from Trash |
 
-При перетаскивании в пределах диска файл перемещается. На другой диск он копируется. Чтобы оставить оригинал в той же папке, удерживайте Ctrl. Если имя занято, можно сохранить оба файла. Esc отменяет оставшуюся часть операции. Уже перенесённые файлы останутся на месте.
+Dragging moves files on the same drive and copies them across drives. Hold Ctrl to keep a copy in the original folder. If a name is taken, you can keep both files. Esc cancels the rest of the operation. Completed transfers stay in place.
 
-У каждого файла в корзине внизу указан исходный путь. Ctrl + R вернёт файл в эту папку, если имя ещё свободно. Чтобы удалить всё сразу, нажмите ПКМ по значку корзины и выберите "Очистить корзину". Файлы с дискеты и файлы, удалённые командой `del`, в корзину не попадают.
+Select a file in the Trash to see its original path at the bottom. Ctrl + R returns the file there if the name is free. Right-click the Trash icon and choose **Empty Trash** to delete everything in it. Files deleted from a floppy or with `del` bypass the Trash.
 
-В меню "Открыть с помощью" можно запомнить свой выбор для всех файлов с таким расширением. Личные назначения хранятся в [associations.ini](../system/os/home/config/associations.ini).
+**Open with** can remember your choice for a file extension. PekOS stores your preferences in [associations.ini](../system/os/home/config/associations.ini).
 
-Двойной щелчок по файлу `.lua` открывает исходник. Чтобы выполнить его, нажмите ПКМ и выберите "Запустить". [Системная Lua](DEVELOPMENT.md#запустить-lua-без-dev) доступна сразу после установки PekOS.
+Double-clicking a `.lua` file opens its source. To run it, right-click and choose **Run**. [Lua](DEVELOPMENT.md#running-lua-without-dev) comes with PekOS.
 
-## Программы и задачи
+## Applications and tasks
 
-В разделе **Мои** окна [Программы](APPS.md) видны приложения из `C:/apps` и `C:/games`. Сюда можно просто скопировать `.d2`. Для ярлыка выберите **На стол**. Список запущенных процессов открывается кнопкой **Задачи**.
+**My apps** in [Applications](APPS.md) lists programs in `C:/apps` and `C:/games`. You can copy a `.d2` file straight into either directory. Choose **Desktop** to create a shortcut or **Tasks** for a list of running processes.
 
-У приложения с ресурсами есть своя папка. Например, [программа с диска Dev](DEVELOPMENT.md#передать-программу) после установки выглядит так.
+An application with resources gets a folder of its own. Here's an installed [Dev example](DEVELOPMENT.md#sharing-a-program).
 
 ```text
 C:/apps/mayak/
@@ -47,53 +47,55 @@ C:/apps/mayak/
     resources/
 ```
 
-В `package.app` первая строка называет исполняемый файл. Подпись и значок необязательны. Сохраните файл в UTF-8.
+The first line in `package.app` names the executable. The title and icon are optional. Save the file in UTF-8.
 
 ```ini
 entry=mayak.d2
-title=Маяк
+title=Beacon
 icon=icon.bmp
 ```
 
-Двойной щелчок по папке запускает `mayak.d2`. Чтобы увидеть файлы внутри, выберите "Показать содержимое". Для переноса на другой ПК скопируйте папку целиком. В терминале это обычный каталог.
+Double-click the folder to start `mayak.d2` or choose **Show contents** to look inside. Copy the whole folder to transfer the application. In the terminal it's an ordinary directory.
 
-Свой `package.app` необязательно писать вручную. Назовите исполняемый файл так же, как папку, выделите его и нажмите Ctrl + P. Укажите название и BMP для значка. Нажмите "Применить" или "Ярлык".
+You can let Files write `package.app` for you. Give the executable the same base name as the folder, select it and press Ctrl + P. Enter a title and select a BMP icon. Choose **Apply** or **Shortcut**.
 
-### Программы из комплекта
+### Included applications
 
-**Блокнот** открывает текст UTF-8 до 32 КиБ. F2 или Ctrl + S сохраняют файл, F4 позволяет выбрать другое имя. Двойной щелчок выделяет слово. С Shift можно выделять текст стрелками, с Ctrl переходить по словам. Ctrl + F ищет выделенный текст, F3 повторяет поиск. Ctrl + R открывает замену, Ctrl + G переводит к строке. Для C и Lua в [Dev](DEVELOPMENT.md) есть редактор "Код".
+**Notepad** opens UTF-8 text up to 32 KiB. F2 or Ctrl + S saves the file. F4 lets you change its name. Double-click to select a word. Hold Shift to select with the arrow keys or Ctrl to move by word. Ctrl + F searches for the selection, F3 repeats the search, Ctrl + R opens Replace and Ctrl + G jumps to a line. For C and Lua, [Dev](DEVELOPMENT.md) includes the Code editor.
 
-**Просмотр** открывает несжатые BMP на 8, 24 и 32 бита и PNG без чересстрочной развёртки. Для PNG предел по стороне 4096 пикселей, по площади 4 194 304 пикселя. Прозрачные области выводятся на белом фоне. Стрелки влево и вправо листают рисунки в папке. Колесо меняет масштаб, 1 показывает участок в исходном размере, 0 вписывает рисунок в окно. Для правки нажмите Ctrl + E.
+**Viewer** reads uncompressed 8-, 24- and 32-bit BMPs and non-interlaced PNGs. PNGs can be up to 4096 pixels per side and 4,194,304 pixels in total. Transparent areas appear white. Use Left and Right for adjacent images in the folder. The wheel changes the zoom. Press 1 for actual size, 0 to fit or Ctrl + E to edit.
 
-**Рисование** сохраняет файлы в BMP. При открытии PNG или слишком большого рисунка редактор предложит сохранить отдельную копию. На холсте помещается до 24 576 пикселей, по каждой стороне до 192. Клавиши от 1 до 8 выбирают кисть, ластик, заливку, линию, прямоугольник, выделение, овал и пипетку. В меню "Холст" можно обрезать выделенную область, изменить размер, отразить или повернуть рисунок. Ctrl + Z отменяет действие, Ctrl + Y повторяет его.
+**Paint** saves BMPs. When opening a PNG or an oversized image, it offers to save a separate copy. The canvas holds up to 24,576 pixels, with a limit of 192 per side. Keys 1 through 8 select the brush, eraser, fill, line, rectangle, selection, oval and eyedropper. Use the Canvas menu to crop to a selection, resize, flip or rotate. Ctrl + Z undoes and Ctrl + Y redoes.
 
-[Проигрыватель](../system/desk/apps/player.c) открывает WAV PCM на 8 и 16 бит, моно и стерео, от 4 до 48 кГц. Ctrl + O добавляет запись. Del или крестик убирает её из очереди, файл остаётся на диске. Для перемотки потяните ползунок или нажмите стрелку влево или вправо. Шаг перемотки с клавиатуры составляет пять секунд. Пробел ставит запись на паузу и освобождает звуковую карту.
+[Player](../system/desk/apps/player.c) plays 8- and 16-bit PCM WAV files, mono or stereo, from 4 to 48 kHz. Ctrl + O adds a recording. Del or the cross removes it from the queue and leaves the file on disk. Drag the slider or press Left or Right to seek in five-second steps. Space pauses playback and releases the sound card.
 
-**Калькулятор** принимает числа с точкой или запятой. Ctrl + C копирует результат, Ctrl + V вставляет число. В **Часах** Enter запускает и останавливает секундомер, Ctrl + C копирует его показание, Del сбрасывает.
+**Calculator** accepts a decimal point or comma. Ctrl + C copies the result and Ctrl + V pastes a number. In **Clock**, Enter starts or stops the stopwatch, Ctrl + C copies its reading and Del resets it.
 
-### Гайд и Демо
+### Guide and Demo
 
-F1 открывает справку для активного окна. В Гайде нажмите Ctrl + F для поиска по статьям. В Демо нажмите F4 для чтения исходника или Ctrl + S, чтобы сохранить свою копию. Начните с [палитры на Lua](../system/os/apps/demo/src/palette.lua). Она позволяет выбрать цвет и скопировать его номер для `desk.rect` или код RGB.
+To open help for the active window, assign a shortcut to `help` in [keys.ini](../system/os/home/config/keys.ini). F1 opens a terminal by default. In Guide, press Ctrl + F to search articles. In Demo, press F4 to read the source or Ctrl + S to save your own copy. Try the [Lua palette](../system/os/apps/demo/src/palette.lua) to pick a color and copy its `desk.rect` index or RGB value.
 
-Для синтезатора понадобится карта D2 Sound FM. В осциллографе можно увидеть [сигнал микрофона](https://github.com/PekaProject/Computer/blob/main/docs/DEVICES.md#вход-pcm), а в клиенте GitHub посмотреть историю проекта, если на роутере разрешён [выход в интернет](https://github.com/PekaProject/VoxelCore/blob/main/docs/NETWORK.md#выход-через-voxelcore).
+Guide reads the [built-in chapters](../system/os/apps/guide/book.txt). A host can supply additional chapters through the M1 `manual` field. These chapters can only link to articles. Demo selects examples based on devices and network access.
 
-## Цветной вывод и Unicode
+The synthesizer needs a D2 Sound FM card. Use the oscilloscope to see [microphone input](https://github.com/PekaProject/Computer/blob/main/docs/DEVICES.md#pcm-input) or the GitHub client to explore a project's history if the GitHub API is reachable.
 
-В терминале работают те же [команды](OS.md#терминал), что и в консоли. Для прогноза погоды с цветной таблицей понадобится [доступ в интернет](https://github.com/PekaProject/VoxelCore/blob/main/docs/NETWORK.md#выход-через-voxelcore).
+## Color and Unicode
+
+The terminal supports the same [commands](OS.md#terminal) as the console. If you have access to `wttr.in`, try a forecast in color.
 
 ```text
-net get https://wttr.in/London?lang=ru
+net get https://wttr.in/London?lang=en
 ```
 
-Если таблица не поместилась, растяните окно. Терминал заново расставит переносы. Повторять запрос не нужно.
+If the table wraps, widen the window. The terminal reflows existing output without another request.
 
-Основной шрифт PekOS рисует латиницу, кириллицу и цифры. Для других знаков система запрашивает [маски у платы M1](https://github.com/PekaProject/Computer/blob/main/docs/GRAPHICS.md#текст-и-пзу-шрифта). Широкий знак занимает две ячейки, диакритический знак накладывается на предыдущую. Терминал сохраняет одно такое наложение. Сложная вёрстка справа налево и объединение нескольких эмодзи в один рисунок пока не поддерживаются. Для отсутствующего рисунка выводится `�` с шириной исходного символа.
+The PekOS font covers Latin, Cyrillic and digits. For other characters the system requests [glyph masks from the M1](https://github.com/PekaProject/Computer/blob/main/docs/GRAPHICS.md#text-and-font-rom). A wide character takes two cells. A combining mark overlays the previous character. The terminal preserves one such mark. Complex right-to-left layout and joined emoji sequences aren't supported yet. A missing glyph appears as `�` at the original character's width.
 
-Поддерживаются цвет текста и фона ANSI, палитра на 256 цветов, указание RGB, полужирный, наклонный, тусклый, подчёркнутый и зачёркнутый текст. В графическом режиме у всего экрана одна палитра. Редкие цвета, которым не хватило свободных записей, округляются. В текстовой консоли доступны точные значения RGB.
+The terminal supports ANSI foreground and background colors, 256-color and RGB escapes, bold, italic, dim, underline and strikethrough. In graphics mode the whole screen shares one palette. Rare colors are approximated when it fills up. The text console keeps exact RGB values.
 
-## Рабочее место
+## Workspace
 
-Настройки можно править прямо в `C:/home/config`. Например, чтобы при открытии "Файлов" слева появлялось их окно, а справа терминал, раскомментируйте три строки в [windows.ini](../system/os/home/config/windows.ini).
+You can edit settings directly in `C:/home/config`. To open Files on the left with a terminal on the right, uncomment three lines in [windows.ini](../system/os/home/config/windows.ini).
 
 ```ini
 files=left
@@ -101,37 +103,34 @@ terminal=right
 open.files=@terminal
 ```
 
-Закройте "Файлы", нажмите F5 на свободном столе и откройте их ещё раз. Есть также `center`, `max`, `hide` и координаты в пикселях, например `calc.d2=20 40`. Правила `open.` и `close.` могут открыть встроенное окно или оконный D2 по полному пути на C. Созданные таким правилом окна не порождают цепочки новых действий. Доступно до 32 правил.
+Close Files, press F5 on an empty part of the desktop and open Files again. Other positions include `center`, `max`, `hide` and pixel coordinates such as `calc.d2=20 40`. The `open.` and `close.` rules can open a built-in window or a windowed D2 application at an absolute path on C. Windows created by a rule don't trigger further actions. You can define up to 32 rules.
 
-За запуск программ при входе отвечает [startup.ini](../system/os/home/config/startup.ini). Четыре строки от `first` до `fourth` задают порядок открытия окон. В [keys.ini](../system/os/home/config/keys.ini) можно назначить клавишу своей программе, в [panel.ini](../system/os/home/config/panel.ini) заменить часы и справку. После ручной правки нажмите F5 на свободном месте рабочего стола.
+The four entries from `first` to `fourth` in [startup.ini](../system/os/home/config/startup.ini) set the order in which programs open at login. Assign shortcuts in [keys.ini](../system/os/home/config/keys.ini) and replace the clock and help actions in [panel.ini](../system/os/home/config/panel.ini). After editing, press F5 on an empty part of the desktop.
 
-Ярлыки лежат в `C:/home/desktop`. Файл `.lnk` содержит путь и необязательную подпись на второй строке. Относительные пути отсчитываются от папки ярлыка. Для встроенных окон используйте `@files`, `@terminal`, `@settings`, `@programs`, `@tasks` и `@trash`. Чтобы отредактировать ярлык, выделите его в "Файлах" и нажмите Ctrl + E.
+Shortcuts live in `C:/home/desktop`. A `.lnk` file holds a path and an optional label on line two. Relative paths start at the shortcut's folder. For built-in windows use `@files`, `@terminal`, `@settings`, `@programs`, `@tasks` and `@trash`. To edit a shortcut, select it in Files and press Ctrl + E.
 
-Тема и обои записаны в [desktop.ini](../system/os/home/config/desktop.ini). В [palette.ini](../system/os/home/themes/palette.ini) можно заменить отдельные цвета. Например, `accent=#7dd7ca` изменит цвет заголовка активного окна.
+Choose a theme and wallpaper in [desktop.ini](../system/os/home/config/desktop.ini). Override specific colors in [palette.ini](../system/os/home/themes/palette.ini). For example, `accent=#7dd7ca` changes the active title bar.
 
-## Собственное окно
+## Your own window
 
-[Счётчик](../system/examples/desk/counter.c) использует только заголовки SDK и вызовы PekOS. Для знакомства выполните `task --dir ../VoxelCore desk -- --data build/desk-example.img`. Команда соберёт систему и пример, положит сменный носитель в инвентарь временного мира. Вставьте диск, откройте `A:/SETUP.D2`, нажмите Enter, затем Y. Откройте "Программы" → "Счётчик". Кнопка "+1" и пробел увеличивают значение, "Сброс" обнуляет его.
-
-Для отдельного образа без установщика выполните следующие команды в корне проекта.
+The [counter](../system/examples/desk/counter.c) uses only SDK headers and PekOS calls. Click "+1" or press Space to increment it. Reset clears the count. To build a disk with the program, run these commands from the repository root.
 
 ```sh
 task cc -- system/examples/desk/counter.c --ram 65536 --stack 32768 -o build/my-counter.d2
-task app:info -- build/my-counter.d2 --title "Счётчик" --kind window --icon program
+task app:info -- build/my-counter.d2 --title "Counter" --kind window --icon program
 task volume -- create build/counter.img --medium data --add APPS/COUNTER.D2=build/my-counter.d2
-task --dir ../VoxelCore desk -- --data build/counter.img
 ```
 
-Скопируйте `A:/APPS/COUNTER.D2` в `C:/APPS` или запустите его прямо с носителя. `app:info` пишет [описание D2AP](../system/sdk/include/d2_app.h) в отведённое место первой страницы программы d2cc. Повторяйте этот шаг после пересборки. Варианты запуска - `window`, `console`, `fullscreen` и `tool`. Без описания программа запускается с обычной передачей управления. Для оконного клиента описание `window` обязательно.
+Copy `A:/APPS/COUNTER.D2` into `C:/APPS` or launch it from the disk. `app:info` writes a [D2AP descriptor](../system/sdk/include/d2_app.h) in the reserved area on the first page of a d2cc program. Repeat this step after rebuilding. Launch modes are `window`, `console`, `fullscreen` and `tool`. Programs without a descriptor take control directly. A window client requires `window`.
 
-### Протокол окна
+### Window protocol
 
-Заголовок [desk.h](../system/sdk/include/desk.h) описывает версию 4. `desk_begin` задаёт заголовок до 79 байт UTF-8 и размер содержимого. Минимальный размер окна приложения должен помещаться на столе 640×400, от 160×48 до 628×338 пикселей содержимого. `desk_resize` задаёт нижнюю границу и включает события изменения размера.
+[desk.h](../system/sdk/include/desk.h) defines version 4. `desk_begin` sets a title of up to 79 UTF-8 bytes and the content dimensions. A window's minimum size must fit on a 640×400 desktop, with 160×48 to 628×338 pixels of content. `desk_resize` sets a lower bound and enables resize events.
 
-- `desk_label`, `desk_button`, `desk_rect` и `desk_control` добавляют до 56 элементов формы. Доступны подпись, моноширинный текст, кнопка, поле, флажок, меню, индикатор выполнения и прямоугольник. `DESK_CAPTION` рисует заголовок. Подпись элемента занимает до 119 байт UTF-8
-- `desk_show` передаёт заполненную часть формы. `desk_present` добавляет блок текста `DESK_TEXT`, раскрашенного кода `DESK_CODE` или растра `DESK_BITMAP` до 24 576 байт. `desk_bitmap` передаёт индексы палитры порциями для изображений до 65 536 пикселей. Флаг `DESK_ILLUSTRATION` скрывает перекрестие. Получатель меняет кадр после последней порции
-- `desk_poll` возвращает 1 при событии, 0 при пустой очереди и отрицательный код при ошибке. Пока событий нет, вызывайте `d2_sleep_ms`. В одном сообщении помещается до 16 событий. Доступны клавиши, нажатия, двойной клик, прокрутка, перетаскивание, отпускание, фокус, размер и запрос закрытия
-- Для `DESK_KEY` поле `value` содержит код клавиши, `x` и `y` показывают состояние Ctrl и Shift. Проверяйте каждое поле на равенство 1. В Lua вызов `desk.poll()` возвращает те же значения после строки `"key"`
-- `DESK_ON_CLOSE` оставляет решение о закрытии за клиентом. `DESK_DIRTY` отмечает несохранённый документ. `desk_ask` показывает сообщение, подтверждение, запрос строки, открытие или сохранение файла. `desk_changes` запрашивает решение о сохранении документа. [Блокнот](../system/desk/apps/notepad.c) и [Рисование](../system/desk/apps/paint.c) используют те же средства
-- [Менеджер окон](../system/desk/client.c) проверяет размеры и границы, сохраняет последний вид до изменения. Статическому окну не нужно посылать кадры по таймеру. Клиенту доступны файлы и [канал ядра](OS.md#связь-программ). Ввод и экран принадлежат рабочему столу. Для звука клиент может запросить карту на время воспроизведения через `d2_audio_acquire()` и вернуть её через `d2_audio_release()`
-- В ответ на действие игрока в активном окне `desk_open(path)` открывает файл, `desk_launch(path,args)` запускает программу, `desk_terminal(command)` подставляет команду в терминал. Игрок проверяет строку и нажимает Enter. Одно действие даёт один такой запрос
+- `desk_label`, `desk_button`, `desk_rect` and `desk_control` add up to 56 items. Choose from labels, monospace text, buttons, fields, checkboxes, menus, progress indicators and rectangles. `DESK_CAPTION` draws a heading. An item's label holds up to 119 UTF-8 bytes.
+- `desk_show` sends the used part of the form. `desk_present` adds up to 24,576 bytes of `DESK_TEXT`, `DESK_CODE` with syntax colors or `DESK_BITMAP`. `desk_bitmap` sends palette indices in chunks for images up to 65,536 pixels. `DESK_ILLUSTRATION` hides the crosshair. The receiver changes frames after the final chunk.
+- `desk_poll` returns 1 for an event, 0 for an empty queue or a negative error. Call `d2_sleep_ms` while idle. One message holds up to 16 events, including keys, clicks, double clicks, scroll, drag, release, focus, resize and close requests.
+- For `DESK_KEY`, `value` holds the key code. Fields `x` and `y` report Ctrl and Shift. Compare each to 1. In Lua, `desk.poll()` returns the same values after `"key"`.
+- `DESK_ON_CLOSE` lets the client decide when to close. `DESK_DIRTY` marks an unsaved document. `desk_ask` displays an alert, confirmation, text prompt, open or save dialog. `desk_changes` asks what to do with unsaved changes. [Notepad](../system/desk/apps/notepad.c) and [Paint](../system/desk/apps/paint.c) use the same calls.
+- The [window manager](../system/desk/client.c) validates sizes and bounds and keeps the last view until it changes. Static windows need no timer redraws. A client can access files and the [kernel channel](OS.md#process-communication). The desktop owns input and display. For playback, acquire the sound card with `d2_audio_acquire()` and return it with `d2_audio_release()`.
+- In response to a user action in the active window, `desk_open(path)` opens a file, `desk_launch(path,args)` starts a program and `desk_terminal(command)` fills in a terminal command. The user reviews it and presses Enter. One action allows one request.

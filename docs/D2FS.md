@@ -1,10 +1,12 @@
-# Файловая система D2FS
+# D2FS
 
-На каждом диске один том. PekOS и утилита для работы с образами используют [один драйвер](../system/os/fs.c). Плата M1 только читает и записывает секторы.
+English · [Русский](ru/D2FS.md)
 
-## Работа с образами
+Each disk has one volume. PekOS and the image tool share the [same driver](../system/os/fs.c). The M1 reads and writes sectors.
 
-Для `task volume` нужны Python и Clang. При первом запуске команда соберёт утилиту. Пример создаёт образ дискеты, добавляет в него два файла и извлекает один из них обратно.
+## Working with images
+
+`task volume` needs Python and Clang. It builds the tool on first use. These commands create a floppy, add two files and extract a copy of one of them.
 
 ```sh
 task volume -- create build/data.img --medium floppy --add DOC/README.TXT=README.md
@@ -17,70 +19,79 @@ task volume -- get build/data.img DOC/README.TXT -o build/readme-copy.txt
 task volume -- rm build/data.img BIN/TEST.D2
 ```
 
-`create` заменяет файл образа. Параметр `--medium` выбирает `floppy` на 1 440 КиБ, `data` на 16 МиБ, `data32` на 32 МиБ, `hdd32` на 32 МиБ или `hdd` на 128 МиБ. Концевые нулевые страницы можно не хранить. Для загрузки при создании укажите `--add SYS/KERNEL.D2=build/kernel.d2 --boot SYS/KERNEL.D2`. Имя в образе перед знаком равенства, путь хоста после него. Утилита создаёт недостающие каталоги. Защищённый загрузочный файл в списке помечен звёздочкой.
+`create` replaces the image file. Choose a capacity with `--medium`.
 
-## Формат
-
-Сектор 512 байт. Все числа без знака в little-endian, по умолчанию 32 бита. Драйвер читает и пишет только D2FS 3. Для предыдущих образов нужна повторная сборка из исходных файлов.
-
-| Секторы | Содержимое |
+| Medium | Capacity |
 | --- | --- |
-| 0 | Пустой сектор либо [D2B1](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md) с адресом непрерывного файла ядра |
-| 1-31 | Резерв |
-| 32-63, 64-95 | Два индекса по 16 КиБ, чётные и нечётные поколения |
-| 96 и дальше | Данные файлов |
+| `floppy` | 1,440 KiB |
+| `data` | 16 MiB |
+| `data32` or `hdd32` | 32 MiB |
+| `hdd` | 128 MiB |
 
-На HDD драйвер старается размещать файлы от 16 КиБ с начала [страницы носителя](https://github.com/PekaProject/Computer/blob/main/docs/HARDWARE.md#хранение-d2s1). Так запись блока размером 16 КиБ затрагивает одну страницу. Промежуток перед файлом остаётся свободным. Если для выравнивания нет места, файл начинается с первого свободного сектора участка.
+The file can omit trailing zero pages. To make a boot disk, pass `--add SYS/KERNEL.D2=build/kernel.d2 --boot SYS/KERNEL.D2` when creating it. Put the path inside the image before the equals sign and the host path after it. The tool creates missing directories and marks the protected boot file with an asterisk in listings.
 
-Заголовок индекса занимает 128 байт. Первые пять слов - `D2FS`, версия 3, ёмкость в секторах, поколение и Adler-32 первых 16 КиБ индекса с нулём на месте суммы. Далее идут количество дополнительных страниц (0-7), маска их активных копий, семь контрольных сумм страниц, сектор, длина и сумма привязанного ядра. Неиспользуемые поля нулевые.
+## Format
 
-В корневой странице 127 записей, номер 0 обозначает корень. Каждые следующие 128 записей требуют двух копий страницы по 32 сектора в конце диска. Для дополнительной страницы с номером i от нуля активный сектор равен ёмкости минус `32 * (2 * (i + 1) - бит_маски[i])`. Рост останавливается, если в конце тома уже есть данные. Максимум на томе 1 023 файла и каталога. У маленького тома с 127 объектами или меньше новые страницы не занимают места, пока он впервые не вырастет.
+Sectors are 512 bytes. Numbers are little-endian unsigned integers, 32 bits unless noted. The driver reads and writes D2FS 3. Rebuild older images from the original files.
 
-| Байты записи | Содержимое |
+| Sectors | Contents |
 | --- | --- |
-| 0-1 | Тип. 0 - свободно, 1 - файл, 2 - каталог |
-| 2-3 | Флаги. 4 - защита записи, 8 - системная утилита с правом обслуживания, 16 - файл поставки до изменения игроком, 32 - данные ядра |
-| 4-15 | Номер родителя, длина в байтах, поколение последнего изменения записи |
-| 16-63 | Имя в UTF-8 длиной до 47 байт и завершающий ноль |
-| 64-127 | До восьми пар из начального сектора и количества секторов в логическом порядке. У каталога данных нет |
+| 0 | Empty or a [D2B1 record](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md) pointing to a contiguous kernel file |
+| 1-31 | Reserved |
+| 32-63, 64-95 | Two 16 KiB indexes for even and odd generations |
+| 96 onward | File data |
 
-При поиске регистр букв ASCII не учитывается. Поддерживаются оба разделителя пути, `.` и `..`. У занятой записи поколение от единицы до текущего поколения тома. Оно меняется даже при замене текстом той же длины. Редакторы используют его, чтобы обнаружить чужую запись между открытием и сохранением.
+On a hard drive, the driver tries to align files of 16 KiB or more with a [storage page](https://github.com/PekaProject/Computer/blob/main/docs/HARDWARE.md#d2s1-storage). A 16 KiB write at that boundary touches one page. The gap before the file stays free. If alignment won't fit, allocation starts at the first free sector in the run.
 
-Команда `dir`, поле `d2_drive.free_entries` и `task volume -- space` позволяют отличить свободные записи от свободных секторов. Счётчик учитывает и предел формата, и свободный хвост тома для роста индекса. Под будущие страницы индекса и под копию файла при записи также нужны свободные секторы. При исчерпании записей драйвер возвращает `FS_CATALOG`. Одна пакетная операция по-прежнему принимает до 511 объектов.
+The index header takes 128 bytes. The first five words are `D2FS`, version 3, capacity in sectors, generation and an Adler-32 checksum of the first 16 KiB of the index with the checksum field set to zero. Next come the number of extra pages (0-7), a bit mask selecting their active copies, seven page checksums and the bound kernel's sector, length and checksum. Unused fields are zero.
 
-Флаг `FS_PRIVATE` (32) используется вместе с `FS_SYSTEM` (4). Обычные приложения PekOS не могут открыть или скопировать такой файл. Так ядро хранит профили Wi-Fi. Содержимое образа диска не зашифровано.
+The first page holds 127 entries. Number 0 denotes the root. Each additional 128 entries requires two 32-sector page copies at the end of the disk. For page `i` counting from zero, the active copy starts at `capacity - 32 * (2 * (i + 1) - mask_bit[i])`. Data at the end of the volume can prevent growth. The volume holds up to 1,023 files and directories. A volume with up to 127 entries uses no extra pages until it first grows past that size.
 
-## Обновление из файла
+| Entry bytes | Contents |
+| --- | --- |
+| 0-1 | Type. 0 free, 1 file, 2 directory |
+| 2-3 | Flags. 4 write protection, 8 maintenance tool, 16 unmodified distribution file, 32 kernel data |
+| 4-15 | Parent number, length in bytes, generation of the last entry change |
+| 16-63 | Up to 47 UTF-8 bytes followed by a zero |
+| 64-127 | Up to eight pairs of starting sector and sector count in logical order. Directories have no data |
 
-`D2_IMAGE` открывает том внутри файла на C или A. Установщик держит файл открытым на чтение с последней проверки до конца импорта. Дескриптор владеет индексом образа, физическая дискета остаётся в приводе.
+Lookups ignore ASCII case and accept both path separators, `.` and `..`. A live entry's generation ranges from 1 to the current volume generation. Even a replacement of the same length changes it. Editors use it to detect another writer between open and save.
 
-В `fd` передайте дескриптор, в `flags` операцию из [d2_os.h](../system/sdk/include/d2_os.h). Вызов доступен инструменту загрузочного диска в консоли или из связанного окна оболочки.
+`dir`, `d2_drive.free_entries` and `task volume -- space` distinguish free entries from free sectors. The entry count accounts for both the format limit and the space at the end of the volume for growing the index. Future index pages and the copy made during a write also need free sectors. The driver returns `FS_CATALOG` when it runs out of entries. One batch accepts up to 511 objects.
 
-| Операция | `pos` | Данные |
-|---|---|---|
-| `D2_IMAGE_MOUNT` | Число секторов исходного тома | Возвращает ревизию индекса в четырёх байтах |
-| `D2_IMAGE_NEXT` | Номер предыдущей записи, сначала 0 | Путь от корня образа. Ответ как у `d2_next` |
-| `D2_IMAGE_READ` | Смещение в байтах | Путь от корня образа. В ответе содержимое файла в пределах выходного буфера |
-| `D2_IMAGE_APPLY` | Поколение HDD | Список `d2_batch` с ревизией образа. Разрешено только обновление C |
-| `D2_IMAGE_APP` | Поколение HDD | [AppInstall](../system/os/bundle.h) с ревизией HDD, именем папки и издателем |
-| `D2_IMAGE_SOURCES` | Ревизия HDD | Список источников. В `fd` передаётся поколение HDD |
+The kernel combines `FS_PRIVATE` (32) with `FS_SYSTEM` (4) for files such as Wi-Fi profiles. Ordinary PekOS applications can't open or copy them. The disk image itself is unencrypted.
 
-У пакета .pek нет загрузочной записи. Ёмкость тома 32768 секторов, незанятый хвост в файл не входит. При обновлении замена затрагивает файлы поставки в одной папке приложений. Если другой файл занял нужное имя, операция вернёт FS_EXISTS. Примеры Dev копируются в C:/ex только при отсутствии этой папки.
+## Updating from a file
 
-## Прерванная запись
+`D2_IMAGE` opens a volume inside a file on C or A. The installer holds the file open for reading from final verification through import. The descriptor owns the image index. The physical floppy stays in the drive.
 
-При открытии выбирается старший корректный индекс. Проверяются размеры, сумма, связи дерева, уникальность имён, отсутствие циклов и пересечений диапазонов. Меняются только затронутые секторы файла. Сначала пишутся новые данные на свободное место, затем одним запросом другая копия индекса. До его публикации старые секторы остаются заняты. Для сильно фрагментированного файла драйвер пробует переписать его целиком. Может понадобиться дополнительное свободное место.
+Pass the descriptor in `fd` and the operation from [d2_os.h](../system/sdk/include/d2_os.h) in `flags`. A boot volume tool can use this call from the console or a linked shell window.
 
-При групповом импорте `fs_begin` оставляет занятыми диапазоны исходного тома и накапливает изменения в черновике. `fs_commit` записывает дополнительные страницы в свободные копии, затем публикует один корень. Обновление ОС привязывает этот корень к новому ядру. При чтении он считается действительным только при совпадении с D2B1 в секторе 0. Сектор 0 записывается последним. До этого момента работает старая копия. При обычных записях обновляется только затронутая дополнительная страница и один корень.
+| Operation | `pos` | Data |
+| --- | --- | --- |
+| `D2_IMAGE_MOUNT` | Source volume sectors | Returns the index revision in four bytes |
+| `D2_IMAGE_NEXT` | Previous entry number, initially 0 | Path relative to the image root. Same reply as `d2_next` |
+| `D2_IMAGE_READ` | Byte offset | Path relative to the image root. Returns file contents up to the output buffer limit |
+| `D2_IMAGE_APPLY` | HDD generation | `d2_batch` list with image revision. Can only update C |
+| `D2_IMAGE_APP` | HDD generation | [AppInstall](../system/os/bundle.h) with HDD revision, directory name and publisher |
+| `D2_IMAGE_SOURCES` | HDD revision | Source list. Pass the HDD generation in `fd` |
 
-Вне группового импорта единица восстановления - одна операция драйвера, например `fs_replace`, `fs_write` или `fs_copy`. Это не журнал истории файлов. Форматирование удаляет содержимое, последовательность отдельных операций не является одной транзакцией. Снятие носителя аннулирует старые дескрипторы. Проверка `task test:fs` работает с настоящим гостевым драйвером, подменяет только носитель и момент сбоя.
+A [`.pek` package](APPS.md#offline-installation) has no boot record. The [packer](../system/os/pack.h) sizes the volume for its files and index pages, up to 128 MiB before compression. The image omits the unused tail. An update replaces distribution files in a single application directory. Another file occupying a required name causes `FS_EXISTS`. Dev copies examples to `C:/ex` only if that directory doesn't exist yet.
 
-## Выпуск программ и дискет
+## Interrupted writes
 
-В PekOS компилятор сначала пишет временный файл с исключительным созданием. Если запись закончилась, `D2_RENAME` с признаком `D2_RENAME_REPLACE` заменяет результат в пределах одного тома. Для нового имени достаточно обычного переименования. Для существующего файла [fs_publish_file](../system/os/fs.c) переносит размер и участки из временной записи, освобождает её и публикует затронутые страницы вместе. Каталоги, защищённые и занятые файлы заменить нельзя. При обрыве до фиксации старый результат остаётся доступен, на диске может остаться временный файл.
+When opening a volume, the driver selects the newest valid index. It checks sizes, checksums, tree links, unique names, cycles and overlapping extents. Only changed file sectors need replacement. The driver writes new data into free space, then writes the other copy of the index in one request. Old sectors stay allocated until that index is live. A heavily fragmented file may need a full rewrite and more free space.
 
-[MKDISK](../system/dev/mkdisk.c) собирает файл образа по списку и использует код D2FS со стороны гостя. По умолчанию ёмкость составляет 2 880 секторов, параметр `-s 16` выбирает 32 768 секторов. Запись идёт порциями во временный файл на HDD. Образ может заканчиваться сразу за последним записанным сектором. Полная ёмкость указана в заголовке. Для сборки установочного диска в 16 МиБ не нужен буфер на 16 МиБ.
+During a batch import, `fs_begin` reserves the original extents and stages changes. `fs_commit` writes additional pages into their inactive copies and publishes one root. A system update binds that root to the new kernel. The root is valid only when it matches the D2B1 record in sector 0. Sector 0 is written last. Until then the old copy still works. Ordinary writes update only the affected extra page and one root.
 
-`format A: /image файл.img` запрашивает подтверждение и передаёт `D2_WRITE_IMAGE` дескриптор файла на C, открытый для чтения, и поколение A. Ядро проверяет роль программы, режим переднего плана, соответствие ёмкости носителя заголовку образа, выравнивание на сектор, индекс и загрузочную запись. Все диапазоны живых файлов и страницы индекса должны помещаться в записанную часть образа. Запись запрещена с загрузочного диска A, при подмене носителя или при открытых на нём файлах.
+Outside a batch, recovery covers one driver operation at a time, such as `fs_replace`, `fs_write` or `fs_copy`. D2FS keeps no file history. Formatting erases the volume, and separate operations commit independently. Removing media invalidates old descriptors. `task test:fs` runs the guest driver with a simulated disk and controlled failure points.
 
-До копирования секторов ядро обнуляет сектор 0, после копирования записывает его последним и сбрасывает изменения на диск. При прерывании записи носитель может потребовать повторного форматирования. Предыдущее содержимое носителя эта операция не сохраняет.
+## Writing programs and floppies
+
+The PekOS compiler creates a temporary file with exclusive access. Once the write succeeds, `D2_RENAME` with `D2_RENAME_REPLACE` publishes the result on the same volume. A new name needs only a rename. For an existing file, [fs_publish_file](../system/os/fs.c) transfers the size and extents from the temporary entry, releases it and commits the affected pages together. Directories, protected files and busy files can't be replaced. A failure before commit leaves the old result available and may leave a temporary file on disk.
+
+[MKDISK](../system/dev/mkdisk.c) builds an image from a list of files with the guest D2FS driver. The default capacity is 2,880 sectors. `-s 16` selects 32,768 sectors. MKDISK streams chunks into a temporary file on the hard drive. The image can end after the last written sector. The header records the full capacity, so building a 16 MiB installation disk needs only a small buffer.
+
+`format A: /image file.img` asks for confirmation, then passes `D2_WRITE_IMAGE` a read-only file descriptor on C and the generation of A. The kernel checks the caller's role and foreground status, the media capacity against the header, sector alignment, index and boot record. All live file extents and index pages must fit within the supplied image. Writes are refused if A is the boot drive, the media changed or files there are still open.
+
+The kernel clears sector 0 before copying, writes it last and flushes the changes. An interrupted write may require reformatting. The previous contents are lost.

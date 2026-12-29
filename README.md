@@ -1,25 +1,25 @@
-# PekOS
+<h1 align="center">PekOS</h1>
 
-Одна система для Peka в [Minecraft](https://github.com/PekaProject/Minecraft), [VoxelCore](https://github.com/PekaProject/VoxelCore) и [Standalone](https://github.com/PekaProject/Standalone). Графическая оболочка, терминал, сетевые программы и инструменты разработки работают на виртуальном компьютере M1.
+<p align="center">English · <a href="README.ru.md">Русский</a></p>
 
-![Рабочий стол PekOS](docs/coast.png)
+PekOS is an operating system for the [M1](https://github.com/PekaProject/Computer). Boot from a floppy, open a terminal and write your first Lua program. Install Dev to edit code, compile C and build PekOS from within PekOS.
 
-## Установка
+[Download disk images](https://pekaproject.github.io/PekOS/pekos/PekOS.zip) · [User guide](docs/OS.md) · [Dev](docs/DEVELOPMENT.md) · [SDK](docs/SDK.md)
 
-Вставьте системную дискету, включите ПК, выберите диск и дождитесь установки. Выньте дискету. После перезагрузки откроется рабочий стол. Обновления доступны в окне "О системе". В "Программах" можно поставить Dev, открыть каталог или выбрать локальный файл .pek.
+![PekOS desktop](docs/coast.png)
 
-Если на HDD уже стоит PekOS со старым каналом, вставьте новую дискету, выполните `update A:` и перезагрузите ПК без дискеты. [Как сохранить файлы при обновлении](docs/OS.md#с-дискеты).
+## First boot
 
-[Установочная дискета и готовый HDD](https://pekaproject.github.io/PekOS/pekos/PekOS.zip) · [Dev и исходники](https://pekaproject.github.io/PekOS/dev/PekaDev.zip)
+Use `install.img` to install PekOS on an empty drive. Eject the floppy and restart. To skip installation, boot `hdd.img` in [Standalone](https://github.com/PekaProject/Standalone).
 
-## Сборка
+On an existing system, open **About** to check for updates. If it still uses the old update channel, insert the new floppy, run `update A:` and [restart without the floppy](docs/OS.md#updating-from-a-floppy).
 
-Нужны Python 3.10+, Git, Task, CMake 3.20+, C++17, LLVM и Clang 21. Команда скачивает исходники [D2](https://github.com/PekaProject/D2) и [Computer](https://github.com/PekaProject/Computer) по ревизиям из peka.lock. Повторная сборка использует локальные копии.
+## Building from source
 
 ```sh
 task build
 ```
 
-Образы появятся в build/os-boot.img и build/pekos-hdd.img. Для архива с дисками выполните task package, для редактора и SDK в гостевой системе выполните task dev:package.
+You'll need Git, Python 3.10+, [Task](https://taskfile.dev/) and the [D2 toolchain](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md). Task checks out the versions of D2 and Computer in [peka.lock](peka.lock) and builds `build/os-boot.img` and `build/pekos-hdd.img`.
 
-[Работа с системой](docs/OS.md) · [SDK](docs/SDK.md) · [Пакеты](docs/APPS.md) · [Выпуски](docs/RELEASES.md)
+[Desktop applications](docs/DESK.md) · [Packaging](docs/APPS.md) · [Releases](docs/RELEASES.md) · [License](LICENSE) · [Artwork and sound](docs/ASSETS.md)

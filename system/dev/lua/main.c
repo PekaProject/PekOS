@@ -1,4 +1,4 @@
-/* Один запуск Lua - один обычный процесс PekOS */
+/* Each invocation of Lua runs as a separate PekOS process. */
 #include "lua.h"
 #include "lauxlib.h"
 #include "lualib.h"
@@ -146,8 +146,8 @@ static int start(lua_State *L) {
     return 0;
 }
 
-/* Маленькие объекты Lua живут в страницах одного процесса. Иначе поиск
-   места для каждой строки заново проходит все занятые блоки libc */
+/* Allocate small Lua objects from process-local pages. Otherwise libc scans occupied blocks
+ * for every new string. */
 typedef struct Cell { struct Cell *next; } Cell;
 enum { SMALL=256, PAGE=2048 };
 static Cell *bins[SMALL/16];

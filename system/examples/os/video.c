@@ -1,4 +1,4 @@
-/* Испытательная таблица и осциллограмма. Оба выхода остаются неподвижными до клика */
+/* Keep both displays still until the first click. */
 #include <d2_video.h>
 #include <d2_raster.h>
 #include <string.h>
@@ -12,7 +12,7 @@
 
 static unsigned tile[128*128];
 
-/* Знаки PekOS увеличиваем целым множителем */
+/* Scale PekOS glyphs by an integer factor. */
 static void title(int head,int x,int y,const char *s,int scale,unsigned ink,unsigned paper) {
     int w=strlen(s)*8*scale, h=16*scale;
     if (w*h>128*128) return;
@@ -62,7 +62,7 @@ static void scope(void) {
     d2_rect(1,0,0,320,200,TUBE);
     for (int x=10;x<=310;x+=15) d2_rect(1,x,25,1,151,x==160?GREEN:grid);
     for (int y=25;y<=175;y+=15) d2_rect(1,10,y,301,1,y==100?GREEN:grid);
-    /* Периодическая парабола на прозрачном фоне. Три копии одного спрайта */
+    /* Three instances of a transparent sprite form a periodic parabola. */
     for (int i=0;i<100*120;i++) {
         int x=i%100,y=i/100,dx=x%50-25;
         int v=60+(x<50?-1:1)*(625-dx*dx)*56/625-y;
@@ -79,7 +79,6 @@ static void scope(void) {
 
 int main(void) {
     d2_input_mode(D2_INPUT_ESCAPE|D2_INPUT_POINTER);
-    /* Контрастное перекрестие с прозрачными углами */
     for (int i=0;i<17*17;i++) {
         int x=i%17,y=i/17;
         tile[i]=(x==8 || y==8)?WHITE:(x>=7 && x<=9) || (y>=7 && y<=9)?BLACK:0;

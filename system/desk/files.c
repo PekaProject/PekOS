@@ -26,7 +26,7 @@ typedef struct {
     int bin,preview;
 } Folder;
 
-/* При открытом диалоге ввод направлен только ему */
+/* A modal dialog owns all input. */
 static Folder *pending;
 static Window *menu_owner;
 static char operation[LINE];
@@ -506,7 +506,7 @@ static void new_text(const char *name) {
 }
 
 static void rename_file(const char *name) {
-    // У результата поиска родитель может отличаться от каталога окна
+    // A search result may belong to a different directory.
     char dir[LINE],dest[LINE];
     int n=leaf(operation)-operation;
     memcpy(dir,operation,n);
@@ -863,7 +863,7 @@ void file_context(Window *v,int x,int y) {
     context(v,x,y);
 }
 
-/* На рабочем столе действуют те же операции, что и в каталоге Desktop */
+/* The desktop exposes the same operations as its backing directory. */
 static int desk_select(int id) {
     Folder *f=&desktop_folder;
     desk_window.state=f;
@@ -926,7 +926,7 @@ void file_menu_input(int key,int x,int y,int press) {
     }
 }
 
-/* Нажатие сохраняет группу до отпускания. Случайный сдвиг на пару точек ничего не переносит */
+/* Preserve the selection until release. A few pixels of jitter shouldn't start a drag. */
 static struct {
     Window *source;
     int id,active,x,y,u,v,collapse,dx,dy,small;
@@ -1159,7 +1159,7 @@ void drop_draw(void) {
     middle(x,y+38,text,LIGHT,w-6);
 }
 
-/* Список в диалоге использует те же правила сортировки, значки и учёт носителя */
+/* Share sorting, icons and media checks with the file manager. */
 static Folder picker;
 static int pick_list;
 static const char *pick_error;

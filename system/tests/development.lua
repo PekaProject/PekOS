@@ -1,4 +1,4 @@
--- Гость загружается с BIOS. Проверка не перехватывает вызовы файлов и процессов
+-- Boot through the BIOS with the real file and process calls.
 local lab=require("computer.host.peka")
 local hardware=require("machine.hardware")
 local Disk=require("machine.sectors")
@@ -110,7 +110,7 @@ local function desktop(key,name)
             assert(state=="frame" or state=="budget",state)
             if state=="frame" then last=now end
         end
-    -- Два опроса стола после последнего кадра нужны для ответа приложения
+    -- The application needs two desktop polls after the last frame to reply.
     until (state=="sleep" and pc.frames~=before and pc.inputMode==11 and now-last>=.12) or now>=until_time
     assert(pc.inputMode==11 and pc.width>=640 and pc.frame and pc.frames~=before,screen(pc))
     if name then
@@ -312,7 +312,7 @@ for line in io.lines() do
         fd=nil
         consoleBoot()
     elseif line=="@exportapp" then
-        -- Двоичный файл из шага @window. Описание и ярлык задаёт сам игрок
+        -- Use the binary from @window with a user-supplied manifest and shortcut.
         run("mkdir c:/temp/mayak")
         run("copy c:/ex/window.d2 c:/temp/mayak/mayak.d2")
         run("cd c:/ex")
@@ -330,7 +330,7 @@ for line in io.lines() do
         desktop("C:/ex/mayak.bmp")
         desktop(9,"properties")
         desktop(9)
-        desktop(13) -- Ярлык и переносимый значок создаются за одно действие
+        desktop(13) -- One action creates both the shortcut and its portable icon.
         consoleBoot()
         run("type home/desktop/mayak.lnk")
         check("mayak.d2")
@@ -391,7 +391,7 @@ for line in io.lines() do
         desktop(0x110003)
         desktop(13)
         desktop("ver\r","version")
-        -- Эти пакеты также собраны гостевым CC. Проверяем чтение ресурсов после установки
+        -- These packages use the guest CC too. Check resource access after installation.
         desktop(23)
         desktop(0x110009)
         assert(pc.system.slots[4],"Гайд не запустился в собранной системе")

@@ -1,4 +1,4 @@
-/* Ядро PekOS. Дисковод A, диски C и D, общие папки S и T */
+/* Drive letters: A for removable disks, C and D for hard disks, S and T for shared folders. */
 #include "system.h"
 
 Volume volumes[VOLUMES];
@@ -44,7 +44,7 @@ int locate(WorkingDir *wd, const char *name, Location *out) {
     int err=refresh(drive);
     if (err) return err;
     out->v=&volumes[drive];
-    /* На сменном носителе тот же номер каталога может обозначать другие файлы */
+    /* After a media change the same directory ID can refer to unrelated files. */
     if (wd->generation[drive]!=out->v->disk.generation) {
         wd->dirs[drive]=0;
         wd->generation[drive]=out->v->disk.generation;
@@ -60,7 +60,7 @@ int lookup_path(WorkingDir *wd,const char *name,Location *out) {
     return fs_find(out->v,out->dir,out->path);
 }
 
-/* Пока игрок подтверждал операцию, файл мог открыть фоновый процесс */
+/* A background process may have opened the file while the user was confirming. */
 int reformat(int drive,unsigned generation) {
     if (drive!=A && drive!=C && drive!=DATA_D) return FS_RO;
     d2_device disk;
@@ -77,7 +77,7 @@ int reformat(int drive,unsigned generation) {
     return err;
 }
 
-/* До первой записи проверяем весь индекс и ядро. Загрузочный сектор пишется последним */
+/* Validate the full index and kernel first. Write the boot sector last. */
 int write_image(int file,unsigned generation) {
     d2_device d;
     if (discover(A,&d) || !d.value || d.generation!=generation) return FS_CHANGED;

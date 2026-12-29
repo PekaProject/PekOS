@@ -1,5 +1,7 @@
 # PekOS
 
-В готовом ПК системная дискета уже в дисководе. Для установки или обновления с другого носителя выберите install.img. После установки перезагрузите компьютер.
+English · [Русский](https://github.com/PekaProject/PekOS/blob/main/system/README.ru.md)
 
-В архиве есть и готовый диск hdd.img. Для загрузки в терминале передайте путь к этому диску программе [Standalone](https://github.com/PekaProject/Standalone). Изменения в консольном сеансе остаются в памяти до выхода.
+Boot `install.img` to [install or update PekOS](https://github.com/PekaProject/PekOS/blob/main/docs/OS.md). When the installer finishes, eject the floppy and restart the computer.
+
+The archive also contains a hard drive with PekOS installed. Pass the path to `hdd.img` to [Standalone](https://github.com/PekaProject/Standalone) to boot in a terminal. Writes in the console session last until you exit.

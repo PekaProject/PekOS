@@ -1,4 +1,4 @@
-/* Гостевой генератор ресурсов PekOS. Точку в рисунке оставляем прозрачной */
+/* A dot in the source artwork means transparency. */
 #include "args.h"
 #include <ctype.h>
 #include "../os/pekfont.h"
@@ -25,7 +25,7 @@ static void array(unsigned char *values,int n) {
     }
     text("},\n");
 }
-/* Одна строка на значок вместо тысячи выражений в дереве компилятора */
+/* One string per icon keeps thousands of expressions out of the compiler's syntax tree. */
 static void bitmap(const unsigned char *values,int n) {
     byte(&out,'"');
     for (int i=0;i<n;i++) {

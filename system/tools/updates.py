@@ -1,4 +1,4 @@
-"""Проверка и публикация независимых выпусков PekOS и Dev."""
+"""Verify and publish independent PekOS and Dev releases."""
 
 import argparse
 import json
@@ -42,7 +42,7 @@ def read(path):
 
 
 def assemble(commit, products, output):
-    """Выполняется внутри архива. Версии, упаковщик и лицензии берутся из того же коммита."""
+    """Run inside the archive so versions, packager and licenses come from one commit."""
     for name in products:
         script, action = release.TARGETS[name]
         subprocess.run(
@@ -94,7 +94,7 @@ def build(products, folder):
 
 
 def manifest(folder, product, commit, dest=None):
-    """Подписываем и образ для гостя, и архив для установки вручную."""
+    """Sign both the guest image and the manual installation archive."""
     root = folder / product
     raw = (root / "manifest.json").read_bytes()
     data = json.loads(raw)
@@ -114,7 +114,7 @@ def manifest(folder, product, commit, dest=None):
         dest.mkdir(parents=True, exist_ok=True)
         for name in (filename, "SHA256SUMS", "manifest.json"):
             shutil.copyfile(root / name, dest / name)
-        # Постоянная ссылка из инструкции остаётся рабочей после следующего выпуска
+        # Keep the documented URL valid across releases.
         shutil.copyfile(path, dest / f"{title}.zip")
     if product == "pekos":
         return raw, {}

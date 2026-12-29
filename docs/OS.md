@@ -1,148 +1,142 @@
 # PekOS
 
-В готовом игровом ПК установочная дискета уже в приводе. Если хочется просто посмотреть, что на ней есть, нажмите Esc в установщике. Откроется командная строка. Попробуйте `dir A:/` и `type A:/README.TXT`. Вернуться к установке можно командой `A:/setup`.
+English · [Русский](ru/OS.md)
 
-## Первый запуск
+Boot `install.img` from [PekOS.zip](https://pekaproject.github.io/PekOS/pekos/PekOS.zip). To look around first, press Esc in the installer and try `dir A:/` or `type A:/README.TXT`. Run `A:/setup` to return to the installer.
 
-На пустом HDD подтвердите установку клавишами Enter и Y (Н на русской раскладке). Дождитесь окончания копирования и выньте установочную дискету.
+## First boot
 
-- В [Minecraft](https://github.com/PekaProject/Minecraft/blob/main/docs/MINECRAFT.md) освободите мышь правым Ctrl или правым Option на Mac. Нажмите на кнопку извлечения под щелью дисковода.
-- В [VoxelCore](https://github.com/PekaProject/VoxelCore/blob/main/docs/ASSEMBLY.md) на D2, T40 и A14 нажмите PC под экраном и один раз нажмите ПКМ по ячейке "Отсек". На N12 выйдите из режима просмотра по Shift + Esc. Поставьте ноутбук, откройте крышку и нажмите ПКМ пустой рукой по значку дискеты или по дисководу на правом торце.
+On an empty hard drive, press Enter, then Y to confirm. Wait for the copy to finish, eject the floppy and select **Restart**.
 
-Вернитесь к установщику и нажмите "Перезагрузить".
+If you see the installer again, check the floppy drive. You can also press F10 at the M1 logo and select the hard drive.
 
-Если снова открылся установщик, проверьте дисковод. Выбрать HDD вручную можно по F10 на заставке M1.
+PekOS starts the [desktop](DESK.md). With the [default shortcuts](../system/os/home/config/keys.ini), F1 opens a terminal and Ctrl + E opens Files. The PekOS menu lets you shut down, restart or switch to the console. Type `desk` to bring the desktop back.
 
-После загрузки откроется [рабочий стол](DESK.md). F1 вызывает справку по текущему окну. Через меню PekOS можно выключить компьютер, перезагрузиться или выйти в консоль. Команда `desk` вернёт рабочий стол.
+## If an application won't start
 
-## Если программа не запускается
+Package verification never launches the program. A game can install successfully even if the computer has too little RAM to play it.
 
-Проверка пакета при установке не запускает его программы. Игра может установиться на диск, даже если для самой игры пока недостаточно ОЗУ.
+- For a RAM error, compare the required and available amounts. Close other programs or add RAM.
+- If several computers share a memory pool and the pool is full, shut down an idle machine. Adding RAM to one computer won't raise the shared limit.
+- For a disk space error, free space on the affected volume. A directory can also reach its [entry limit](D2FS.md#format).
 
-- При нехватке оперативной памяти ПК покажет, сколько нужно и сколько доступно. Закройте другие программы или добавьте память в корпус.
-- Если достигнут лимит ОЗУ мира, выключите лишние ПК. Новая планка в этом компьютере не увеличит общий лимит.
-- При нехватке места на диске освободите место на нужном томе. У каталога есть отдельный [лимит записей](D2FS.md#формат).
+## Updating an existing installation
 
-## Обновление установленного ПК
+Save your work and back up the disk. Shut down from the PekOS menu before upgrading the virtual machine. D2H6 can't resume D2H5 sessions. Files on the hard drive survive the change.
 
-Перед заменой мода сохраните документы, выключите ПК через меню PekOS и сделайте копию мира. Сохранённые сеансы D2H5 не открываются в D2H6. Файлы на HDD сохранятся.
+Since version 1.7.0, PekOS gets updates from `pekaproject.github.io/PekOS`. To switch from the old channel, [update once from a floppy](#updating-from-a-floppy).
 
-С версии 1.7.0 PekOS получает обновления с `pekaproject.github.io/PekOS`. Замена мода не обновляет систему на виртуальном HDD. Для перехода со старого канала возьмите новую дискету и один раз [обновите систему с неё](#с-дискеты).
+### Online updates
 
-### По сети
+The computer needs HTTPS access to `pekaproject.github.io`.
 
-В [Minecraft](https://github.com/PekaProject/Minecraft/blob/main/docs/MINECRAFT.md#игра-с-друзьями) в одиночном мире обновления доступны сразу. На сервере за доступ к обновлениям и каталогу отвечает `officialCatalog`. В [VoxelCore](https://github.com/PekaProject/VoxelCore/blob/main/docs/NETWORK.md) подключитесь к роутеру с выходом в интернет. При первом подключении разрешите HTTPS к `pekaproject.github.io`.
+Open **PekOS > About > Updates**. Check the version and download size, then choose **Update**. Save your work and **restart the virtual computer**. You can install applications again after the restart.
 
-Откройте **PekOS > О системе > Обновления**. Программа покажет новую версию и размер загрузки. Нажмите **Обновить**. После установки сохраните работу и **перезагрузите виртуальный ПК**. До перезапуска установка программ недоступна.
+In a terminal, `update --check` checks for a newer version and `update` offers to install it. Neither runs automatically at boot or while the machine is idle.
 
-В терминале `update --check` только проверит версию. Команда `update` предложит установку. Обе обращаются в сеть по запросу. Пока ПК загружается или стоит без дела, запросов нет.
+If the connection drops, run the update again. PekOS keeps verified parts in `C:/temp`. Leave room for both the image and a second copy of the system files. An invalid signature stops the update before installation.
 
-Если связь оборвалась, запустите обновление ещё раз. Проверенные части останутся в `C:/temp`. На диске должно хватить места для образа и второй копии системных файлов. При ошибке подписи установка не начинается.
+### Updating from a floppy
 
-### С дискеты
+Use `install.img` from [PekOS.zip](https://pekaproject.github.io/PekOS/pekos/PekOS.zip).
 
-В [архиве PekOS](https://pekaproject.github.io/PekOS/pekos/PekOS.zip) есть установочная дискета `install.img` и готовый HDD для отдельного запуска. В Minecraft возьмите новую дискету после обновления мода. В VoxelCore можно заменить `content/peka/disks/boot.img` файлом `install.img` при закрытой игре, сохранив имя `boot.img`.
+Insert the floppy, restart, press F10 at the M1 logo and select FDD 0. For a D2FS 3 disk, the installer offers three choices.
 
-Вставьте новую дискету PekOS, перезагрузитесь и нажмите F10 на заставке M1. Выберите FDD 0. На диске с D2FS 3 установщик предложит три варианта.
+- **Update PekOS** replaces system files and keeps documents, games, preferences and `autoexec.bat`. It skips built-in programs you've removed.
+- **Restore system files** also restores missing programs and replaces modified files from the distribution.
+- **A clean install erases everything on drive C.**
 
-- **Обновить PekOS** заменяет системные файлы. Документы, игры, настройки и `autoexec.bat` останутся на месте. Если вы удалили одну из штатных программ, обновление её пропустит.
-- **Восстановить системные файлы** вернёт отсутствующие программы и заменит изменённые файлы из комплекта.
-- **Чистая установка сотрёт всё на диске C.**
+Eject the floppy and restart. Type `ver` to check the installed version.
 
-После установки выньте дискету и перезагрузитесь. Проверить версию можно командой `ver`.
+You can also run `update A:` from the installed system. Leave enough room on the hard drive for a second copy of the system files. If the update fails before the new boot record is ready, boot the previous system and try again.
 
-Обновление можно запустить и из работающей системы командой `update A:`. На HDD должно хватить места для второй копии системных файлов. Пока новая загрузочная запись не готова, при сбое можно загрузить прежнюю систему и повторить обновление.
+Update Peka Dev, games and other catalog entries from [Applications](APPS.md).
 
-В окне [Программы](APPS.md) можно обновить Peka Dev, игры и другие приложения из каталога.
+## Terminal
 
-## Терминал
-
-В терминале работают и `dir`, и `ls`. То же самое с `type` и `cat`. Чтобы посмотреть остальные команды, наберите `help`. Для справки по одной команде укажите её имя, например `help copy`.
+Try `dir` or `ls` to list files and `type` or `cat` to read one. Type `help` for a command list or `help copy` for details on a single command.
 
 ```bat
 cd C:/home/documents
-echo Первая запись > note.txt
-echo Вторая запись >> note.txt
+echo First entry > note.txt
+echo Second entry >> note.txt
 type note.txt
 edit note.txt
 ```
 
-В редакторе F2 сохраняет файл, F4 меняет имя, Ctrl + F ищет текст, F3 повторяет поиск. Esc закрывает редактор. Команда `del` удаляет файл сразу, минуя корзину.
+In the editor, F2 saves the file, F4 changes its name, Ctrl + F searches and F3 repeats the search. Esc closes the editor. The `del` command deletes files immediately, bypassing the Trash.
 
-PekOS показывает пути с прямым слешем. При вводе можно использовать `/` или `\`. Имена с пробелами заключайте в кавычки. Tab дополняет имя, стрелки вверх и вниз листают историю, Ctrl + C останавливает команду.
+PekOS displays paths with forward slashes and accepts both `/` and `\`. Quote names containing spaces. Press Tab to complete a name, Up and Down for command history and Ctrl + C to interrupt a command.
 
-`dir`, `type`, `copy` и `del` понимают `*` и `?` в имени файла. Чтобы скопировать несколько файлов на дискету, наберите `copy *.txt A:/`. При совпадении имён `copy` оставит существующий файл на месте.
+`dir`, `type`, `copy` and `del` accept `*` and `?` in file names. Try `copy *.txt A:/` to copy several files to a floppy. If a name is taken, `copy` leaves the existing file alone.
 
-### Сценарии и автозапуск
+### Scripts and startup
 
-Создайте файл `edit greet.bat` и сохраните его по F2.
+Run `edit greet.bat`, enter the following lines and press F2.
 
 ```bat
 @echo off
-echo Привет, %1! >> C:/home/log.txt
+echo Hello, %1! >> C:/home/log.txt
 ```
 
-Теперь `greet Мир` добавит строку в журнал. Прочитать её можно командой `type C:/home/log.txt`. Полный синтаксис есть в `help bat`.
+Run `greet World` to append a line to the log. Read it with `type C:/home/log.txt`. See `help bat` for the full syntax.
 
-При загрузке оболочка читает [C:/autoexec.bat](../system/os/autoexec.bat). Здесь задаётся `PATH` и запускается рабочий стол. Когда вы вводите имя программы, оболочка ищет её сначала в текущей папке, потом в `C:/apps/dev/bin`, `C:/bin` и `C:/apps`. Расширения `.d2` и `.bat` можно опускать.
+At boot the shell reads [C:/autoexec.bat](../system/os/autoexec.bat), which sets `PATH` and starts the desktop. To find a command, the shell checks the current directory, then `C:/apps/dev/bin`, `C:/bin` and `C:/apps`. You can omit `.d2` and `.bat`.
 
-Вместо рабочего стола можно [запустить своё меню](DEVELOPMENT.md#своё-меню-и-своё-ядро). Если ошиблись в `autoexec.bat`, удерживайте Shift при загрузке. Система пропустит сценарий, и вы сможете исправить его через `edit C:/autoexec.bat`.
+You can also [start your own menu](DEVELOPMENT.md#your-own-menu-and-kernel). If you make a mistake, hold Shift at boot to skip the script and run `edit C:/autoexec.bat`.
 
-## Продолжить работу после выхода из мира
+## Your own program
 
-Нажмите Shift + Esc, чтобы отойти от компьютера. Пока чанк загружен, программа продолжит работу, если в корпусе не выбрана [пауза](https://github.com/PekaProject/VoxelCore/blob/main/docs/ASSEMBLY.md#что-происходит-с-питанием).
-
-После повторного входа в мир откройте монитор или нажмите "Продолжить" в корпусе. Перед заменой диска или комплектующих возобновите сеанс, сохраните документы и выключите ПК.
-
-## Собственная программа
-
-Для сборки прямо в игре есть [Peka Dev](DEVELOPMENT.md). На обычном компьютере собрать [hello.c](../system/examples/os/hello.c) и записать его на дискету можно с помощью [d2cc](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md) и `task volume`. Команды запускаются из корня проекта.
+Use [Dev](DEVELOPMENT.md) to write programs inside PekOS. To compile [hello.c](../system/examples/os/hello.c) on the host and put it on a floppy, run these commands from the repository root.
 
 ```sh
 task cc -- system/examples/os/hello.c --ram 262144 -o build/hello.d2
 task volume -- create build/data.img --medium data --add GAMES/HELLO.D2=build/hello.d2
-task --dir ../VoxelCore os -- --data build/data.img
 ```
 
-Во временном мире появится дискета с программой. После установки PekOS вставьте её в дисковод и наберите `A:/games/hello`. Можно скопировать программу на HDD командой `copy A:/games/hello.d2 C:/apps`.
+Mount `build/data.img` in a running PekOS system and type `A:/games/hello`. To keep it on the hard drive, use `copy A:/games/hello.d2 C:/apps`.
 
-Установщик на дискете - обычная программа `A:/setup.d2`. Для [своего диска](https://github.com/PekaProject/VoxelCore/blob/main/docs/DISK_API.md#диск-в-своём-паке) можно обойтись без неё. Команда `install A:` копирует дерево каталогов на HDD, пропуская `setup.d2` и `readme.txt` в корне. Файлы с совпадающими путями она заменяет.
+A floppy installer is an ordinary program, `A:/setup.d2`. You can also distribute a disk without one. The command `install A:` copies the directory tree to the hard drive, skipping `setup.d2` and `readme.txt` at the root and replacing files with matching paths.
 
-## Как загружается программа
+## How programs start
 
-[BIOS](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md) читает запись D2B1 и запускает `sys/kernel.d2`. Ядро монтирует диск и передаёт управление [init.d2](../system/os/init.c). При загрузке с дискеты init открывает [установщик](../system/os/setup.c), с HDD запускает [shell.d2](../system/os/shell.c) с параметром `/auto`.
+The [BIOS](https://github.com/PekaProject/Computer/blob/main/docs/BIOS.md) reads the D2B1 record and starts `sys/kernel.d2`. The kernel mounts the volume and hands off to [init.d2](../system/os/init.c). On a floppy, init opens the [installer](../system/os/setup.c). On a hard drive it starts [shell.d2](../system/os/shell.c) with `/auto`.
 
-У ядра 2,5 МиБ памяти, у init 64 КиБ, у shell 128 КиБ. На ПК с 16 МиБ при свободном общем пуле следующей программе доступно 13 632 КиБ. Во время загрузки её образ должен поместиться в свободную часть кучи ядра.
+The kernel gets 2.5 MiB, init 64 KiB and the shell 128 KiB. On a 16 MiB machine with an available shared pool, this leaves 13,632 KiB for the next program. Its image has to fit in the free part of the kernel heap during loading.
 
-Из 16 контекстов два заняты init и shell. Когда оболочка запускает программу, она уступает ей терминал и ждёт код завершения. Программа на переднем плане получает до 262 144 единиц работы за квант, фоновая до 32 768. У фоновой программы нет прямого доступа к вводу, экрану и звуку.
+Init and the shell take two of the 16 contexts. When the shell starts a program it yields the terminal and waits for an exit status. A foreground program can spend up to 262,144 work units per slice. A background program gets up to 32,768 and has no direct access to input, display or sound.
 
-### Файлы
+The kernel runs [D2FS](D2FS.md). The M1 sees sector reads and writes. For a `.lua` file, the [kernel](../system/os/process.c) loads `bin/lua.d2` from the boot volume and passes it the path and arguments. The interpreter gets its own process with the same [system calls](SDK.md) as a C program.
 
-У [флешек Shared USB](https://github.com/PekaProject/VoxelCore/blob/main/docs/ASSEMBLY.md#обмен-файлами-через-shared-usb) свои буквы. Команда `dev` показывает их вместе с номерами носителей. Например, `copy S:/main.c C:/main.c` скопирует исходник на HDD, а `copy C:/main.d2 S:/main.d2` вернёт готовую программу на флешку. Если буква перешла другому носителю, сохраните открытый документ под новым именем на нужном диске.
+The active shell or the installer reads short power button presses via `D2_POWER`. If a press arrives during command entry, the line editor returns `D2_POWER_PRESSED`. The installer can poll the button and power down the computer.
 
-У каждого процесса свой текущий каталог и свои дескрипторы. Если сменить дискету, открытые на ней дескрипторы станут недействительными. Один файл могут читать несколько процессов. Для записи доступ нужен одному процессу. Диск нельзя отформатировать, пока на нём открыт файл или пока он у кого-то выбран текущим.
+### Files
 
-При замене файла размером до 256 КиБ старое содержимое остаётся доступным до `fflush` или закрытия. Если программа аварийно завершится раньше, новая версия пропадёт. Файлы побольше ядро пишет по частям. Подробности в [описании libc](LIBC.md#файлы-в-pekos).
+PekOS assigns drive letters to Shared USB volumes. Run `dev` to see the letters and media IDs. For example, `copy S:/main.c C:/main.c` copies source to the hard drive. Use `copy C:/main.d2 S:/main.d2` to put the executable back on the USB drive. If a letter now points to another volume, save open documents under new names on the intended drive.
 
-## Связь программ
+Each process has its own working directory and file descriptors. Swapping a floppy invalidates its open descriptors. Multiple readers can share a file. A writer needs exclusive access. You can't format a disk if any process has a file open there or uses it as its working directory.
 
-Функции из [d2_os.h](../system/sdk/include/d2_os.h) обращаются к ядру через [порты 32 и 33](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md#порты-ядра).
+When replacing a file up to 256 KiB, the old contents stay available until `fflush` or close. If the program crashes before then, the new version is lost. The kernel writes larger files in chunks. See [Files in PekOS](LIBC.md#files-in-pekos).
 
-- `d2_exec(name,args,0)` ждёт завершения и возвращает код программы.
-- `d2_run(name,args,0,buffer,capacity)` дополнительно сохраняет первые `capacity-1` байт общего вывода stdout и stderr и завершает строку нулём. Предел буфера 2048 байт. Последний символ UTF-8 может оказаться неполным.
-- Для интерактивного ввода используйте `D2_STREAM` и буфер `D2_CALL_MAX`. [Обработчик терминала](../system/os/stream.c) принимает фрагменты вывода и запросы на ввод. `D2_ANSWER` возвращает ответ программе. Одно сообщение вмещает до 32 КиБ.
-- `d2_clip_set` и `d2_clip_get` передают до 32 КиБ через буфер обмена PekOS. Он доступен владельцу сеанса и его дочерним клиентам.
+## Process communication
 
-### Обмен сообщениями
+Functions in [d2_os.h](../system/sdk/include/d2_os.h) call the kernel through [ports 32 and 33](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md#kernel-ports).
 
-`d2_start_linked(name,args)` возвращает положительный PID или отрицательную ошибку. Адрес получателя у родителя равен этому PID, у дочерней программы равен 0. В каждом направлении помещается одно непрочитанное сообщение длиной от 1 байта до 32 КиБ. Первые 2 КиБ предусмотрены при создании связи. Для более длинного сообщения ядро выделяет дополнительный буфер до чтения или закрытия канала. Вызовы не блокируют другие задачи.
+- `d2_exec(name,args,0)` waits for the program and returns its exit status.
+- `d2_run(name,args,0,buffer,capacity)` also captures the first `capacity-1` bytes of combined stdout and stderr, then adds a terminating zero. The buffer limit is 2048 bytes. The last UTF-8 character may be incomplete.
+- For interactive input, use `D2_STREAM` with a `D2_CALL_MAX` buffer. The [terminal handler](../system/os/stream.c) accepts output fragments and input requests. `D2_ANSWER` sends the reply. A message holds up to 32 KiB.
+- `d2_clip_set` and `d2_clip_get` transfer up to 32 KiB through the PekOS clipboard. The session owner and its child clients share it.
 
-Ядро может сразу выдать новому процессу PID завершившегося. Для остановки из списка задач передавайте `instance` из `d2_job_info` вместе с PID в `D2_STOP`. Если процесс сменился, получите `FS_CHANGED`. Если при запуске вернулся уже знакомый номер, удалите старую привязку и очередь событий без отправки команды остановки. Так [PekOS](../system/desk/client.c) отличает повторный запуск после `kill` от обновления прежнего окна.
+### Messages
 
-| Вызов | Результат |
+`d2_start_linked(name,args)` returns a positive PID or a negative error. The parent addresses the child by PID. The child uses 0 for the parent. Each direction holds one unread message of 1 byte to 32 KiB. The link starts with 2 KiB of space. For larger messages the kernel holds an extra buffer until the receiver reads the message or the link closes. Calls never block other tasks.
+
+The kernel can reuse a PID immediately. When stopping a task, pass the `instance` from `d2_job_info` along with the PID to `D2_STOP`. A stale instance returns `FS_CHANGED`. If a launch returns a familiar PID, drop the old binding and event queue without sending a stop request. This is how the [desktop](../system/desk/client.c) recognizes a fresh launch after `kill`.
+
+| Call | Result |
 | --- | --- |
-| `d2_post(peer,data,n)` | 0 при успехе, -16 если прошлое сообщение ещё не прочитано, -22 при неверной длине |
-| `d2_receive(peer,buf,capacity)` | Число принятых байт. 0 при пустом канале. При -36 нужно увеличить буфер, сообщение остаётся в очереди |
-| Оба вызова | При отсутствии связи вернётся -2. При аварии связанного процесса родитель может получить причину из группы `D2_FAULT_*`. Очередь сообщений освобождается |
+| `d2_post(peer,data,n)` | 0 on success, -16 if the previous message is unread, -22 for an invalid length |
+| `d2_receive(peer,buf,capacity)` | Bytes read, 0 if empty. On -36, grow the buffer and try again. The message stays queued |
+| Both | -2 with no link. If the child crashes, the parent can receive a `D2_FAULT_*` error. The kernel discards queued messages |
 
-Входящие данные копируются через проверенный буфер порта 33. Нельзя передать другому процессу указатель на свою память. Пример прикладного протокола описан в [документации PekOS](DESK.md#протокол-окна).
+Data passes through a checked buffer on port 33. A pointer into one process can't serve as a buffer for another. See the [window protocol](DESK.md#window-protocol) for an example.

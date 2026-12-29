@@ -1,4 +1,4 @@
-/* Проверка ABI на живом томе D2FS, включая переход через границу почтового ящика */
+/* Exercise the ABI on a mounted D2FS volume with a transfer larger than the mailbox. */
 #include <d2_os.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -14,7 +14,7 @@ int main(void) {
     char arg[80];
     CHECK(d2_arguments(arg,sizeof(arg))>0);
     if (!strcmp(arg,"ansi")) {
-        /* Прогноз как у wttr.in. Границы записей режут и цвет, и UTF-8 */
+        /* Split both ANSI escapes and UTF-8 characters across writes, as in a wttr.in forecast. */
         static const char *parts[]={
             "Погода   Лондон\n\n  \033[38;5;22","6m _`/\"\"\033[38;5;250m.-.    \033[0m Небольшой дождь\n",
             "  \033[38;5;226m  ,\\_\033[38;5;250m(   ).  \033[0m \033[38;5;047m+7\033[0m(\033[38;5;048m4\033[0m) °C\n",

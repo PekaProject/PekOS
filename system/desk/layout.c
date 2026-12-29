@@ -1,5 +1,4 @@
-/* Сетка стола и последнее положение каждого окна в координатах PekOS.
-   Временное сжатие экрана не затирает выбранный размер */
+/* Keep positions in desktop pixels. A temporarily smaller screen must not overwrite preferred sizes. */
 #include "ui.h"
 
 static char config[]="C:/home/config/layout.ini";
@@ -19,7 +18,7 @@ void load_layout(void) {
     writable=load(layout)>=0 && system_drive;
 }
 
-/* Ключ отделён табуляцией, поэтому имена с пробелами не требуют кавычек */
+/* A tab separates the key, so names with spaces need no quotes. */
 static char *lookup(const char *kind,const char *name,int value) {
     int k=strlen(kind),n=strlen(name);
     for (char *p=layout;p && *p;) {

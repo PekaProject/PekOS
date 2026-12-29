@@ -1,19 +1,18 @@
-/* Shared USB. В PekOS остаётся только каталог, данные читаем по запросу */
+/* Cache only the Shared USB directory. Read file data on demand. */
 #include "system.h"
 #include <d2_shared.h>
 
 _Static_assert(D2_SHARE_ENTRIES<=65535,"Shared USB");
 
-/* В каждый момент ядро ведёт одну пакетную копию. Пока она не опубликована,
-   в обмен нельзя подмешивать запись другого процесса */
+/* Only one batch can be pending. Don't let another process interleave writes before commit. */
 static Volume *writer;
 
 static int busy(Volume *v) {
     return writer && writer!=v;
 }
 
-/* Номера разъёма и места в каталоге PekOS живут независимо.
-   При повторном чтении оставляем открытые файлы в прежних слотах */
+/* Port and directory indices are independent. Keep open files in their original slots when
+ * refreshing. */
 static int index_rows(Volume *v,d2_shared_entry *rows,unsigned count) {
     unsigned short slots[D2_SHARE_ENTRIES+1];
     memset(slots,0,sizeof(slots));

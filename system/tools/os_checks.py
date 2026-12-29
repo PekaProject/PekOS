@@ -1,4 +1,4 @@
-"""Чистая установка PekOS или обновление с предыдущего установочного архива."""
+"""Test a clean installation or an upgrade from a previous installer archive."""
 
 from pathlib import Path
 import re

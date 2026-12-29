@@ -1,4 +1,4 @@
-/* Системная дискета открывает установщик. На HDD запуском программ ведает SHELL */
+/* A system floppy starts the installer. On a hard disk the shell chooses what to run. */
 #include <d2_os.h>
 #include <stdio.h>
 

@@ -3,7 +3,7 @@
 #include <d2_os.h>
 #include <string.h>
 
-/* Запрос относится к одному сохранённому исходнику. Строки нумеруются с единицы */
+/* A build targets one saved source file. Line numbers start at 1. */
 typedef struct {
     char output[256],message[208];
     int line;

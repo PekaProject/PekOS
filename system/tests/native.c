@@ -1,4 +1,4 @@
-/* Нативный эталон - тот же гостевой код и только замена устройств */
+/* Use the guest code with only the devices replaced for the native reference. */
 #include <stdio.h>
 #include <stdlib.h>
 #include "d2.h"

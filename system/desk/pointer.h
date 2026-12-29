@@ -1,7 +1,7 @@
 #ifndef DESK_POINTER_H
 #define DESK_POINTER_H
 
-/* # - светлая часть, + - контур */
+/* # marks the fill, + the outline */
 static const char pointer_shapes[][18][19]={
     {
         "+++...............",

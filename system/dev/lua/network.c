@@ -1,4 +1,4 @@
-/* Сетевые вызовы PekOS. Данные всегда передаются как строки известной длины */
+/* Pass network data with explicit lengths to preserve embedded NULs. */
 #include "binding.h"
 
 static int info(lua_State *L,d2_net_info *i,int rc) {

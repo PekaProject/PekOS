@@ -1,4 +1,4 @@
-/* По умолчанию вывод без буфера. При setbuf память принадлежит вызывающей программе */
+/* Output starts unbuffered. The caller owns any buffer supplied to setbuf. */
 FILE *fopen(const char *restrict path, const char *restrict mode) {
     int flags;
     if (*mode == 'r') flags = O_RDONLY;
@@ -127,7 +127,7 @@ int puts(const char *s) {
 int fgetc(FILE *stream) {
     if (stream->scan && stream->pos<stream->extent && !stream->pending)
         return stream->scan[stream->pos++];
-    // Чтение строки с диска не должно требовать системного вызова для каждого символа
+    // Avoid one system call per character when reading a line from disk.
     if (stream->open && stream->disk && stream->buffer && (stream->flags&O_ACCMODE)==O_RDONLY) {
         size_t pos=stream->pos;
         if (pos<stream->read_begin || pos>=stream->read_end) {

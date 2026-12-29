@@ -1,4 +1,4 @@
-/* Сценарий работает на D2IR и обращается только к шине ПК */
+/* This fixture runs on D2IR with access to the machine bus only. */
 #include "../../os/fs.h"
 #include <string.h>
 
@@ -70,7 +70,7 @@ int main(void) {
     CHECK(fs_read(&disk,ver,0,data,10)==3 && !memcmp(data,"old",3));
     d2_putc('D');
     CHECK(fs_read(&copy,second,0,data,1)==FS_CHANGED && !copy.online);
-    /* Рост каталога до второй страницы, два коммита и отказ перед публикацией */
+    /* Grow the directory to two pages, commit twice, then fail before publishing. */
     fs_begin(&draft,&disk);
     char file[]="extra-000";
     for (unsigned i=0;i<140;i++) {
@@ -90,8 +90,8 @@ int main(void) {
     CHECK(fs_replace(&disk,0,file,"new",3)==last);
     d2_putc('F');
     CHECK(!fs_mount(&disk,&hdd) && fs_read(&disk,last,0,data,3)==3 && !memcmp(data,"old",3));
-    /* Временный файл и цель на разных страницах. Потеря записи корня
-       должна оставить оба файла доступными под прежними именами */
+    /* The temporary file and destination are on different pages. A failed root write must
+     * preserve both original names. */
     d2_putc('.');
     CHECK(ver>0 && ver<128 && fs_replace(&disk,0,file,"done",4)==last);
     CHECK(fs_publish_file(&disk,last,last)==FS_INVALID);
@@ -105,7 +105,7 @@ int main(void) {
     CHECK(!fs_publish_file(&disk,last,ver) && !fs_mount(&disk,&hdd));
     CHECK(fs_find(&disk,0,file)==FS_MISSING && fs_find(&disk,0,"version")==ver);
     CHECK(fs_read(&disk,ver,0,data,4)==4 && !memcmp(data,"done",4));
-    /* В конце таблицы свободные байты ещё есть, свободных имён уже нет */
+    /* The table runs out of entries while data space is still available. */
     fs_begin(&draft,&disk);
     unsigned n=fs_free_entries(&draft);
     CHECK(n>800 && n<1000);
@@ -121,7 +121,7 @@ int main(void) {
     CHECK(fs_create(&disk,0,"full",FS_FILE)==FS_CATALOG);
     CHECK(!fs_remove(&disk,1023) && fs_free_entries(&disk)==1);
     CHECK(fs_create(&disk,0,"last",FS_FILE)==1023);
-    /* В последнем зазоре хватает места ровно на блок, но нет места для выравнивания. */
+    /* The last gap fits exactly one block before alignment. */
     hdd.value=FS_FIRST+1+FS_CHUNK/512;
     CHECK(!fs_format(&disk,&hdd) && fs_replace(&disk,0,"prefix","x",1)>0);
     id=fs_replace(&disk,0,"last",pattern,FS_CHUNK);

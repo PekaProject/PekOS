@@ -1,4 +1,4 @@
-"""Описание программы внутри свободной части первой страницы d2cc."""
+"""Store the application manifest in unused space on the first d2cc page."""
 
 import argparse
 from pathlib import Path

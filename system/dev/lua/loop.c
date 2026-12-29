@@ -1,5 +1,5 @@
-/* Специализация числового for. Никаких вызовов, выделения памяти или
-   метаметодов в теле. До первой записи проверяем типы всех живых входов */
+/* Specialize numeric for loops only if the body can't call, allocate or invoke a metamethod.
+ * Check live inputs before writing. */
 #include "lua.h"
 #include "lobject.h"
 #include "lopcodes.h"
@@ -39,7 +39,7 @@ static int scan(Loop *l,Proto *p,int a,int start,int end) {
         int dst=GETARG_A(ins),x=GETARG_B(ins),y=GETARG_C(ins);
         int op=GET_OPCODE(ins);
         if (op==OP_LT || op==OP_LE || op==OP_EQ) {
-            /* Пропускается ровно одна запись в уже существующую переменную */
+            /* Skip exactly one assignment to an existing variable. */
             if (j+2>=end || GET_OPCODE(p->code[j+1])!=OP_JMP || GETARG_sBx(p->code[j+1])!=1 ||
                 !input(l,p,x) || !input(l,p,y)) return 0;
             Instruction next=p->code[j+2];
@@ -147,8 +147,8 @@ int lower_loop(Proto *p,int pos,Buffer *body) {
         else if (op==OP_MOVE) emit(&l,IR_MOV,dest,r[GETARG_B(ins)],0);
         else if (op==OP_UNM) emit(&l,IR_DMUL,dest,r[GETARG_B(ins)],NEG);
         else if (op==OP_GETTABLE) {
-            /* До выхода из цикла стек Lua не меняется. На дырке или метаметоде
-               можно повторить цикл с первой итерации */
+            /* Leave the Lua stack untouched until completion so a hole or metamethod can
+             * restart the loop. */
             int index=r[GETARG_C(ins)];
             emit(&l,IR_BGE,index,ZERO,l.pc+3);
             emit(&l,IR_JMP,0,0,0);

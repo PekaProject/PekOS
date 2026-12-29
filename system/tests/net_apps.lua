@@ -1,4 +1,4 @@
--- Две независимые ОС. Команды и ходы вводим с клавиатуры, ответ читаем с экрана M1
+-- Drive two systems by keyboard and read the results from their M1 displays.
 return function(lab)
     local Lan=require("machine.lan")
     local screen=lab.screen

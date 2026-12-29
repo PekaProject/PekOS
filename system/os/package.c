@@ -33,8 +33,7 @@ int version_number(const char *s) {
     return !*s || *s=='\r' || *s=='\n'?number:-1;
 }
 
-/* Установщик знает, в каком выпуске приложение появилось впервые.
-   Рабочему столу для поиска программ этот список не нужен */
+/* Only the installer needs to know when a bundled application first shipped. */
 static int include_app(const Package *p,const d2_dirent *e) {
     char path[LINE];
     if (e->type==FS_DIR) {
@@ -213,7 +212,7 @@ static int drive(const char *path) {
     return d2_drive_index(*path);
 }
 
-/* Один верхний объект публикуется целиком, включая файлы во вложенных папках */
+/* Commit each top-level entry together with all of its descendants. */
 int begin_copy(const char *source,const char *target,int directory,int replace,unsigned src_gen,unsigned dst_gen) {
     if (strlen(source)+2>LINE || source[1]!=':' || target[1]!=':') return FS_INVALID;
     int from=drive(source),to=drive(target);

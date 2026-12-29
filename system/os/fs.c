@@ -1,4 +1,4 @@
-/* D2FS. Указатели на дополнительные страницы меняются вместе с корнем */
+/* Commit extension page pointers with the D2FS root. */
 #include "fs.h"
 #include <string.h>
 
@@ -120,14 +120,14 @@ unsigned fs_capacity(FsIndex *index) {
     return check==actual?h->sectors:0;
 }
 
-/* Проверяем не только сумму, но и все пути и физические границы до первой записи */
+/* Check every path and physical extent as well as the checksum before writing. */
 static unsigned data_end(const FsHeader *h) { return h->sectors-2*BANK*h->extra; }
 
 static unsigned page_sector(FsHeader *h,unsigned i) {
     return h->sectors-(2*(i+1)-((h->side>>i)&1))*BANK;
 }
 
-/* Проверка пересечений за один проход. На самый большой HDD нужно 32 КиБ */
+/* A single pass detects overlaps using at most 32 KiB on the largest disk. */
 static int mark(unsigned *map,unsigned first,unsigned count) {
     while (count) {
         unsigned off=first%32,n=32-off;
@@ -163,7 +163,7 @@ static int valid(Volume *v, int bank) {
     FsHeader *h=&v->table.header;
     unsigned used[FS_LIMIT/32];
     unsigned short names[FS_SLOTS*2];
-    /* В гостевом CC инициализатор массива порождает запись для каждого элемента */
+    /* The guest compiler emits one store per array initializer. */
     memset(used,0,((h->sectors+31)/32)*sizeof(*used));
     memset(names,0,sizeof(names));
     for (int i=1;i<fs_slots(v);i++) {
@@ -214,7 +214,7 @@ static int setup(Volume *v, const d2_device *device) {
 
 static int mount_index(Volume *v) {
     int err;
-    // Сначала проверяем более свежий корень. Любой его сбой оставляет вторую копию
+    // Try the newest root first. Keep the other copy usable if any check fails.
     unsigned char roots[2][FS_CHUNK];
     unsigned revision[2]={0};
     int failure=FS_INVALID;
@@ -243,7 +243,7 @@ int fs_mount(Volume *v, const d2_device *device) {
 
 #if !defined(D2_NATIVE) && !defined(D2_DISK_IMAGE)
 static int fits(const FsIndex *table,unsigned end);
-/* Перед записью на дискету проверяем файл тем же кодом, что реальный том */
+/* Validate the file as a mounted volume before writing it to a floppy. */
 int fs_image(Volume *v,Volume *source,int file,unsigned sectors) {
     d2_device disk={.value=sectors,.caps=D2_DISK_READABLE};
     int err=setup(v,&disk);
@@ -270,7 +270,7 @@ int fs_image(Volume *v,Volume *source,int file,unsigned sectors) {
     }
     err=mount_index(v);
     if (err) return err;
-    /* В конце файла могут отсутствовать только свободные секторы */
+    /* Only free sectors may be omitted at the end of the image. */
     v->disk.value=v->table.header.sectors;
     if (stored>v->disk.value*SECTOR || !fits(&v->table,stored/SECTOR)) return FS_INVALID;
     d2_boot_record record;
@@ -383,7 +383,7 @@ static int find(Volume *v, int parent, const char *name) {
     return FS_MISSING;
 }
 
-/* При заданном leaf возвращаем только родительский каталог */
+/* When leaf is supplied, stop at the parent directory. */
 static int walk(Volume *v, int dir, const char *p, char *leaf) {
     if (!v->online) return FS_CHANGED;
     if (!*p) return FS_MISSING;
@@ -475,7 +475,7 @@ int fs_remove(Volume *v, int id) {
     return commit(v,id,&empty);
 }
 
-/* Оба имени меняются за одну публикацию корня, даже на разных страницах */
+/* Commit both names under one root even if they occupy different pages. */
 int fs_publish_file(Volume *v,int from,int to) {
     FsEntry *src=fs_entry(v,from),*dst=fs_entry(v,to);
     if (!src || !dst || src==dst || src->type!=FS_FILE || dst->type!=FS_FILE ||
@@ -589,7 +589,7 @@ unsigned fs_free(Volume *v) {
     return n*SECTOR;
 }
 
-/* Свободный хвост ограничивает, сколько ещё страниц каталога можно добавить */
+/* The free tail limits the number of directory pages we can add. */
 unsigned fs_free_entries(Volume *v) {
     if (!v->online) return 0;
     unsigned end=FS_FIRST+1,used=1;
@@ -607,7 +607,7 @@ unsigned fs_free_entries(Volume *v) {
     return (extra+1)*FS_PAGE-used;
 }
 
-/* В черновике не перезаписываем данные, пока их использует опубликованный индекс */
+/* The draft must leave data referenced by the live index intact. */
 static unsigned gap(Volume *v, unsigned *cursor) {
     for (;;) {
         unsigned begin=*cursor, end=data_end(&v->table.header);
@@ -618,7 +618,7 @@ static unsigned gap(Volume *v, unsigned *cursor) {
                 if (!e->type) continue;
                 for (int j=0;j<FS_RUNS && e->runs[j].count;j++) {
                     const FsRun *r=&e->runs[j];
-                    // Смежные занятые участки пропускаем за один обход индекса
+                    // Skip adjacent occupied extents in one pass over the index.
                     if (r->start>*cursor) {
                         if (end>r->start) end=r->start;
                     } else if (r->start+r->count>*cursor) *cursor=r->start+r->count;
@@ -658,12 +658,12 @@ static int keep(FsEntry *next, const FsEntry *old, unsigned start, unsigned end)
 
 static int reserve(Volume *v, FsEntry *e, unsigned count) {
     unsigned cursor=FS_FIRST;
-    /* Сначала ищем один непрерывный участок, затем пробуем несколько */
+    /* Prefer one contiguous extent before splitting the allocation. */
     while (count) {
         unsigned n=gap(v,&cursor);
         if (n>=count) {
-            /* Запись 16 КиБ в середине страницы HDD меняет сразу две копии.
-               Сдвигаем только начало файла, если в этом же зазоре хватает места. */
+            /* An unaligned 16 KiB HDD write can copy two pages. Move just the file prefix if
+             * it fits in the same gap. */
             if (v->disk.kind==D2_DEV_HDD && !e->runs[0].count && count>=BANK) {
                 unsigned skip=(BANK-cursor%BANK)%BANK;
                 if (skip<=n-count) cursor+=skip;
@@ -685,7 +685,7 @@ static int reserve(Volume *v, FsEntry *e, unsigned count) {
     return 0;
 }
 
-/* Один алгоритм для копирования между томами, полной замены и изменения диапазона */
+/* Share one path for cross-volume copies, replacement and range writes. */
 static int update(Volume *v, int id, FsEntry *next, Volume *src, int from,
                   unsigned pos, const unsigned char *data, unsigned bytes) {
     int err=mutable(v,fs_entry(v,id));
@@ -712,7 +712,7 @@ static int update(Volume *v, int id, FsEntry *next, Volume *src, int from,
         first=(pos<length?pos:length)/SECTOR;
         end=sectors(pos+bytes);
         if (keep(next,old,0,first) || reserve(v,next,end-first) || keep(next,old,end,total)) {
-            /* При нехватке записей о диапазонах один раз собираем файл заново */
+            /* Repack the file once if it runs out of extent slots. */
             first=0;
             end=total;
             memset(next->runs,0,sizeof(next->runs));
@@ -811,7 +811,7 @@ int fs_boot(Volume *v,int id) {
     return err?err:fs_io(v,D2_DISK_WRITE,0,1,&record);
 }
 
-/* Не публикуем отдельные операции пакета. Старый индекс защищает занятые секторы */
+/* Keep batch operations private. The old index still protects occupied sectors. */
 void fs_begin(Volume *draft,const Volume *live) {
     *draft=*live;
     draft->previous=&live->table;
@@ -846,7 +846,7 @@ int fs_commit(Volume *live,Volume *draft,int kernel) {
     }
     h->revision++;
     err=publish(draft,~0u);
-    // Переход на новое ядро и новый набор файлов выполняет одна запись сектора 0
+    // A single write to sector 0 switches both the kernel and the system files.
     if (!err && kernel) err=fs_io(draft,D2_DISK_WRITE,0,1,&record);
     if (err) return err;
     live->table=draft->table;

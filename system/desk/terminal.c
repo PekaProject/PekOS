@@ -1,4 +1,4 @@
-/* Строка ввода своя, разбор и исполнение команд общие с BIN/SHELL.D2 */
+/* The terminal owns the input line but shares parsing and execution with BIN/SHELL.D2. */
 #include "ui.h"
 #include "../os/commands.h"
 #include "../os/tty.h"
@@ -18,7 +18,7 @@ static unsigned displayed;
 
 static int rows(Window *v) { return (v->h-52)/16; }
 
-/* Метка только на настоящем переводе строки. Ширина окна не меняет объём истории */
+/* Mark hard line breaks only. Resizing must not change the history length. */
 static d2_cell *advance(int soft) {
     int n=tty.end,offset=tail%CAPACITY;
     int part=min(n,CAPACITY-offset);
@@ -44,7 +44,7 @@ static d2_cell *advance(int soft) {
     return current;
 }
 
-/* Обновляем только границы строк, без повторного разбора UTF-8 и потери цвета */
+/* Reflow lines without decoding UTF-8 again or losing color. */
 static void reflow(int width) {
     if (columns==width) return;
     columns=width;
@@ -131,7 +131,7 @@ int execute(const char *name,const char *args,int background,int term) {
     return rc;
 }
 
-/* Клавиша или строка для приложения, ожидающего ответа в терминале */
+/* Forward a key or line to the program waiting for input. */
 int shell_read(int event,const char *prefix,char *line) {
     Window *v=open_window(TERM);
     if (!v) return event==D2_ASK_KEY?27:-1;

@@ -1,4 +1,4 @@
-"""Проверки Peka Dev. Сборка самой системы и компилятора запускается отдельно."""
+"""Test Peka Dev. The compiler and system builds run separately."""
 
 import hashlib
 from pathlib import Path
@@ -19,7 +19,7 @@ def get(image, name, target):
 
 
 def self_build(guest):
-    """Второе поколение собирает и линкует третье. Даже LIBC.A собирается заново."""
+    """The second generation builds and links the third, including a fresh LIBC.A."""
     guest(
         "blank",
         f"""{INSTALL}
@@ -90,7 +90,7 @@ def quick(guest):
         temp = Path(folder)
         blank = temp / "bad.img"
         blank.write_bytes(bytes(2880 * 512))
-        # Файлы из внешнего редактора на Windows
+        # Files saved by an external editor on Windows
         for src in ("system/examples/dev/counter.lua", "system/tests/dev/peer.c"):
             text = (ROOT / src).read_text(encoding="utf-8")
             (temp / Path(src).name).write_bytes(
@@ -298,7 +298,7 @@ def compare(guest):
 def check_art(actual):
     import re
 
-    # Внутренний ART пишет строки октетов. Внешний генератор использует массивы чисел
+    # Guest ART writes byte strings. The external generator writes numeric arrays.
     def unpack(data):
         parts = re.split(rb"static (?:const )?unsigned char [^=]+=", data)
         result = [re.findall(rb"ICON_[A-Z_]+", parts[0])]

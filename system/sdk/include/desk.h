@@ -1,7 +1,7 @@
 #ifndef PEKA_DESK_H
 #define PEKA_DESK_H
 
-/* Окно PekOS. Программа владеет документом, рабочий стол хранит последний вид окна */
+/* The application owns the document. The desktop keeps the last view. */
 #include <d2_os.h>
 #include <string.h>
 #include <stddef.h>
@@ -31,12 +31,12 @@ typedef struct {
     desk_item items[DESK_ITEMS];
 } desk_view;
 
-/* Для DESK_KEY в x и y передаём состояние Ctrl и Shift при отправке клавиши */
+/* DESK_KEY captures Ctrl in x and Shift in y at the time of the key event. */
 typedef struct { int kind,value,x,y; } desk_event;
 
-/* Один необязательный прямоугольник под элементами окна. Для текста выделение
-   задано смещениями UTF-8. В DESK_CODE за текстом с нулём идёт столько же
-   индексов цветов. Для пикселей используются индексы палитры PekOS */
+/* One optional rectangle behind the controls. Text selections use UTF-8 byte offsets.
+ * DESK_CODE appends one color index per byte after the NUL terminator. Pixel data uses the
+ * PekOS palette. */
 typedef struct {
     desk_view view;
     int x,y,w,h,cols,rows,caret_x,caret_y;
@@ -105,7 +105,7 @@ static inline int desk_control(desk_view *v,int kind,int id,int x,int y,int widt
     return rc;
 }
 
-/* Короткие формы передаются без неиспользуемых элементов */
+/* Omit unused items when sending short forms. */
 static inline int desk_send(const void *p,unsigned bytes) {
     int rc;
     while ((rc=d2_post(0,p,bytes))==-16) d2_sleep_ms(4);
@@ -122,7 +122,7 @@ static inline int desk_present(const desk_canvas *c) {
     return desk_send(c,offsetof(desk_canvas,data)+c->bytes);
 }
 
-/* Большой растр передаём частями. Рабочий стол покажет новый кадр целиком */
+/* Upload large bitmaps in chunks. Present only complete frames. */
 static inline int desk_bitmap(desk_canvas *c,const unsigned char *pixels) {
     if (c->cols<1 || c->rows<1 || c->cols>DESK_IMAGE_LIMIT/c->rows) return -22;
     unsigned n=c->cols*c->rows;
@@ -137,7 +137,7 @@ static inline int desk_bitmap(desk_canvas *c,const unsigned char *pixels) {
     return 0;
 }
 
-/* Неблокирующий опрос. Результат 1 означает одно событие, 0 - пустую очередь */
+/* Nonblocking. Returns 1 for an event and 0 for an empty queue. */
 static inline desk_event *desk_events(int *remaining) {
     static desk_event list[DESK_EVENTS];
     static int at,total;
@@ -161,7 +161,7 @@ static inline int desk_poll(desk_event *e) {
     return 1;
 }
 
-/* Ввод до 255 байт. Во время диалога ждёт только запросившее его приложение */
+/* Up to 255 bytes. Only the requesting application waits for the dialog. */
 static inline int desk_form(unsigned kind,const char *title,const char *initial,char *out,char *second) {
     desk_question q={.magic=DESK_QUESTION,.kind=kind};
     if (strlen(title)>=sizeof(q.title) || (initial && strlen(initial)>=sizeof(q.initial))) return -36;
@@ -196,7 +196,7 @@ static inline int desk_ask(unsigned kind,const char *title,const char *initial,c
     return desk_form(kind,title,initial,out,NULL);
 }
 
-/* Запросы к рабочему столу вызываются по нажатию клавиши или кнопки в окне */
+/* Desktop requests must originate from a key or button event. */
 static inline int desk_open(const char *path) {
     return desk_ask(DESK_OPEN_PATH,"Открыть",path,NULL);
 }
@@ -212,7 +212,7 @@ static inline int desk_launch(const char *program,const char *args) {
     return desk_form(DESK_LAUNCH,"Запустить",program,NULL,text);
 }
 
-/* 1 - сохранить, 0 - отбросить, -1 - вернуться к документу */
+/* Return 1 to save, 0 to discard or -1 to resume editing. */
 static inline int desk_changes(const char *question) {
     char answer[256];
     if (desk_ask(DESK_CHANGES,question,"",answer)!=1) return -1;

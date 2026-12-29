@@ -1,4 +1,4 @@
-/* Утилиты собираются отдельными образами, каждый содержит только нужный обработчик */
+/* Build each utility with only its own command handler. */
 #include "system.h"
 #include "commands.h"
 #include <errno.h>

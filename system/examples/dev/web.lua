@@ -1,4 +1,4 @@
--- lua web.lua URL. Адрес подтверждает игрок на мониторе или роутере
+-- Usage: lua web.lua URL. The host may ask for permission.
 local net = require("net")
 local url = assert(arg[1], "Укажите адрес http:// или https://")
 local fd = assert(net.http("GET", url))

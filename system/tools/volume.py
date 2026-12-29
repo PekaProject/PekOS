@@ -1,4 +1,4 @@
-"""Сборка, чтение и изменение образов D2FS тем же кодом, который исполняет PekOS."""
+"""Build, read and edit D2FS images using the PekOS volume implementation."""
 
 import argparse
 import os

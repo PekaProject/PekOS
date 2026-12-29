@@ -34,7 +34,7 @@ static int decode(lua_State *L) {
     const char *s=luaL_checklstring(L,1,&n);
     if (n && n<=262144 && !memchr(s,0,n)) {
         int count=n<12288?n:12288;
-        /* Оба буфера принадлежат Lua, включая выход по ошибке выделения памяти */
+        /* Lua owns both buffers, even if allocation fails. */
         pek_json *nodes=lua_newuserdata(L,count*sizeof(*nodes)+n+1);
         char *data=(char *)(nodes+count);
         memcpy(data,s,n+1);

@@ -1,4 +1,4 @@
-; От -Inf до NaN. У float и double разные пределы результата
+; The same input saturates to different bounds for signed i8 and unsigned i32.
 target datalayout = "e-p:32:32"
 
 declare i32 @d2_sys(i32, i32)

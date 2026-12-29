@@ -1,4 +1,3 @@
-/* Растровая эмблема PekOS, общая у установщика и рабочего стола */
 #include "ui.h"
 
 void logo(int x, int y, int z, int ink, int sun, int phase)

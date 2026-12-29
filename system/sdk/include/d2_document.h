@@ -6,7 +6,7 @@ int utf8_get(const char **src);
 int utf8_put(char *dst,unsigned ch);
 const char *problem(int error);
 
-/* Буфер обоих редакторов. Позиции храним в байтах UTF-8, столбцы считаем в символах */
+/* Both editors store offsets in UTF-8 bytes and count columns in characters. */
 typedef struct {
     char text[D2_CALL_MAX+1];
     unsigned short first[D2_CALL_MAX+2];

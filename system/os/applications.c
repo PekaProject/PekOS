@@ -56,7 +56,7 @@ typedef struct {
 static Installed *programs;
 static int count=-1,capacity;
 
-/* Не открываем каждый package.app заново для каждой строки сетевого каталога */
+/* Read package.app once per application, not once per catalog row. */
 static int scan(void) {
     int next=0,n=0;
     d2_dirent e;
@@ -91,7 +91,7 @@ static int occupied(const char *folder) {
     return !stat(path,&s) || errno!=ENOENT;
 }
 
-/* Идентификатор переживает переименование папки. Для пакета без id важна точка входа */
+/* IDs survive directory renames. Fall back to the entry point for unregistered packages. */
 int app_installed(UpdateInfo *u) {
     if (count<0) {
         int rc=scan();

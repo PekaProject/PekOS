@@ -1,5 +1,5 @@
 // @fullscreen
-/* D2 Graphics. Два стекла на сетке. Порядок отрисовки меняет цвет пересечения */
+/* Draw order changes the color where the two panes overlap. */
 #include <d2_raster.h>
 
 static unsigned char pixels[200][320],rgb[256][3],lookup[32768];
@@ -8,7 +8,7 @@ static d2_blit_rect rect;
 
 int main(void) {
     if (!(d2_raster_caps()&D2_R_BLEND)) return 1;
-    /* Палитра 3:3:2. Из RGB555 берём старшие биты каждого канала */
+    /* Keep the high bits of each RGB555 channel for the 3:3:2 palette. */
     for (int i=0;i<256;i++) {
         rgb[i][0]=(i>>5)*255/7;
         rgb[i][1]=((i>>2)&7)*255/7;

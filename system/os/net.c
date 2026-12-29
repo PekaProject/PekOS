@@ -1,4 +1,4 @@
-/* net - адреса, файлы и HTTP. Другой компьютер передаёт только содержимое файла */
+/* The peer supplies only file contents. */
 #include "system.h"
 #include "commands.h"
 #include "netio.h"
@@ -107,7 +107,7 @@ static int transmit(int fd,FILE *src,unsigned bytes) {
     return rc?rc:ack? -5:0;
 }
 
-/* Публикуем результат переименованием только после успешной записи на тот же том */
+/* Rename on the same volume only once the write succeeds. */
 static int receive(int fd,const char *name,int http,unsigned *saved) {
     unsigned size=0,total=0;
     int rc=http?0:net_exact(fd,&size,4,0);

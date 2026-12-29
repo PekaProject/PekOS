@@ -65,7 +65,7 @@ int same_file(const char *a,const char *b) {
     return 0;
 }
 
-/* Необязательная подсказка для одиночного исходника. --kind важнее */
+/* Single-source hint. An explicit --kind takes precedence. */
 int source_kind(const char *path) {
     FILE *f=fopen(path,"rb");
     if (!f) return D2_CONSOLE;
@@ -93,7 +93,7 @@ void read_input(Input *in,const char *path) {
 }
 
 #ifdef D2_GUEST
-/* Выходной файл становится виден под своим именем только после проверки */
+/* Publish the output under its final name only after validation. */
 int begin_output(const char *path) {
     const char *part=strrchr(path,'/');
     int prefix=part?(int)(part-path+1):(path[0] && path[1]==':'?2:0);

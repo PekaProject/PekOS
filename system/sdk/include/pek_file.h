@@ -3,7 +3,7 @@
 
 #include <pek_app.h>
 
-/* D2_DOCUMENT запоминает версию файла для ближайшего D2_SAVE в этом процессе */
+/* D2_DOCUMENT records the file version for this process's next D2_SAVE. */
 static inline int pek_document(char *path,unsigned *serial) {
     if (serial) {
         d2_drive disk;
@@ -14,14 +14,14 @@ static inline int pek_document(char *path,unsigned *serial) {
     return d2_request(D2_DOCUMENT,0,0,0,path,strlen(path)+1,D2_CALL_MAX);
 }
 
-/* buffer вмещает D2_CALL_MAX байт */
+/* At least D2_CALL_MAX bytes */
 static inline int pek_read(const char *name,unsigned *serial,void *buffer) {
     if (!buffer) return -22;
     int rc=pek_path(buffer,name);
     return rc<0?rc:pek_document(buffer,serial);
 }
 
-/* Отдельный буфер D2_CALL_MAX для повторного чтения */
+/* Separate D2_CALL_MAX buffer for the second read */
 static inline int pek_save_buffer(const char *name,const void *data,unsigned bytes,
                                   const void *original,unsigned length,unsigned serial,void *buffer) {
     if (bytes>D2_CALL_MAX || length>D2_CALL_MAX) return -36;
@@ -36,8 +36,7 @@ static inline int pek_save_buffer(const char *name,const void *data,unsigned byt
     return d2_request(D2_SAVE,0,0,0,data,bytes,0);
 }
 
-/* После редактирования передайте исходные байты и номер носителя из pek_read.
-   С NULL разрешена замена без сравнения содержимого */
+/* Pass the original bytes and media ID from pek_read. A NULL buffer skips the content check. */
 static inline int pek_save(const char *path,const void *data,unsigned bytes,
                            const void *original,unsigned length,unsigned serial) {
     void *buffer=malloc(D2_CALL_MAX);

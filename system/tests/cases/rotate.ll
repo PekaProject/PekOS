@@ -1,4 +1,4 @@
-; Входы PHI на обратном ребре образуют цикл из трёх регистров
+; The back edge rotates three registers in parallel.
 target datalayout = "e-p:32:32"
 
 declare i32 @d2_sys(i32, i32)
@@ -22,7 +22,7 @@ exit:
   %y = mul i32 %b, 10
   %xy = add i32 %x, %y
   %z = add i32 %xy, %c
-  ; Проверяем дерево переходов через ноль и два пути к одному PHI
+  ; Switch cases span zero. Two of them feed the same PHI.
   %key = sub i32 %n, 2
   switch i32 %key, label %other [i32 -2, label %end
                                  i32 3, label %other

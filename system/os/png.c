@@ -1,4 +1,4 @@
-/* Поток PNG читается до IEND. В памяти только окно DEFLATE, две строки и результат */
+/* Read through IEND. Keep only the DEFLATE window, two rows and the output in memory. */
 #include "picture.h"
 #include <d2_document.h>
 
@@ -66,7 +66,7 @@ static int end_chunk(Reader *p) {
     return !p->left && fread(c,1,4,p->f)==4 && number(c)==~p->checksum;
 }
 
-/* Любая граница между IDAT может оказаться посередине кода */
+/* A code can span two IDAT chunks. */
 static int refill(Reader *p) {
     while (!p->left) {
         char type[5];
@@ -103,7 +103,7 @@ static int tree(Codes *c,const Byte *lengths,int n) {
     }
     if (free_codes && c->limit>1) return 0;
     for (int i=0;i<n;i++) if (lengths[i]) c->symbol[offset[lengths[i]]++]=i;
-    /* Короткие коды читаются за один поиск. Биты в байте идут от младшего к старшему */
+    /* Decode short codes in one lookup. Bits arrive least significant first. */
     memset(c->prefix,0,sizeof(c->prefix));
     int code=0,index=0;
     for (int len=1;len<=LOOK_BITS;len++) {
@@ -242,7 +242,7 @@ static int finish_row(Reader *p) {
     if (p->line<r->h && p->y==r->y+p->line*r->height/r->h) {
         Byte *dst=p->out+p->line*r->w;
         if (p->rgba && p->type==6 && p->depth==8 && r->width==r->w) {
-            /* Фильтр уже снят, строка имеет требуемый порядок каналов RGBA. */
+            /* The unfiltered row is already in RGBA order. */
             memcpy(p->out+4*p->line*r->w,s+4*r->x,4*r->w);
         } else if (!p->rgba && p->type==2 && p->depth==8 && !p->transparent && r->width==r->w) {
             const Byte *rgb=s+3*r->x;
@@ -263,7 +263,7 @@ static int finish_row(Reader *p) {
     return 1;
 }
 
-/* Применяем фильтры только к копии строки. Исходные байты ещё нужны для ссылок DEFLATE */
+/* Unfilter a copy. DEFLATE back-references still need the original bytes. */
 static int rows(Reader *p,int n) {
     unsigned sum=p->sum,adler=p->adler;
     for (int i=0;i<n;) {

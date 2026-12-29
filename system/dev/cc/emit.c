@@ -1,4 +1,4 @@
-/* Один буфер на функцию. Временные регистры возвращаются сразу после использования */
+/* Emit one function at a time and recycle temporaries after their last use. */
 #include "gen.h"
 
 Generator g;

@@ -1,4 +1,4 @@
-/* Имена принадлежат конкретному экземпляру VM. У ресурса и открытого файла разные сроки жизни */
+/* Each VM owns its names. A resource can outlive an open file handle. */
 enum { NODES = 48, HANDLES = 32, PATH_BYTES = 256 };
 enum { MOUNT_BUFFER = 1, MOUNT_RESOURCE = 2 };
 typedef struct {

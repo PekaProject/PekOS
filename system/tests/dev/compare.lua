@@ -1,4 +1,4 @@
--- Одинаковые кнопки и объём памяти у гостевого CC и внешнего d2cc
+-- Give the guest CC and external d2cc identical key input and memory limits.
 local lab=require("computer.host.peka")
 local function run(name,expected)
     local f=assert(io.open(arg[1].."/"..name..".d2","rb"))

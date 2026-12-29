@@ -1,4 +1,4 @@
-/* Образ собирается во временном файле без доступа к блочным устройствам */
+/* Build the image in a temporary file without accessing block devices. */
 #include "args.h"
 #include "../os/fs.h"
 #include "../os/pack.h"

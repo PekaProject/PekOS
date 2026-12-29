@@ -1,5 +1,5 @@
 // @window
-/* Два оператора на голос. За нотой идёт отпускание, затем карта снова свободна */
+/* Let the release phase finish before giving up the sound card. */
 #include <desk.h>
 #include <stdio.h>
 
@@ -20,7 +20,7 @@ static void release(void)
 
 static const char *play(int offset)
 {
-    /* Каждый тембр занимает 36 байт. Первый оператор модулирует второй */
+    /* Each 36-byte patch uses the first operator to modulate the second. */
     static const unsigned char bank[3][36] = {
         {0, 0, 128, 0, 2, 0xf6, 0x68, 0, 0, 29, 2, 0, 0xc4, 0x46, 0, 0, 6},
         {0, 0, 128, 0, 3, 0xf6, 0x59, 0, 0, 19, 0, 0, 0xe4, 0x45, 0, 0, 8},

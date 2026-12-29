@@ -1,4 +1,4 @@
-/* Родитель на Lua передаёт документ и получает подтверждение после записи */
+/* The Lua parent sends a document and waits for a reply after the write. */
 #include <pek_file.h>
 
 static char raw[D2_CALL_MAX];

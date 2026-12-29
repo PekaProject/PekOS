@@ -1,4 +1,4 @@
-/* Обмен с приложением по каналу родителя. Окно не содержит адресов из чужого процесса */
+/* Send messages through the parent channel. Windows never hold pointers into another process. */
 #include "workspace.h"
 #include <desk.h>
 
@@ -207,7 +207,7 @@ static void update(Window *v,Client *c) {
     close_window(v);
 }
 
-/* Запросы сборки принимает только редактор из Dev, в том числе по относительному пути */
+/* Only the Dev editor may submit builds, even when launched by a relative path. */
 static int installed(const char *name,const char *editor) {
     return !strcasecmp(leaf(name),leaf(editor)) && same_file(name,editor);
 }
@@ -222,7 +222,7 @@ int start_app(const char *name,const char *args,int icon_id) {
     c->editor=installed(name,"C:/apps/dev/code.d2");
     int pid=d2_start_linked(name,args);
     if (pid<1) { close_window(v); return pid; }
-    // После kill ядро может переиспользовать PID до следующего опроса окон
+    // The kernel can reuse a killed PID before the next window poll.
     for (int i=0;i<WINDOWS;i++) {
         Window *old=windows+i;
         if (old->used && old->type==CLIENT && old->pid==pid) {

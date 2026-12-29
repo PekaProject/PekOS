@@ -1,4 +1,4 @@
--- Распознаём состояние по кнопкам и цвету сообщения в реальном кадре установщика
+-- Read the installer's state from its buttons and message color.
 return function(pc)
     if not pc or pc.bios or pc.inputMode~=11 or pc.width~=640 or not pc.frame then return end
     local function pixel(x,y)

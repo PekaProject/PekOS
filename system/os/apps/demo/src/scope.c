@@ -1,5 +1,5 @@
 // @window
-/* В таблице один период. Один генератор для графика и двух каналов потока */
+/* One waveform period drives both the plot and the stereo stream. */
 #include <desk.h>
 #include <stdio.h>
 #include <math.h>

@@ -1,4 +1,4 @@
-/* В корзине лежат сами объекты. Небольшие записи в .info хранят их полные пути */
+/* Trash holds the actual files. Each .info record stores the original path. */
 #include "ui.h"
 #include <errno.h>
 #include <sys/stat.h>

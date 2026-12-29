@@ -1,4 +1,4 @@
-/* Установщик работает до запуска рабочего стола и не требует HDD с рабочей ОС */
+/* The installer must run before the desktop, even on a blank disk. */
 #include "../desk/ui.h"
 #include "../desk/pointer.h"
 #include "package.h"
@@ -61,7 +61,7 @@ static void draw(int step,int err) {
 
 static int choice(int step) {
     for (;;) {
-        /* Во время копирования нажатие ждёт завершения записи */
+        /* Defer button presses until the current write finishes. */
         if (d2_request(D2_POWER,D2_POWER_BUTTON,0,0,NULL,0,0)==1) {
             int err=d2_request(D2_POWER,D2_POWER_OFF,0,0,NULL,0,0);
             if (err<0) {

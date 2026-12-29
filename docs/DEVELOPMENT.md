@@ -1,45 +1,47 @@
-# Программирование в PekOS
+# Programming in PekOS
 
-Для Dev 0.6 нужны Peka 1.0, PekOS 1.5 и 16 МиБ ОЗУ. Сначала установите подходящую версию мода, затем [обновите систему](OS.md#обновление-установленного-пк).
+English · [Русский](ru/DEVELOPMENT.md)
 
-## Запустить Lua без Dev
+Start with a Lua file. For C or a standalone `.d2` program, [install Peka Dev](#installing-the-tools). [Dev 0.8.1](../system/dev/package.app) requires [PekOS 1.6.0 or later](OS.md#updating-an-existing-installation). Use a machine with 16 MiB of RAM to build the system.
 
-В PekOS 1.5 откройте Блокнот, наберите `print("Привет, " .. (arg[1] or "Мир"))` и сохраните файл как `C:/hi.lua`. В терминале выполните `C:/hi.lua Пека`. Должно получиться `Привет, Пека`. С диска [Shared USB](https://github.com/PekaProject/VoxelCore/blob/main/docs/ASSEMBLY.md#обмен-файлами-через-shared-usb) так же можно запустить `S:/hi.lua Мир`.
+## Running Lua without Dev
 
-В "Демо" выберите [палитру](../system/os/apps/demo/src/palette.lua) и нажмите "Своя копия". Сохраните файл в документах. В Блокноте измените начальный цвет, например замените `local column, row = 9, 2` на `local column, row = 3, 5`. Нажмите Ctrl + S. В "Файлах" нажмите правой кнопкой на копию и выберите "Запустить". Двойной щелчок открывает текст программы.
+Open Notepad, type `print("Hello, " .. (arg[1] or "World"))` and save it as `C:/hi.lua`. Type `C:/hi.lua Peka` in the terminal. You should see `Hello, Peka`. You can also run `S:/hi.lua World` from a Shared USB drive.
 
-Чтобы Lua открыла окно, поставьте `-- @window` первой строкой. Посмотрите [счётчик](../system/examples/dev/counter.lua) или [клиент GitHub](../system/os/apps/demo/src/github.lua) из "Демо". Для запуска по двойному щелчку положите рядом с исходником [package.app](APPS.md#без-сети) и откройте папку приложения.
+In Demo, choose the [palette](../system/os/apps/demo/src/palette.lua) and select **Make a copy**. Save it in Documents. In Notepad, change the starting color by replacing `local column, row = 9, 2` with `local column, row = 3, 5`. Press Ctrl + S. In Files, right-click your copy and choose **Run**. Double-click to read the source.
 
-Для обмена с внешним редактором сохраняйте исходники в UTF-8. Подойдут LF и CRLF, метка BOM в начале файла допустима.
+To open a window, put `-- @window` on the first line. See the [counter](../system/examples/dev/counter.lua) or the [GitHub client](../system/os/apps/demo/src/github.lua) in Demo. To launch by double-clicking, put [package.app](APPS.md#offline-installation) next to the source file and open the application folder.
 
-[Справочник Lua](../system/dev/README.md#гостевой-sdk-lua) описывает окна, звук, файлы и ввод. Для компиляции C и сборки автономных программ Lua понадобятся инструменты Dev.
+When using an external editor, save in UTF-8. Both LF and CRLF work. An initial BOM is allowed.
 
-## Поставить инструменты
+The [Lua reference](../system/dev/README.md#guest-lua-sdk) covers windows, sound, files and input. For compiling C and building standalone Lua programs, you'll need Dev.
+
+## Installing the tools
 
 <img src="dev.png" align="left" width="56" alt="">
 
-В терминале наберите `install dev` и подтвердите установку по Y. На рабочем столе тот же комплект можно выбрать через [Программы](APPS.md). В `C:/apps/dev` появятся редактор "Код", компилятор C, сборщик Lua, заголовки и библиотеки.
+Type `install dev` in the terminal and press Y. On the desktop, you can get the same tools from [Applications](APPS.md). This installs the Code editor, C compiler, Lua packer, headers and libraries under `C:/apps/dev`.
 
-В каталоге пакет называется Peka Dev. В "Моих" его редактор откроется под названием "Код". Команда `install dev` ищет `peka.dev` в официальном каталоге. Адрес выпуска и версию даёт каталог.
+Look for Peka Dev in the catalog and Code under My apps. The command `install dev` looks up `peka.dev` in the official catalog. The catalog supplies the URL and version.
 
-| На диске PekOS | Содержимое |
+| Location | Contents |
 | --- | --- |
 | `C:/apps/dev/bin` | `cc`, `ld`, `lua`, `make`, `mkdisk` |
-| `C:/apps/dev/include` | Заголовки SDK, в том числе [desk.h](../system/sdk/include/desk.h) для окон |
-| `C:/apps/dev/lib` | Библиотека `libc.a` и лицензии |
-| `C:/ex` | Рабочие примеры на C и Lua |
+| `C:/apps/dev/include` | SDK headers, including [desk.h](../system/sdk/include/desk.h) for windows |
+| `C:/apps/dev/lib` | `libc.a` and licenses |
+| `C:/ex` | C and Lua examples |
 
-Для установки без сети перенесите [dev.pek](https://pekaproject.github.io/PekOS/dev/dev.pek) через [Shared USB](https://github.com/PekaProject/VoxelCore/blob/main/docs/ASSEMBLY.md#обмен-файлами-через-shared-usb). Скопируйте файл на C и выполните `install C:/dev.pek`. В [архиве Dev](https://pekaproject.github.io/PekOS/dev/PekaDev.zip) есть этот же файл и папка `src` с исходниками. Распаковывать архив в `content` не нужно.
+For offline installation, copy [dev.pek](https://pekaproject.github.io/PekOS/dev/dev.pek) to C, for example via Shared USB, and run `install C:/dev.pek`. The [Dev archive](https://pekaproject.github.io/PekOS/dev/PekaDev.zip) contains the same file and the `src` source folder.
 
-В мире разработки (`task --dir ../VoxelCore dev`) можно вставить синюю дискету **DEV** и выполнить `A:/setup`. Подтвердите установку по Y и выньте дискету. Коричневая **SRC** содержит исходники системы и инструментов.
+If you have a **DEV** floppy, insert it and run `A:/setup`. Confirm with Y and eject the disk. The **SRC** floppy contains the system and tool sources.
 
-## Написать и запустить
+## Writing and running a program
 
-Откройте `C:/ex/hello.c` в "Коде", измените приветствие и нажмите F5. Редактор сохранит текст, соберёт `hello.d2` в той же папке и запустит его. F7 только собирает. Если компилятор нашёл ошибку, редактор покажет строку, а в терминале останется полный вывод. Предыдущий `hello.d2` при этом не затрётся.
+Open `C:/ex/hello.c` in Code, change the greeting and press F5. The editor saves the file, builds `hello.d2` in the same folder and runs it. F7 only builds. On a compiler error the editor highlights the line and leaves the full output in the terminal. The previous `hello.d2` stays intact.
 
-Ctrl + K ставит или снимает комментарий для всей строки или нескольких выделенных строк. Для C используется `//`, для Lua `--`. Ctrl + D дублирует выделенный текст или текущую строку.
+Ctrl + K toggles comments on the current line or selected lines, using `//` for C and `--` for Lua. Ctrl + D duplicates the selection or current line.
 
-Пример `sum.lua` складывает числа от 1 до 100. В терминале его можно запустить как скрипт или собрать в отдельную программу.
+`sum.lua` adds the numbers from 1 to 100. Try it as a script and as a separate program.
 
 ```bat
 cd C:/ex
@@ -48,11 +50,11 @@ lua sum.lua -o sum.d2
 sum 100
 ```
 
-В обоих случаях получится 5050. Теперь `sum.d2` можно перенести на другой ПК, даже если на нём нет Dev.
+Both runs print 5050. You can now copy `sum.d2` to a computer without Dev.
 
-Среди примеров в `C:/ex` есть [окно на C](../system/examples/desk/counter.c), [счётчик на Lua](../system/examples/dev/counter.lua) и [синтезатор](../system/examples/dev/notes.lua). В консоли откройте исходник командой `edit hello.c`. Там тоже работают F5 и F7.
+Look in `C:/ex` for a [C window](../system/examples/desk/counter.c), [Lua counter](../system/examples/dev/counter.lua) and [synthesizer](../system/examples/dev/notes.lua). In the console, open the source with `edit hello.c`. F5 and F7 work there too.
 
-## Проект из нескольких файлов
+## A project with several files
 
 ```text
 cd C:/EX/PROJECT
@@ -61,11 +63,11 @@ hello
 edit main.c
 ```
 
-Замените 10 на 15, сохраните по **F2** и выйдите по **Esc**. Выполните `make`. Обновятся только `main.o` и `hello.d2`. Теперь `hello` печатает 120. Для изменения заголовка `sum.h` нужны оба модуля. Ещё один запуск без правок сообщает "Изменений нет".
+Change 10 to 15, save with F2 and exit with Esc. Run `make`. Only `main.o` and `hello.d2` change. Now `hello` prints 120. Editing `sum.h` rebuilds both modules. Running again without edits reports no changes.
 
-Пример [Makefile](../system/examples/dev/project/Makefile) использует одну команду с отступом табуляцией на правило. `$@` обозначает цель, `$<` первый вход, `$^` все зависимости, `$(CC)` и `$(LD)` команды. `make -f файл цель ИМЯ=значение` выбирает проект и переменные. `make -B` принудительно пересобирает дерево. Для проверки изменений MAKE записывает в `.D2MAKE` отпечатки входов, команды и результата. В D2FS нет времени изменения. Заголовки нужно перечислить явно. Пределы одного проекта - 512 правил, 48 переменных, 128 зависимостей на правило. Таблица файлов рассчитана на 1 024 имени.
+The example [Makefile](../system/examples/dev/project/Makefile) uses one tab-indented command per rule. `$@` stands for the target, `$<` for the first input, `$^` for all dependencies and `$(CC)` and `$(LD)` for the commands. Use `make -f file target NAME=value` to select the project and variables, or `make -B` to force a rebuild. D2FS has no modification times. MAKE tracks fingerprints of inputs, commands and results in `.D2MAKE`. List headers explicitly. A project can have up to 512 rules, 48 variables, 128 dependencies per rule and 1,024 file names.
 
-Одиночную программу собирает CC. Для раздельной сборки и библиотеки тот же проект можно собрать вручную.
+CC can build a single program. To try separate compilation and a library, build the same project by hand.
 
 ```text
 cc -c main.c -o main.o
@@ -74,28 +76,28 @@ ld -r sum.o -o sum.a
 ld main.o sum.a --map hello.map -o hello.d2
 ```
 
-## Передать программу
+## Sharing a program
 
-Один файл `.d2` можно просто скопировать на дискету и запустить с неё. Если к программе нужны данные и значок, сложите их в [папку приложения](DESK.md#программы-и-задачи).
+You can copy a `.d2` file to a floppy and run it there. For programs with resources and an icon, make an [application folder](DESK.md#applications-and-tasks).
 
-1. Откройте `C:/ex/window.c` в "Коде", нажмите F7. Создайте папку `mayak`, скопируйте в неё `window.d2` и переименуйте файл в `mayak.d2`
-2. Откройте `C:/ex/icon.c` в "Коде" и нажмите F5. Рядом с исходником появится `mayak.bmp`. Можно взять другое изображение из "Рисования"
-3. В "Файлах" выделите `mayak.d2` и нажмите Ctrl+P. Задайте имя "Маяк", выберите созданный BMP и нажмите "Ярлык". В папке программы появятся `package.app` со строкой `entry=mayak.d2` и `icon.bmp`, а на столе - ярлык
-4. Если дискета новая и пустая, создайте на ней D2FS через `format A:` и подтвердите клавишей Y. Форматирование удаляет содержимое дискеты. Скопируйте папку целиком. На втором ПК поместите её в `C:/apps`, извлеките дискету и выберите "Маяк" в "Программах". На этом компьютере достаточно базовой PekOS
+1. Open `C:/ex/window.c` in Code and press F7. Create a `mayak` folder, copy `window.d2` there and rename it `mayak.d2`.
+2. Open `C:/ex/icon.c` in Code and press F5. You'll find `mayak.bmp` next to the source. You can also draw your own in Paint.
+3. In Files, select `mayak.d2` and press Ctrl + P. Enter "Beacon", choose the BMP and click **Shortcut**. The folder now contains `package.app` with `entry=mayak.d2` and `icon.bmp`. A shortcut appears on the desktop.
+4. For a new blank floppy, create D2FS with `format A:` and press Y. **Formatting erases the disk.** Copy the entire folder. On another computer, put it in `C:/apps`, eject the disk and choose Beacon in Applications. Only PekOS is needed on that machine.
 
-Чтобы передать папку одним файлом, выполните `mkdisk --app mayak -o A:/mayak.pek`. На втором ПК откройте пакет в "Файлах". Если хотите раздавать [обновления](APPS.md#своя-программа), добавьте в `package.app` сведения об авторе и выпуске.
+To send the folder as one file, use `mkdisk --app mayak -o A:/mayak.pek`. On the second computer, open it in Files. To distribute [updates](APPS.md#packaging-your-own-program), add author and release information to `package.app`.
 
-### Выпустить образ с помощью MAKE
+### Creating an image with MAKE
 
-В `C:/EX/PROJECT` выполните `make disk.img`. Список для MKDISK лежит в [disk.lst](../system/examples/dev/project/disk.lst). Каждая запись `file имя-на-диске исходник` добавляет один файл. Программный диск можно дополнить данными. Для загрузочного диска используйте `C:/SRC/DISK.LST` как пример.
+Run `make disk.img` in `C:/EX/PROJECT`. The MKDISK file list is in [disk.lst](../system/examples/dev/project/disk.lst). Each `file disk-name source` entry adds one file. Include data files as needed. For a boot disk, see `C:/SRC/DISK.LST`.
 
-Вставьте пустую дискету 1,44 МБ, выполните `format A: /image disk.img`. **Y стирает всё на дискете**, **Esc** отменяет запись. Дождитесь сообщения о завершении. На втором ПК запустите `A:/HELLO`. Устанавливать DEV на него не нужно.
+Insert a blank 1,440 KiB floppy and run `format A: /image disk.img`. **Y erases the entire floppy**. Esc cancels. Wait for completion. On the second computer, run `A:/HELLO`. You don't need Dev there.
 
-Данные [программы](DESK.md#программы-и-задачи) ищите рядом с исполняемым файлом через `pek_resource` в C или `pek.resource` в Lua. Для настроек игрока используйте `pek_profile` или `pek.profile`. [Общий SDK](SDK.md) описывает эти пути, работу с документами, буфер обмена и связь между программами.
+Find [application](DESK.md#applications-and-tasks) resources next to the executable with `pek_resource` in C or `pek.resource` in Lua. Store user settings with `pek_profile` or `pek.profile`. The [SDK](SDK.md) covers paths, documents, clipboard and messages.
 
-## Своё меню и своё ядро
+## Your own menu and kernel
 
-После установки DEV выберите **PekOS → В консоль**. Для замены стартовой программы соберите [меню](../system/examples/dev/menu.c).
+With Dev installed, choose **PekOS > Console**. To replace the startup program, build the [menu](../system/examples/dev/menu.c).
 
 ```bat
 cd C:/ex
@@ -103,9 +105,9 @@ cc menu.c -o menu.d2
 menu
 ```
 
-Клавиши 1 и 2 открывают "Гайд" и "Демо", 3 запускает рабочий стол, 0 закрывает меню. Для постоянного запуска замените последнюю строку [autoexec.bat](../system/os/autoexec.bat) на `C:/ex/menu.d2`. Переменную `DESKTOP` оставьте для оконных программ. Меню открывает их через `pek_window_session`. Держите Shift при загрузке, если нужно пропустить сценарий.
+Keys 1 and 2 open Guide and Demo. Press 3 to start the desktop or 0 to exit. To make the menu permanent, replace the last line of [autoexec.bat](../system/os/autoexec.bat) with `C:/ex/menu.d2`. Keep `DESKTOP` for windowed programs. The menu opens them with `pek_window_session`. Hold Shift at boot to skip the script.
 
-Для собственной ОС есть [пример ядра](../system/examples/dev/boot/main.c). В нём только текстовый экран и ввод. Файл [Makefile](../system/examples/dev/boot/Makefile) собирает ядро с `-nostdlib`, а [disk.lst](../system/examples/dev/boot/disk.lst) отмечает его как точку входа. На ПК с установленным DEV выполните первые две команды. Для последней вставьте пустую дискету 1,44 МиБ. **Подтверждение Y сотрёт её содержимое.**
+To start your own OS, try the [sample kernel](../system/examples/dev/boot/main.c). It uses just a text display and keyboard input. Its [Makefile](../system/examples/dev/boot/Makefile) builds with `-nostdlib` and [disk.lst](../system/examples/dev/boot/disk.lst) marks the entry point. Run the first two commands on the Dev machine. Insert a blank 1,440 KiB floppy before the last command. **Y erases the disk.**
 
 ```bat
 cd C:/ex/boot
@@ -113,48 +115,48 @@ make
 format A: /image boot.img
 ```
 
-Перезапустите ПК, нажмите F10 на заставке M1 и выберите FDD 0. На экране появится "Моё ядро". Ввод с клавиатуры принимает ваша программа. Дискета загружается и на ПК без установленной PekOS. Чтобы вернуться к системе с HDD, извлеките дискету и перезапустите ПК. [Как BIOS передаёт управление](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md).
+Restart, press F10 at the M1 logo and select FDD 0. Your kernel now displays its own title and handles keyboard input. The floppy boots on a machine without PekOS, too. To return to the hard drive, eject the floppy and restart. See [how the BIOS transfers control](https://github.com/PekaProject/Computer/blob/main/docs/KERNEL.md).
 
-## Подключить устройство
+## Connecting a device
 
-Команда `dev` показывает занятые разъёмы. В Lua вызовите `usb.open("peka:creative")`, в C подключите `<pek_usb.h>`. В [справочнике USB](https://github.com/PekaProject/VoxelCore/blob/main/docs/USB.md) есть примеры для обоих языков и свой пак часов. Исходник постройки дома находится в `C:/ex/house.lua`.
+Run `dev` to list occupied sockets. In Lua, call `usb.open()` for the first available device. In C, include `<pek_usb.h>` and use `pek_usb_find`. The device defines the operations it accepts. See [USB](SDK.md#usb).
 
-## Передать данные между C и Lua
+## Exchanging data between C and Lua
 
-Установите Dev на оба ПК. Выберите одну сеть Wi-Fi на обоих ПК или соедините их кабелем Ethernet. В `C:/EX` на первом запустите `lua reply.lua`, на втором выполните `cc hello_net.c -o hello_net.d2` и `hello_net`. В ответ на широковещательный пакет C получит байты от программы на Lua. Внешнюю сеть можно оставить выключенной.
+Install Dev on two computers on the same Wi-Fi or Ethernet network. In `C:/EX` run `lua reply.lua` on the first. On the second run `cc hello_net.c -o hello_net.d2` and `hello_net`. The C program broadcasts a packet and receives a reply from Lua. No internet connection is needed.
 
-[Сетевые функции в C и Lua](https://github.com/PekaProject/VoxelCore/blob/main/docs/NETWORK.md#программы-на-c-и-lua)
+[Network calls in C and Lua](SDK.md#networking)
 
-## Собрать свою PekOS
+## Building PekOS inside PekOS
 
-Перенесите папку `src` из архива Dev в `C:/` через Shared USB либо вставьте SRC и выполните `A:/setup`. Выберите "В консоль" в меню PekOS и откройте файл с названием системы.
+Transfer `src` from the Dev archive to `C:/` via Shared USB, or insert SRC and run `A:/setup`. Choose Console from the PekOS menu and open the system name header.
 
 ```bat
 cd C:/src
 edit os/version.h
 ```
 
-Вставьте в начало строку `#define D2_OS_NAME "PekOS LAB"`. Сохраните файл по F2, закройте редактор и выполните `make`. Первая сборка может занять несколько минут. В `C:/src/out` появится загрузочный образ `os.img`.
+Add `#define D2_OS_NAME "PekOS LAB"` at the top. Press F2, close the editor and run `make`. The first build can take several minutes. It produces the boot image `C:/src/out/os.img`.
 
-Вставьте пустой диск на 16 МиБ. Следующая команда сотрёт его после подтверждения.
+Insert a blank 16 MiB disk. The next command erases it on confirmation.
 
 ```bat
 format A: /image out/os.img
 ```
 
-Загрузите второй ПК с этой дискеты. Для этого нажмите F10 на заставке M1 и выберите FDD 0. Установите систему на чистый HDD и проверьте её название командой `ver`.
+Boot a second computer from this floppy. Press F10 at the M1 logo and select FDD 0. Install on an empty hard drive and check the new name with `ver`.
 
-## Пересобрать инструменты
+## Rebuilding the tools
 
-Каждый инструмент можно пересобрать отдельно. Выполняйте команды в `C:/src`.
+You can build each tool separately. Run these commands in `C:/src`.
 
-| Команда | Результат в `C:/SRC/OUT` |
+| Command | Output in `C:/SRC/OUT` |
 | --- | --- |
-| `make -f cc.mk` | `CC.D2` и `LIBC.A` |
-| `make -f tools.mk` | `CODE.D2`, `LD.D2`, `MAKE.D2` и `MKDISK.D2` |
+| `make -f cc.mk` | `CC.D2` and `LIBC.A` |
+| `make -f tools.mk` | `CODE.D2`, `LD.D2`, `MAKE.D2` and `MKDISK.D2` |
 | `make -f lua.mk` | `LUA.D2` |
 
-Системные копии в `C:/apps/dev/bin` и `C:/apps/dev/lib` остаются на месте. Проверить новую версию компилятора можно так.
+The installed copies in `C:/apps/dev/bin` and `C:/apps/dev/lib` stay in place. To test the new compiler, run
 
 ```text
 out/cc.d2 ../ex/hello.c -o out/test.d2
@@ -163,12 +165,12 @@ copy out/cc.d2 out/mid.d2
 make -B -f cc.mk CC=out/mid.d2
 ```
 
-Последняя команда повторяет сборку C уже полученным компилятором. Для сборки Lua со своим комплектом можно выполнить `out/make.d2 -f lua.mk CC=out/cc.d2 LD=out/ld.d2`. Проекты используют заголовки установленного SDK из `C:/apps/dev/include`. Крупные исходники разделены на основной файл и включаемые `.inc`, чтобы каждый можно было открыть на ПК. После добавления модуля поправьте зависимости и списки входов `.lst`.
+The last command rebuilds the C compiler using the one you just built. To build Lua with your own tools, run `out/make.d2 -f lua.mk CC=out/cc.d2 LD=out/ld.d2`. These projects use installed SDK headers in `C:/apps/dev/include`. Large sources split into a main file and included `.inc` files so each fits in the editor. After adding a module, update dependencies and `.lst` input lists.
 
-## Обновить уже установленный DEV
+## Updating Dev
 
-Закройте редактор, остановите сборку и выполните `update dev` или выберите **Программы > Обновления > Проверить**. Для установки с дискеты используйте `A:/setup`. Если на ПК уже установлен подписанный выпуск, следующие версии ставьте через тот же сетевой источник.
+Close Code, stop any builds and run `update dev` or choose **Applications > Updates > Check**. For a floppy, use `A:/setup`. If a signed release is installed, get later versions from the same source.
 
-Ваши примеры в `C:/ex` останутся на месте. Свежие копии лежат в `C:/apps/dev/ex`. Для новой копии исходников переименуйте свою папку `C:/src` и установите SRC с новой дискеты.
+Your copies in `C:/ex` remain in place. The latest examples are in `C:/apps/dev/ex`. For a fresh copy of the sources, rename your `C:/src` folder and install SRC from a new disk.
 
-[Как устроены CC, LD и Lua](../system/dev/README.md)
+[How CC, LD and Lua work](../system/dev/README.md)

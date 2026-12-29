@@ -1,5 +1,5 @@
 -- @window
--- Запросы только к api.github.com. Исходники открываются как текст
+-- Request only api.github.com and treat downloaded source as plain text.
 local ui = require("desk")
 local pek = require("pek")
 local net = require("net")

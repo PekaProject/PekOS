@@ -1,4 +1,4 @@
--- Эхо-сервер должен вернуть те же байты. Адрес и порт задаёте вы
+-- The echo server should send the same bytes back. Supply its address and port.
 local net = require("net")
 local protocol, host, port = arg[1], arg[2], tonumber(arg[3])
 assert(host and port and (protocol == "tcp" or protocol == "udp"),

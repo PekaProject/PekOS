@@ -1,4 +1,4 @@
-/* Срок жизни синтаксического дерева - один запуск CC. Блоки освобождает ОС */
+/* The syntax tree lives for one compiler invocation. The OS reclaims the arena. */
 #undef malloc
 #undef calloc
 #undef realloc

@@ -1,4 +1,4 @@
-/* Сначала на соседнем ПК запустите lua reply.lua */
+/* Run lua reply.lua on the other machine first. */
 #include <d2_net.h>
 #include <stdio.h>
 

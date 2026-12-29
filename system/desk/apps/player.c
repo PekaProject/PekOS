@@ -1,4 +1,4 @@
-/* Читаем WAV порциями. Длительность записи не влияет на объём памяти проигрывателя */
+/* Stream WAV data so memory use stays independent of duration. */
 #include <desk.h>
 #include <pek_app.h>
 #include <stdlib.h>

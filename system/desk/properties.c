@@ -1,4 +1,4 @@
-/* Сведения хранятся рядом с программой и не меняют её код или способ запуска */
+/* Keep metadata next to the executable without changing how it starts. */
 #include "ui.h"
 #include "../os/bundle.h"
 #include <desk_image.h>
@@ -27,8 +27,8 @@ static int document(const char *path,char *data) {
     return rc;
 }
 
-/* Договор пакета - явный вход в первой строке package.app.
-   Имя самой папки можно менять. Другие D2 и .app в ней остаются независимыми */
+/* The first line of package.app selects the entry point even after a rename. Other D2 and .app
+ * files remain independent. */
 static int package_entry(const char *folder,char *exe,char *data) {
     char path[LINE];
     if (join_path(path,folder,"package.app")) return FS_LONG;
@@ -100,8 +100,7 @@ static int describe(Description *d,const char *path) {
     return 0;
 }
 
-/* Читаем BMP только при открытии или обновлении папки. Вытесненная запись
-   получает новый номер, у старого окна остаётся стандартная пиктограмма */
+/* Read BMPs on folder refresh. A new ID on eviction keeps stale windows from showing the wrong icon. */
 enum { KEEP=32 };
 typedef struct {
     unsigned char pixels[32*32];
@@ -222,7 +221,7 @@ void program_properties(const char *path,unsigned flags) {
     preview();
 }
 
-/* Внешний рисунок берём с собой. Исходный BMP и существующие значки не перезаписываем */
+/* Copy external artwork without overwriting the original BMP or existing icons. */
 static int icon_file(char *name,char *created) {
     Description *d=&form.info;
     *name=*created=0;

@@ -1,4 +1,4 @@
--- Эталоны небольших C-программ вычисляются нативно, отдельно от компилятора D2IR
+-- The native compiler produces reference results independently of the D2IR compiler.
 return function(lab)
     local checks=0
     local resource=("\0A\255z"):rep(16385).."B"

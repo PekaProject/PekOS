@@ -1,4 +1,4 @@
--- Параметр можно передать из командной строки
+-- Pass the limit on the command line.
 local function sum(n)
     local total = 0
     for i = 1, n do

@@ -1,8 +1,8 @@
-"""Короткие генераторы больших функций для проверки распределителя регистров."""
+"""Generate large functions for register allocator tests."""
 
 
 def mixed():
-    # Чередование типов создаёт конфликты у двух классов регистров в одном кадре
+    # Alternating types put pressure on two register classes in one frame.
     lines = [
         '#include "d2.h"', '#include <stdarg.h>',
         'static volatile unsigned words[56];',
@@ -75,7 +75,7 @@ def source(kind):
 
 
 def rotation(n):
-    # Все n значений на обратном ребре образуют один цикл параллельного присваивания
+    # All n values on the back edge form a single parallel assignment cycle.
     lines = ['target datalayout = "e-p:32:32"', "declare i32 @d2_sys(i32,i32)", "define i32 @main(){",
              "entry:", "  %n = call i32 @d2_sys(i32 3, i32 0)", "  br label %loop", "loop:"]
     for i in range(n):

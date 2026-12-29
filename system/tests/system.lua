@@ -4,7 +4,7 @@ return function(lab)
     local installer=lab.load("installer")
     local previousDisk
     if not lab.game and os.getenv("D2_UPGRADE_HDD") then previousDisk=lab.read("previous.img") end
-    -- Готовый D2-100 с HD128 проходит установку в тесте с окном
+    -- The windowed installer test covers the assembled D2-100 with an HD128.
     local config=assert(lab.hardware.configure({"d2_m1","d2_cpu50","d2_ram8",false,false,false,
                                                  previousDisk and "d2_hdd" or "d2_hd32","d2_fdd"}))
     local files,now={},0
@@ -21,8 +21,8 @@ return function(lab)
     local systemBytes=2621440+65536+131072
     local function untilIdle(want,desktop)
         now=now+0.02
-        -- Проверка программ с дискеты отдаёт управление после каждой стадии загрузчика.
-        -- Не считаем эти короткие возвраты полными квантами гостевого кода
+        -- The floppy verifier yields after each loader stage. These returns do not consume a full
+        -- guest time slice.
         local rounds,loads=0,0
         while rounds<6000 and loads<24000 do
             if pc.pending and pc.pending.task then loads=loads+1 else rounds=rounds+1 end
@@ -39,7 +39,7 @@ return function(lab)
                 local s=screen(pc)
                 if desktop then error("Вместо рабочего стола открылась консоль\n"..s) end
                 if not want or s:find(want,1,true) then return end
-                -- Клиент может ждать сообщения с включённым текстовым вводом
+                -- The client may wait for a message with text input enabled.
                 local waiting=false
                 for _,job in pairs(pc.system.slots) do
                     if job.rights~=0 and job.wake then waiting=true end
@@ -144,7 +144,7 @@ return function(lab)
     cmd("dir bin/s*.D2","shell.d2")
     cmd("dir bin/hello.d2","Путь не найден")
     pc.bus:replace(disk(lab.read("os-test.img")))
-    -- После запуска install нет ни одного свободного байта для ещё одного процесса
+    -- Starting install leaves no memory for another process.
     local original=pc.hardware.ram
     pc.hardware.ram=systemBytes+256*1024
     cmd("install A:","Установка завершена")
@@ -227,7 +227,7 @@ return function(lab)
     cmd("A:/setup","Введите папку")
     keys(13,"Y / Esc")
     keys("y","Установка завершена")
-    -- Повторная установка заменяет испорченную программу и сохраняет соседний файл
+    -- Reinstalling should replace the damaged program and leave its neighbor intact.
     cmd("del probe.d2")
     cmd("copy games/story.txt probe.d2")
     cmd("type probe.d2","Тест")
@@ -246,7 +246,7 @@ return function(lab)
     end
     assert(attribute(4,4,8)==0xffff00 and attribute(10,4,8)==0xbcbcbc)
     assert(attribute(2,11,8)==0x82d7c1 and attribute(12,11,4)==0x301 and attribute(1,13,12)==0x1b3c46)
-    -- Широкие знаки и комбинируемый акцент не должны сдвинуть ни один край рамки
+    -- Wide characters and a combining accent must leave both borders aligned.
     for _,col in ipairs({1,17}) do
         local x=col*8+4
         for y=10*16+8,12*16+7 do

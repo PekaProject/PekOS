@@ -1,10 +1,10 @@
-/* Все координаты в пикселях гостевого экрана. Отсечение действует и для чужого окна */
+/* Clip even external windows in guest pixel coordinates. */
 #define DESK_DRAW
 #include "ui.h"
 #include "../os/pekfont.h"
 #include "themes.h"
 
-/* Буфер входит в бюджет процесса, включая смену режима без второй копии */
+/* Reuse the process's buffer during mode changes to stay within the memory budget. */
 #ifdef PEK_INSTALLER
 static d2_u8 pixels[640*400];
 #else
@@ -47,7 +47,7 @@ void box(int x,int y,int w,int h,int color,int edge) {
 static void letter(int x,int y,int index,int color) {
     const unsigned char *data=font[index];
     if (x>=left && x+8<=right && y>=top && y+16<=bottom) {
-        /* Внутри окна проверка границ нужна один раз на глиф */
+        /* One bounds check per glyph is enough inside the window. */
         for (int r=0;r<16;r++) {
             unsigned bits=data[r];
             if (!bits) continue;
@@ -86,7 +86,7 @@ int text_width(const char *s) {
     while (*s && *s!='\n') w+=advance(utf8_get(&s));
     return w;
 }
-/* У длинного имени оставляем расширение, по нему игрок выбирает программу */
+/* Keep the extension visible when shortening a name. It identifies the file type. */
 void short_name(char *dst,const char *name,int width) {
     if (text_width(name)<=width) { strcpy(dst,name); return; }
     int dots=text_width("...");
@@ -168,14 +168,14 @@ void button(int x,int y,int w,const char *s,int down) {
     middle(x+w/2,y+2,s,down?CAPTION:INK,w-4);
 }
 
-/* Установщик использует только плоскость окна, текст и кнопки */
+/* The installer needs only the window surface, text and buttons. */
 #ifndef PEK_INSTALLER
-/* С диска берём только нужный размер. После проверки память содержит готовые отрезки */
+/* Load only the requested size. The validated cache contains ready-to-draw spans. */
 typedef struct { unsigned short n; unsigned char color,pad; } Run;
 static Run *landscape;
 static int runs;
 
-/* В младшем видеорежиме в том же буфере помещается фон вместе с ярлыками */
+/* In the smallest mode the same buffer holds both wallpaper and shortcuts. */
 static int cached_selection=-2,cached_count;
 
 void invalidate_desktop(void) { cached_selection=-2; }
@@ -320,7 +320,7 @@ void icon(int x,int y,int id,int small) {
     }
 }
 
-/* Четверть точек пропускает фон. Работает и с пользовательскими BMP */
+/* Leave every fourth pixel untouched so custom backgrounds show through. */
 void drag_icon(int x,int y,int id,int small) {
     d2_u8 saved[16*16];
     int n=0,size=small?16:32;
@@ -350,7 +350,7 @@ void bitmap(int x,int y,int w,int h,const unsigned char *data,int cols,int rows)
 }
 
 
-/* В индексном режиме свободные записи палитры получают точные цвета видимых строк */
+/* Use spare palette entries for exact colors from the visible lines. */
 static unsigned used_colors;
 void terminal_palette(void) { used_colors=0; }
 

@@ -1,4 +1,4 @@
-/* История и память принадлежат конкретному окну */
+/* History and memory belong to the window. */
 #include <desk.h>
 #include <stdlib.h>
 #include <stdio.h>

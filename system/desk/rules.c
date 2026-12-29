@@ -1,4 +1,4 @@
-/* Правила читаются при входе и по запросу. События выполняются после изменения списка окон */
+/* Read rules at login or on demand. Dispatch events after updating the window list. */
 #include "workspace.h"
 
 enum { PLACE, WHEN_OPEN, WHEN_CLOSE, RULES=32 };

@@ -1,5 +1,4 @@
-/* В одном запросе публикуется один объект верхнего уровня. Можно отменить
-   большую папку и сохранить уже перенесённые соседние файлы */
+/* Commit one top-level item at a time. Cancelling a large folder leaves earlier siblings intact. */
 #include "ui.h"
 #include "../os/package.h"
 #include <sys/stat.h>

@@ -83,7 +83,7 @@ static int increment(Expr *e) {
     return r;
 }
 
-/* Любое условие оставляет ровно один переход для вызывающего кода */
+/* Every condition leaves exactly one branch for the caller to patch. */
 int branch(Expr *e,int yes) {
     if (e->kind>=EX_EQ && e->kind<=EX_GT) {
         int a=expr(e->bop.lhs);

@@ -1,7 +1,6 @@
 #ifndef D2_COMMANDS_H
 #define D2_COMMANDS_H
 
-/* Обе оболочки исполняют одни и те же команды */
 static inline char *shell_skip(char *p) {
     while (*p==' ' || *p=='\t') p++;
     return p;

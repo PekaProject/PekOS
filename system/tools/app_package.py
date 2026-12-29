@@ -1,4 +1,4 @@
-"""Пакеты программ PekOS и статические каталоги авторов."""
+"""Build PekOS packages and static application catalogs."""
 
 import argparse
 import base64

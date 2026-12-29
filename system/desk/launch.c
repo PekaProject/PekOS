@@ -1,4 +1,4 @@
-/* Рабочий стол и файловый менеджер читают описание программы из файла D2 */
+/* Both launchers read the application descriptor from the D2 image. */
 #include "workspace.h"
 #include <d2_nic.h>
 #include "../os/commands.h"

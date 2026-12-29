@@ -2,7 +2,7 @@
 #define PEK_TTY_H
 #include "system.h"
 
-/* Одна текущая строка. Хозяин решает, выдать следующую из кольца или сдвинуть экран */
+/* The caller supplies the next row from a ring or scrolls the display. */
 typedef struct {
     d2_cell *line;
     d2_cell *(*advance)(int wrapped);

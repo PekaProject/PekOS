@@ -43,7 +43,7 @@ static int builtin(const char *name,Expr *e) {
     else if (op==OP_TRAP) emit(OP_TRAP,0,0,0);
     else if (op==OP_CAPTURE) {
         int r=integer(),saved=integer();
-        /* longjmp восстанавливает регистры. Возвращаем и стек C */
+        /* longjmp restores registers. Restore the C stack too. */
         emit(OP_LOAD32,saved,g.z,4);
         emit(op,r,a,0);
         emit(OP_STORE32,saved,g.z,4);
@@ -55,7 +55,7 @@ static int builtin(const char *name,Expr *e) {
         int done=emit(OP_BGE,a,z,0);
         emit(OP_DSUB,a,z,a);
         mark(done);
-        /* Привести -0 к +0 */
+        /* Normalize negative zero. */
         emit(OP_DADD,a,a,z);
         release(z);
     }
@@ -63,7 +63,7 @@ static int builtin(const char *name,Expr *e) {
     return a;
 }
 
-/* Числа long long идут парой слов, результат возвращается через первый указатель */
+/* Pass long long arguments in pairs of words. The first pointer receives the result. */
 int helper(const char *name,int a,int b) {
     int off=slot(8);
     int w=window("iiiii",5);

@@ -33,7 +33,7 @@ static int select_network(Network *n,unsigned revision) {
     return radio(D2N_WIFI_ASSOCIATE,revision,n->ticket,strlen(n->ticket),0);
 }
 
-/* После сна у гостя остаётся память, у нового адаптера нет подключения */
+/* The guest retains its memory across suspend. The new adapter has no connection. */
 unsigned wifi_poll(void) {
     if (!profiles.automatic) return 60000;
     unsigned now=d2_millis(),left=(next_check-now)&0x7fffffffu;

@@ -1,4 +1,4 @@
-"""Обычные текстовые проекты для MAKE внутри PekOS."""
+"""Prepare plain text projects for MAKE on PekOS."""
 
 from pathlib import Path
 import posixpath
@@ -22,7 +22,7 @@ def save(name, data):
 
 
 def local(path):
-    # В госте общий каталог SDK и короткие пути для команд MAKE
+    # Share one SDK directory and keep MAKE command lines short.
     rel = path.relative_to(ROOT)
     if rel.parts[:2] == ("core", "lua"):
         return "dev/" + rel.relative_to("core").as_posix()
@@ -42,8 +42,8 @@ class Sources:
 
     def add(self, path):
         name = local(path)
-        # Редакторы используют протокол документа до 32 КиБ. Делим большие
-        # файлы XCC по границе функций, сохраняя одну единицу трансляции
+        # Editors transfer at most 32 KiB per document. Split XCC at function boundaries but keep
+        # one translation unit.
         if path.suffix == ".c" and path.stat().st_size > EDITABLE:
             data = path.read_bytes()
             at = data.rfind(b"\n}\n", max(0, len(data) - EDITABLE), EDITABLE - 128)
@@ -109,8 +109,7 @@ class Sources:
         deps = self.prerequisites(
             local(source), [s[2:] for s in flags if s.startswith("-I")]
         )
-        # Повторяющиеся списки заголовков храним в переменных MAKE.
-        # Первый вход нужен для $<, он всегда остаётся на месте.
+        # Factor repeated header lists into MAKE variables. Keep the first input in place for $<.
         for var, headers in self.groups.items():
             if headers.issubset(deps):
                 deps = [
@@ -336,7 +335,7 @@ class Sources:
             raise ValueError(
                 f"{name} занимает {size} байт, нужен запас 4 КиБ для редактирования"
             )
-        # Значения ограничений берём из тех же исходников, что получит игрок
+        # Read the limits from the same sources shipped to the user.
         make = (ROOT / "system/dev/make.c").read_text(encoding="utf-8")
         rules = int(re.search(r"\bRULES=(\d+)", make)[1])
         if len(self.targets) >= rules:

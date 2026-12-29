@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Программа может запускаться из другой рабочей папки или с дискеты */
+/* The working directory can differ from the application directory, including on a floppy. */
 static inline const char *pek_leaf(const char *path) {
     const char *name=path;
     for (;*path;path++) if (*path=='/' || *path=='\\') name=path+1;
@@ -50,7 +50,7 @@ static inline int pek_resource(char out[256],const char *relative) {
     return rc<0?rc:pek_resource_at(out,program,relative);
 }
 
-/* Данные принадлежат игроку. Каталог создаётся только при записи */
+/* Create the user data directory on the first write. */
 static inline int pek_profile(char out[256],const char *id,const char *name,int create) {
     if (!*id || !*name || pek_leaf(id)!=id || pek_leaf(name)!=name || strchr(id,':') || strchr(name,':') ||
         !strcmp(id,".") || !strcmp(id,"..") || !strcmp(name,".") || !strcmp(name,"..")) return -22;
@@ -79,8 +79,8 @@ static inline int pek_argument(char out[256]) {
     return n;
 }
 
-/* Из консоли в оконную среду. Первая строка - путь к D2, вторая - аргументы.
-   Уже открытому окну достаточно desk_launch, вторая оболочка ему не нужна */
+/* To start the desktop from a console, pass the D2 path on the first line and arguments on the
+ * second. Call desk_launch directly from an open window. */
 static inline int pek_window_session(const char *program,const char *args) {
     char request[256];
     if (!program || !*program || strchr(program,'\n') || strchr(program,'\r')) return -22;

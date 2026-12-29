@@ -5,7 +5,7 @@
 #include <d2_usb.h>
 #include <string.h>
 
-/* При port=0 выбираем первый подходящий разъём */
+/* Port 0 selects the first matching socket. */
 static inline int pek_usb_find(const char *protocol,unsigned port,d2_device *device) {
     for (unsigned i=0;!d2_request(D2_ENUM,i,0,0,device,0,sizeof(*device));i++) {
         if (device->kind!=D2_DEV_USB || !device->caps || (port && port!=device->value)) continue;

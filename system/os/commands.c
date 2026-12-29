@@ -1,4 +1,4 @@
-/* Синтаксис команд общий для текстовой оболочки и терминала PekOS */
+/* The console shell and windowed terminal share a parser. */
 #include "version.h"
 #include "system.h"
 #include "commands.h"
@@ -117,7 +117,7 @@ static int candidate(char *dest,const char *dir,const char *name) {
 
 static const char *command_path(void) {
     const char *path=getenv("PATH");
-    /* Системный диск обновляется отдельно от пользовательского autoexec.bat */
+    /* System updates preserve the user's autoexec.bat. */
     if (path && !strcasecmp(path,"C:/bin;C:/apps")) return "C:/apps/dev/bin;C:/bin;C:/apps";
     return path;
 }
@@ -285,7 +285,7 @@ static int single_file(const char *cmd,const char *src,const char *dst) {
             if (d2_take_char(3)) { fclose(f); return -4; }
             int n=fread(buf,1,1024,f);
             if (!n) break;
-            // Последняя буква может продолжаться в следующей порции
+            // The last character may continue in the next chunk.
             if (n==1024 && (buf[n-1]&128)) {
                 int start=n-1;
                 while (start && (buf[start]&192)==128) start--;

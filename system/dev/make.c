@@ -1,4 +1,4 @@
-/* D2FS не хранит время изменения. Запоминаем содержимое входов, команд и результата */
+/* D2FS has no modification times. Track input contents, commands and output instead. */
 #include "args.h"
 #include <ctype.h>
 #include <sys/stat.h>
@@ -70,8 +70,7 @@ static void save(void) {
 static Record *find_record(File *file) {
     Sum id=text(initial(),file->name);
     for (unsigned i=0;i<count;i++) if (same(records[i].name,id)) return records+i;
-    /* В одном каталоге могут собираться разные проекты. Вытеснение старой
-       записи приведёт только к повторной сборке цели */
+    /* Projects can share a directory. Evicting a record only causes a rebuild. */
     if (count==RULES) {
         count--;
         memmove(records,records+1,count*sizeof(Record));

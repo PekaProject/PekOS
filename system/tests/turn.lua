@@ -1,4 +1,4 @@
--- Длинный прогон без окна. Считываем из нативного эталона по одному кадру
+-- Headless soak test. Read one frame at a time from the native reference.
 local lab = require("computer.host.peka")
 local image, frames = ...
 local file = assert(io.open(image, "rb"))

@@ -19,7 +19,7 @@ static double modf(double x,double *i) { *i=x<0?ceil(x):floor(x); return x-*i; }
 #endif
 #endif
 
-// У d2cc преобразования чисел с плавающей точкой работают со словами по 32 бита
+// d2cc lowers floating-point conversions through 32-bit words.
 static double from_integer(Fixnum n, bool uns) {
   UFixnum bits = (UFixnum)n;
   double hi = uns ? (double)(uint32_t)(bits >> 32) : (double)(int32_t)(bits >> 32);

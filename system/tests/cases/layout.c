@@ -1,6 +1,6 @@
 #include "d2.h"
 
-/* Массив пересёк бы экран при последовательном размещении объектов с адреса 4096 */
+/* A linear layout starting at 4096 would place part of the array in display memory. */
 _Alignas(64) unsigned char resource[70000];
 
 int main(void) {

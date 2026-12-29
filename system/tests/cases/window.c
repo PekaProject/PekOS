@@ -1,4 +1,4 @@
-/* Изолированная проверка отказа оконного приложения и остановки из списка задач */
+/* Test a window crash and a forced stop from the task list in isolation. */
 #include <desk.h>
 
 int main(void) {

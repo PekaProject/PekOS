@@ -1,4 +1,4 @@
-/* Каталог строится из содержимого диска при открытии и по F5 */
+/* Refresh the on-disk list on open and F5. */
 #include "ui.h"
 
 typedef struct {

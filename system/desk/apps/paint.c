@@ -1,4 +1,3 @@
-/* Просмотр и рисование через обычное окно SDK. Палитра и пиксели сохраняются в BMP */
 #include <desk_file.h>
 #include "../../os/picture.h"
 #include <d2_document.h>
@@ -207,7 +206,7 @@ static void dot(int x,int y) {
     }
 }
 
-/* Между двумя событиями мышь может перескочить сразу несколько пикселей */
+/* Interpolate between pointer events to close gaps in the stroke. */
 static void stroke(int x,int y) {
     int dx=abs(x-last_x),dy=abs(y-last_y),sx=last_x<x?1:-1,sy=last_y<y?1:-1;
     int err=dx-dy;
@@ -220,7 +219,7 @@ static void stroke(int x,int y) {
     }
 }
 
-/* Проходим по обеим осям. Тогда край вытянутого овала тоже непрерывен */
+/* Walk both axes to keep the ends of narrow ellipses connected. */
 static void oval(int x,int y) {
     int left=min(x,from_x),top=min(y,from_y);
     int w=abs(x-from_x),h=abs(y-from_y);

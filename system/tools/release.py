@@ -1,4 +1,4 @@
-"""Сборка из архива Git и проверка состава выпуска."""
+"""Build from a Git archive and check release contents."""
 
 from contextlib import contextmanager
 import json
@@ -56,7 +56,7 @@ def image_info(image, output=None):
 
 
 def check_zip(path, kind):
-    """Проверка состава отделена от упаковщика, в том числе для локальной сборки."""
+    """Run the content check independently of the packager, even for local builds."""
     licenses = {"LICENSE": "LICENSE"}
     disks = set()
     required = set()
@@ -152,7 +152,7 @@ def snapshot(commit):
     BUILD.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=BUILD, prefix="release-") as tmp:
         folder = Path(tmp)
-        # Архив Git исключает кэш компилятора, локальные диски и файлы из соседних сборок.
+        # A Git archive excludes compiler caches, local disks and neighboring builds.
         source = folder / "source.zip"
         git("archive", "--format=zip", f"--output={source}", commit)
         with zipfile.ZipFile(source) as z:

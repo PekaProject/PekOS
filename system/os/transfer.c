@@ -3,7 +3,7 @@
 #include <d2_app.h>
 #include "bundle.h"
 
-/* Поддерево переносится за одну транзакцию. Один занятый файл отменяет её целиком */
+/* Move the whole subtree atomically. One busy file aborts the transaction. */
 int directory_tree(Volume *v,int root,const d2_call *r,d2_tree *tree) {
     int remove=r->op==D2_UNLINK,keep=r->flags==D2_UNLINK_CHILDREN;
     if (remove && (!root || v->disk.generation!=r->fd || v->table.header.revision!=r->pos))
@@ -75,7 +75,7 @@ int save_settings(Volume *v,const char *path,const void *data,unsigned bytes,uns
     return id;
 }
 
-/* Сведения об издателе не переносятся при копировании папки на другой ПК */
+/* Publisher trust is local to the machine. */
 static int publisher(Volume *v,Volume *draft,const AppInstall *app) {
     if (!app->id[0]) return *app->publisher.key?FS_INVALID:0;
     if (app->id[APP_ID-1] || !fs_valid_name(app->id)) return FS_INVALID;
@@ -100,7 +100,7 @@ static int publisher(Volume *v,Volume *draft,const AppInstall *app) {
     return 0;
 }
 
-/* Снимаем только файлы поставки. Сохранения и другие добавленные файлы оставляем */
+/* Remove only files from the package. Keep saved games and other user files. */
 static int clear_app(Volume *v,Volume *draft,int root) {
     int n=fs_slots(v);
     for (int i=1;i<n;i++) {
@@ -131,7 +131,7 @@ static int app_files(Volume *src,int from,Volume *draft,int parent,int depth,int
             int err=app_files(src,i,draft,id,depth+1,managed);
             if (err) return err;
         } else {
-            /* После clear_app остались только файлы игрока */
+            /* Only user files remain after clear_app. */
             if (fs_find(draft,parent,e->name)!=FS_MISSING) return FS_EXISTS;
             id=fs_copy(src,i,draft,parent,e->name);
             if (id<0) return id;
@@ -175,7 +175,7 @@ int import_app_image(Volume *src,const d2_call *r,const void *data) {
     }
     if (!err) err=publisher(v,draft,app);
     if (!err) err=app_files(src,0,draft,id,0,1);
-    /* Рабочие примеры создаём один раз. В следующих выпусках меняется только копия в Dev */
+    /* Seed the working examples once. Later updates replace only the copies inside Dev. */
     if (!err && !strcmp(app->id,"peka.dev") && fs_find(v,0,"ex")==FS_MISSING) {
         int samples=fs_find(src,0,"ex");
         if (samples>0 && fs_entry(src,samples)->type==FS_DIR) {
@@ -215,7 +215,7 @@ static int validate(Volume *src,const d2_batch *b) {
     return 0;
 }
 
-/* При восстановлении не занимаем свободные секторы под копии исправных программ */
+/* Reuse healthy applications during repair instead of allocating duplicate sectors. */
 static int matches(Volume *src,int from,Volume *dst,int to) {
     FsEntry *a=fs_entry(src,from),*b=fs_entry(dst,to);
     if (a->flags!=b->flags || a->size!=b->size) return 0;
@@ -252,7 +252,7 @@ static int apply(Volume *src,Volume *dst,Volume *draft,const d2_batch *b,unsigne
                 if (current->type!=FS_FILE) return FS_IS_DIR;
                 if (current->flags&FS_PRIVATE) return FS_RO;
                 if (mode>=D2_UPGRADE) {
-                    // Настройки и документы не входят в обновление системных файлов
+                    // Leave preferences and documents out of system updates.
                     if (!e->flags) { ids[i]=id; continue; }
                     if (mode==D2_REPAIR) {
                         int same=matches(src,item->source,draft,id);
@@ -297,8 +297,7 @@ int transfer(const d2_call *r,const void *data,Volume *image) {
     return err;
 }
 
-/* У копирования одна незавершённая публикация на ПК. Рабочая таблица занимает
-   память только между первым блоком и завершением операции */
+/* Allocate the staging table only for the lifetime of the machine's pending copy. */
 typedef struct {
     Volume draft;
     unsigned from,to,generation,revision,count,index,offset,bytes,done;
@@ -368,7 +367,7 @@ static int advance_copy(Copy *c) {
     Volume *src=volumes+c->from,*dst=volumes+c->to;
     if (refresh(c->from) || refresh(c->to) || src->disk.generation!=c->generation ||
         dst->disk.generation!=c->draft.disk.generation) return FS_CHANGED;
-    /* Другой процесс мог изменить размещение свободных секторов между вызовами */
+    /* Another process can change the free extents between calls. */
     if (src->table.header.revision!=c->revision ||
         dst->table.header.revision!=c->draft.table.header.revision) return FS_BUSY;
     for (int step=0;step<4 && c->index<c->count;step++) {

@@ -1,4 +1,4 @@
-"""Подписи каталогов и выпусков. Закрытый ключ читает только OpenSSL."""
+"""Sign catalogs and releases. Only OpenSSL reads the private key."""
 import os
 from pathlib import Path
 import subprocess

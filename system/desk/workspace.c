@@ -1,4 +1,4 @@
-/* Личные программы, состав панели и клавиши. К диску обращаемся только при изменениях */
+/* Write panel, shortcut and application settings only when they change. */
 #include "workspace.h"
 #include <sys/stat.h>
 
@@ -121,7 +121,7 @@ void run_startup(void) {
     }
 }
 
-/* Избранное может измениться при установке и удалении между открытиями меню */
+/* An install or removal may have changed favorites since the last open. */
 void update_favorites(void) {
     Favorite *list[]={prefs.pin,prefs.pin+1,&prefs.clock,&prefs.guide};
     for (int i=0;i<4;i++) if (*list[i]->path) {
@@ -208,7 +208,7 @@ static void toggle(int x,int y,int yes,const char *name) {
     label(x+22,y,name,INK,261,0);
 }
 
-/* На экране одна свободная строка. В профиле при этом возможны пропуски */
+/* Show one empty row even if the profile has gaps. */
 static Favorite *startup_row(int row) {
     Favorite *empty=NULL;
     for (int i=0;i<4;i++) {

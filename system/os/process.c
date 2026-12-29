@@ -1,4 +1,4 @@
-/* Планировщик и файловые вызовы PekOS. Таблица дескрипторов принадлежит процессу */
+/* Each process owns its descriptor table. */
 #include "system.h"
 #include <d2_net.h>
 #include <d2_app.h>
@@ -40,7 +40,7 @@ typedef struct {
     char name[FS_NAMES],path[LINE],args[LINE],input[LINE+1];
     unsigned input_len;
     Handle files[OPEN_MAX];
-    // Обычному процессу не нужны буферы связи и захвата вывода
+    // Allocate IPC and output capture buffers only on demand.
     Packet *up,*down;
     unsigned char *clipboard;
     unsigned clip_len;
@@ -52,7 +52,7 @@ typedef struct {
 
 static Process procs[D2_TASKS];
 static unsigned sequence;
-// Внутри чтения с терминала может выполниться фоновая задача
+// A terminal read can run another task.
 static d2_mailbox mailboxes[2];
 static int focus;
 static unsigned idle_ms;
@@ -97,7 +97,7 @@ static int release(Handle *f,int normal) {
     return err;
 }
 
-/* Номер 0 проверяет занятость всего тома перед форматированием */
+/* ID 0 checks the whole volume before formatting. */
 int in_use(Volume *v,int id,int writing) {
     int drive=v-volumes;
     for (int i=0;i<D2_TASKS;i++) {
@@ -136,7 +136,7 @@ static int acquire(Handle *f, Location *loc, int flags) {
     return f->len;
 }
 
-/* Малые файлы, открытые на замену, публикуются целиком при закрытии */
+/* Commit small replacement files in full on close. */
 static int write_at(Handle *f,unsigned pos,const void *data,unsigned n) {
     if (!writable(f->flags)) return -9;
     if (f->flags&O_APPEND) pos=f->len;
@@ -344,8 +344,7 @@ static int channel(Process *p,d2_mailbox *mail,unsigned *reply) {
     return *reply;
 }
 
-/* На время одного обмена выводом фокус принадлежит терминалу. Обе стороны
-   ждут ответа на свой вызов, опрашивать очередь в цикле не требуется */
+/* Give the terminal focus for one exchange. Both sides block on their calls instead of polling. */
 static void grant_io(int id,unsigned rights) {
     d2_task grant={.op=D2_GRANT,.id=id,.rights=rights};
     d2_control(&grant);
@@ -739,7 +738,7 @@ static int dispatch(Process *p,d2_mailbox *mail,unsigned *reply) {
             if (fs_entry(loc.v,id)->size>r->output) return FS_LONG;
             int n=fs_read(loc.v,id,0,buf,r->output);
             if (n<0) return n;
-            /* При полном чтении флешка замечает замену файла той же длины */
+            /* Reading the whole USB file catches same-size replacements. */
             if (loc.v->disk.kind==D2_DEV_SHARED) {
                 err=share_sync(loc.v,&loc.v->disk,0);
                 if (err) return err;
@@ -929,7 +928,7 @@ static int step(Process *p) {
 
 int scheduler(void) {
     static unsigned cursor;
-    /* В ожидании ввода терминал тоже вызывает планировщик */
+    /* Return to the scheduler while waiting for terminal input. */
     unsigned wifi=wifi_poll();
     if (wifi<idle_ms) idle_ms=wifi;
     for (int i=0;i<D2_TASKS;i++) {
@@ -962,7 +961,7 @@ static int launch(Process *parent,const char *name,const char *args,int backgrou
     FsEntry *e=fs_entry(loc.v,id);
     if (!e || e->type!=FS_FILE) return -8;
     if (in_use(loc.v,id,0)) return FS_BUSY;
-    /* Для скрипта путь, аргументы и рабочая папка остаются его собственными */
+    /* Keep the script's own path, arguments and working directory. */
     Volume *image=loc.v;
     int program=id;
     if (d2_lua_path(e->name)) {
@@ -1039,7 +1038,7 @@ int run_init(void) {
         return 1;
     }
     while (focus) {
-        // Если все процессы ждут, можно уснуть до ближайшего таймера
+        // Sleep until the earliest timer if every process is waiting.
         idle_ms=60000;
         int ran=step(&procs[focus-1]);
         if (!scheduler() && !ran) d2_sleep_ms(idle_ms);

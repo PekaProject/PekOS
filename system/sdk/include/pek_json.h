@@ -1,7 +1,7 @@
 #ifndef PEK_JSON_H
 #define PEK_JSON_H
-/* Чтение JSON на месте. Строки ссылаются на изменяемый входной буфер.
-   У каждой записи after указывает за всё поддерево, в том числе у вложенных массивов */
+/* Strings point into the mutable input. Each entry's after index skips its entire subtree,
+ * including nested arrays. */
 #include <string.h>
 
 typedef struct pek_json {
@@ -35,7 +35,7 @@ static inline int pek_hex(char **at) {
     return code;
 }
 
-/* Число байтов после первого. Ноль означает неверную последовательность */
+/* Number of trailing bytes, or zero for an invalid sequence */
 static inline int pek_utf8_tail(unsigned c,const char *p) {
     unsigned d=(unsigned char)*p;
     if (c<194 || c>244 || (c==224 && d<160) || (c==237 && d>=160) ||
@@ -72,7 +72,7 @@ static inline int pek_string(pek_reader *r,pek_json *v) {
             else if (c=='f') c='\f';
             else if (c=='b') c='\b';
             else if (c!='"' && c!='\\' && c!='/') return 0;
-            /* Нулевой символ нельзя представить внутри строки C */
+            /* A C string cannot contain an embedded NUL. */
             if (!c) c=0xfffd;
             int len=c<128?1:c<2048?2:c<65536?3:4;
             for (int i=len-1;i>0;i--) { out[i]=128+(c&63); c>>=6; }
@@ -145,7 +145,7 @@ static inline int pek_value(pek_reader *r,int depth) {
     return 1;
 }
 
-/* Результат - число занятых записей. Буфер должен заканчиваться нулём */
+/* Takes a NUL-terminated buffer and returns the number of entries used. */
 static inline int pek_parse(char *text,pek_json *nodes,unsigned capacity) {
     pek_reader reader={text,nodes,nodes+capacity};
     if (!pek_value(&reader,0)) return 0;
@@ -165,7 +165,7 @@ static inline const char *pek_text(const pek_json *obj,const char *key) {
     return v && v->type=='"'?v->text:"";
 }
 
-/* Для размеров и счётчиков. Отрицательные и дробные значения не подходят */
+/* Sizes and counts must be nonnegative integers. */
 static inline unsigned pek_count(const pek_json *obj,const char *key) {
     const pek_json *v=pek_get(obj,key);
     if (!v || v->type!='#') return 0;

@@ -1,4 +1,4 @@
-/* Партия 9 на 9. Оба компьютера проверяют очередь хода и результат независимо */
+/* Both machines check turns and wins independently on the 9x9 board. */
 #include "../../os/system.h"
 #include "../../os/netio.h"
 

@@ -1,4 +1,4 @@
--- Графическую среду проверяем снаружи через устройства и файлы гостя
+-- Drive the desktop through guest devices and files.
 local function check(lab,section)
     local img=lab.read("pekos-hdd.img")
     local pool=lab.pool.new(lab.vm.prepare(lab.program("bios.d2")))
@@ -107,7 +107,7 @@ local function check(lab,section)
     lab.write("desk-info.bin",machine.frame)
     key(27)
     key(0x11000b)
-    key(0x110005) -- Текущая оболочка
+    key(0x110005) -- Current shell
     local function task_rate()
         local rows={}
         for y=261,276 do
@@ -121,8 +121,8 @@ local function check(lab,section)
     assert(task_rate()~=initial,"Скорость процесса PekOS осталась нулевой после второго замера")
     lab.write("desk-tasks.bin",machine.frame)
     key(27)
-    drag(592,316,441,26) -- Корзина в свободное место верхнего ряда
-    -- Копируем программу с защищённой дискеты через меню и переименовываем на HDD
+    drag(592,316,441,26) -- Move Trash to the free cell in the top row.
+    -- Copy an application from a read-only floppy and rename the copy on the hard drive.
     machine.bus:replace(assert(lab.sectors.open({
         fresh=true,readonly=true,base=lab.read("desk-example.img")
     },32768)))
@@ -152,7 +152,7 @@ local function check(lab,section)
     advance(.14)
     assert(not machine.system.slots[4])
     click(48,35,2)
-    -- Упавшая программа освобождает окно. Зависшее окно можно остановить независимо от приложения
+    -- A crash frees the window. A hung window can be stopped without cooperation from its owner.
     go("A:/test.d2")
     advance(.18)
     assert(machine.system.slots[4])
@@ -168,7 +168,7 @@ local function check(lab,section)
     advance(.1)
     key(23)
     menu(5)
-    click(96,320) -- Задачи
+    click(96,320) -- Task list
     key(0x110005)
     advance(3.9)
     assert(machine.system.slots[4],"Окно должно получить запрос закрытия до принудительной остановки")
@@ -202,7 +202,7 @@ local function check(lab,section)
     lab.record("Просмотр","Большой BMP 24 бита, фрагмент 1:1 и переход к следующему рисунку 32 бита")
     go("A:/bin")
     selectName("HELLO.D2")
-    context(164,151) -- Первый результат, независимо от состава BIN
+    context(164,151) -- First result, regardless of BIN contents
     key(0x110003)
     key(0x110003)
     key(13)
@@ -213,7 +213,7 @@ local function check(lab,section)
     key("HI.D2\r")
     machine.bus:replace(nil)
     lab.record("Файлы","Копирование через контекстное меню и переименование")
-    -- Двигаем, меняем размер, сворачиваем и восстанавливаем из панели
+    -- Move, resize, minimize and restore from the panel.
     local accent=0xf5b075
     local function uncovered(x,y)
         local pos=1+4*(machine.width*y+x)
@@ -233,7 +233,7 @@ local function check(lab,section)
     click(606,14)
     pixel(261,83,accent)
 
-    -- Калькулятор открывается двойным нажатием из APPS и работает отдельным процессом
+    -- Double-clicking Calculator in APPS starts a separate process.
     click(196,156,2)
     selectName("calc.d2")
     key(13)
@@ -254,7 +254,7 @@ local function check(lab,section)
     local calculated=result()
     lab.write("desk-calc.bin",machine.frame)
     machine:input(3)
-    machine:input("с1") -- Сброс на русской раскладке
+    machine:input("с1") -- Reset with a Russian keyboard layout
     machine:input(22)
     advance(.35)
     assert(result()==calculated,"Не вернули результат из буфера")
@@ -276,7 +276,7 @@ local function check(lab,section)
     click(608,386)
     advance(.15)
     assert(machine.system.slots[5] and machine.system.slots[5].rights==0)
-    -- Оставляем оба приложения видимыми перед сохранением
+    -- Keep both windows visible when saving.
     lab.pointer.push(machine,320,139,1,0)
     lab.pointer.push(machine,489,90,1,0)
     lab.pointer.push(machine,489,90,0,0)
@@ -293,7 +293,7 @@ local function check(lab,section)
     assert(not machine.system.slots[4] and bit.band(machine.system.slots[3].rights,1)==1)
     pixel(252,74,accent)
     lab.record("Окна","Перемещение, изменение размера, панель, два процесса, снимок и возврат памяти")
-    -- Оставляем черновик, проверяем отмену, записываем на диск и снова открываем
+    -- Cancel once, save the draft to disk, then reopen it.
     local function edit(k)
         machine:input(k)
         advance(.17)
@@ -322,7 +322,7 @@ local function check(lab,section)
     edit("123")
     edit(9)
     edit("777")
-    click(343,323) -- Заменить все
+    click(343,323) -- Replace all
     advance(.15)
     edit(26)
     edit(7)
@@ -340,7 +340,7 @@ local function check(lab,section)
     key(12)
     key("C:/NOTE.TXT\r")
     advance(.16)
-    -- Два читателя одного файла. Старая копия не должна молча затереть новую
+    -- Two readers of one file. Saving a stale copy must prompt before overwriting a newer one.
     click(120,383)
     key(12)
     key("C:/NOTE.TXT\r")
@@ -366,7 +366,7 @@ local function check(lab,section)
     key("cat note.txt\r")
     key("hi мир\r")
     lab.write("desk-terminal.bin",machine.frame)
-    -- Сначала виден вопрос, только затем разрешено подтверждение в том же окне
+    -- Show the prompt before accepting confirmation in the same window.
     local blank={}
     local testdisk=assert(lab.sectors.open({
         fresh=true,read=function(name) return blank[name] end,
@@ -423,7 +423,7 @@ local function check(lab,section)
     click(385,214)
     advance(.12)
     assert(machine.frame==zero,"Сброс счётчика не обновил окно")
-    -- Останавливаем счётчик из терминала и запускаем заново до следующего опроса окон
+    -- Restart the counter from the terminal before the next window poll.
     click(31,175,2)
     key("kill 4\r")
     assert(not machine.system.slots[4])
@@ -440,7 +440,7 @@ local function check(lab,section)
     lab.record("SDK PekOS","Установка с диска, каталог, нажатие, сброс, повторный запуск с тем же PID и выход")
     lab.record("Приложения","Терминал, передача фокуса VIDEO.D2, выход и восстановление рабочего стола")
 
-    -- Работа двух окон. Во втором окне готовим каталог и перемещаем копию
+    -- Create a folder in the second window and move the copy there.
     go("C:/")
     selectName("NOTE.TXT")
     key(3)
@@ -471,7 +471,7 @@ local function check(lab,section)
     key(0x110004)
     key(18)
     key(23)
-    key(13) -- В первом окне по-прежнему выделен NOTE.TXT
+    key(13) -- NOTE.TXT is still selected in the first window.
     advance(.17)
     assert(machine.system.slots[4],"Первое окно потеряло результаты поиска")
     edit(23)
@@ -535,7 +535,7 @@ local function check(lab,section)
     edit(26)
     pixel(281,131,0xcc6640)
     edit(19)
-    edit("SAMPLE.BMP\r") -- Папка PICTURES выбрана в диалоге
+    edit("SAMPLE.BMP\r") -- PICTURES is selected in the dialog.
     edit(23)
     assert(not machine.system.slots[4])
     go("C:/HOME/PICTURES/SAMPLE.BMP")
@@ -544,16 +544,16 @@ local function check(lab,section)
     pixel(260,191,0xcc6640)
     edit("+")
     edit("0")
-    edit(5) -- Рисовать
+    edit(5) -- Draw
     advance(.2)
     assert(machine.system.slots[5],"Из Просмотра не открылось Рисование")
-    edit("3") -- Заливка
+    edit("3") -- Fill
     click(239,240)
     advance(.14)
     pixel(290,254,0xcc6640)
     edit(26)
     pixel(239,240,0xffffff)
-    edit("5") -- Прямоугольник
+    edit("5") -- Rectangle
     drag(243,182,323,222)
     advance(.14)
     pixel(283,182,0xcc6640)
@@ -569,7 +569,7 @@ local function check(lab,section)
     assert(not machine.system.slots[4])
     lab.record("Рисование","Непрерывный штрих, запись BMP, повторное открытие по ассоциации и отмена")
 
-    -- Своё имя и рисунок из другого каталога. При переносе копия значка остаётся рядом с D2
+    -- A custom icon from another directory should travel next to the D2 file.
     go("C:/temp")
     selectName("FRESH.D2")
     key(16)
@@ -584,7 +584,7 @@ local function check(lab,section)
     key(13)
     go("C:/home/pictures")
     context(176,154)
-    for i=1,2 do key(0x110003) end -- Открыть с помощью
+    for i=1,2 do key(0x110003) end -- Open with
     key(13)
     lab.write("desk-choose-app.bin",machine.frame)
     pixel(397,95,accent)
@@ -608,7 +608,7 @@ local function check(lab,section)
     pixel(318,142,0xfbe1bb)
     modified(176,131072)
     pixel(229,142,0xfbe1bb)
-    -- Перенос группы на стол с Ctrl сохраняет исходники
+    -- Ctrl-dragging a group to the desktop leaves the originals in place.
     lab.pointer.push(machine,176,153,1,0)
     lab.pointer.push(machine,631,172,65537,0)
     lab.pointer.push(machine,631,172,65536,0)
@@ -622,7 +622,7 @@ local function check(lab,section)
     assert(not machine.system.slots[4])
     lab.record("Свойства","Имя, ярлык, импорт BMP, выбор приложения, Ctrl и Shift, копирование группы на стол")
 
-    -- Публикация длинного файла на дискете. До завершения запись не видна в каталоге
+    -- A long write to a floppy must stay invisible in the directory until it finishes.
     local function insert()
         machine.bus:replace(assert(lab.sectors.open({
             fresh=not next(blank),read=function(name) return blank[name] end,
@@ -694,7 +694,7 @@ local function check(lab,section)
             editor()
             advance(.15)
             edit("Мой первый компьютер\r\rПроверить звуковую карту\rСкопировать фотографии на дискету\rЗаглянуть в C:/BIN")
-            -- Следующую строку должен получить диалог, даже если Блокнот ещё разбирает очередь
+            -- The next line belongs to the dialog even if Notepad is still draining events.
             local function answer(k,y,value)
                 local offset=(y*800+587)*4+1
                 local function visible(pc)
@@ -722,13 +722,14 @@ local function check(lab,section)
             lab.pointer.push(machine,1018,12,0,0)
             advance(.21)
             assert(machine.frames==idle,"Указатель вызвал перерисовку в покое")
-            -- Ширина полной сводки wttr.in. 4 колонки с разной шириной знаков, без сети
+            -- Offline wttr.in layout with four columns of mixed-width characters
             menu(2)
             key("cls\r")
-            drag(835,485,455,485) -- 35 ячеек в строке
+            drag(835,485,455,485) -- 35 cells per row
             local block="東京🙂е́☀"..string.rep(" ",22).."│"
             machine:input("echo │"..block:rep(4).."\r")
-            -- Больше 96 переносов, но всего 34 строки. При развороте начало должно сохраниться
+            -- More than 96 wraps but only 34 logical lines. Maximizing must preserve the
+            -- beginning.
             machine:input("echo "..string.rep(".",112).."\r")
             for i=1,15 do machine:input(0x110002) machine:input(13) end
             advance(2,function(pc,state)
@@ -748,13 +749,13 @@ local function check(lab,section)
     key(0x110001)
     click(267,246)
     lab.write("desk-choose.bin",machine.frame)
-    click(189,130,2) -- Выбор рисунка из списка файлов
+    click(189,130,2) -- Choose an image from the file list.
     key(13)
     pixel(0,0,0x101925)
     assert(machine.pointerSpeed==105)
     lab.record("Экран","640, 800, 960, 1024, без новых кадров при движении по фону, бюджет ОЗУ неизменен")
     key(27)
-    -- Выходим из графической сессии. Проверяем данные штатными командами с HDD
+    -- Leave the desktop and verify the data using commands on the hard drive.
     key(0x110012)
     key(0x110002)
     key(0x110002)
@@ -783,7 +784,7 @@ local function check(lab,section)
     pixel(0,0,0x101925)
     assert(machine.pointerSpeed==105)
     pixel(100,146,0xcc6640)
-    click(432,32,2) -- В сохранённой ячейке должна открыться корзина
+    click(432,32,2) -- The saved cell should open Trash.
     pixel(261,83,0xffc857)
     pixel(598,200,0x192331)
     key(23)
@@ -802,9 +803,9 @@ local function check(lab,section)
         key(0x110002)
         key(13)
     end
-    -- Короткое нажатие на корпусе проходит тот же путь закрытия, что и меню
+    -- A short power press follows the same shutdown path as the menu.
     assert(machine:pressPower())
-    -- До диалога сохранения рабочий стол успевает показать ещё один кадр редактора
+    -- The desktop draws one more editor frame before the save prompt.
     local mark=(163*machine.width+400)*4+1
     advance(2,function(pc,state)
         return state=="frame" and not pc.powerButton and pc.frame:sub(mark,mark+2)==string.char(255,200,87)
@@ -821,7 +822,7 @@ local function check(lab,section)
     edit(13)
     machine.bus:replace(nil)
     assert(not machine.powerRequest and machine.system.slots[4],"После отказа записи черновик закрыт")
-    -- Второе закрытие должно снова спросить про несохранённый текст
+    -- Closing again must ask about the unsaved text again.
     power()
     edit(0x110000)
     edit(13)

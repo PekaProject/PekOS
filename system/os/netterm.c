@@ -1,4 +1,4 @@
-/* Диагностика по локальной сети. По сети передаётся только номер запроса */
+/* Only the diagnostic request ID travels over the network. */
 #include "system.h"
 #include "version.h"
 #include "netio.h"

@@ -10,7 +10,7 @@ static inline int is_png(const char *file) {
 }
 
 int png_read(desk_region *r,unsigned char *data,const char *name);
-/* Ровно width*height пикселей RGBA8 без смешивания с фоном. */
+/* Exactly width * height RGBA8 pixels, uncomposited. */
 int png_rgba(const char *name,unsigned char *data,int width,int height);
 const char *picture_error(int rc);
 

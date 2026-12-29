@@ -1,4 +1,4 @@
-/* Сериализация секций. Таблицу операндов получаем из vm/isa.lua */
+/* Read operand layouts from the VM's isa.lua. */
 #define D2_ENCODER
 #include "gen.h"
 
@@ -81,7 +81,7 @@ static void globals(Vector *vars) {
     }
 }
 
-/* Прототип для calli содержит только сигнатуру и ловушку */
+/* A calli prototype needs only the signature and a trap. */
 const char *prototype(const char *types,int n,int result) {
     char text[REGS+4]={'$',(char)result};
     memcpy(text+2,types,n);
@@ -100,7 +100,7 @@ const char *prototype(const char *types,int n,int result) {
 }
 
 static void encode(void) {
-    /* У функций без стека убираем пролог и восстановление SP */
+    /* Omit the prologue and SP restore for functions without a stack frame. */
     static unsigned short pc[MAX_INS+2];
     int count=0,start=g.frame?1:7;
     for (int j=start;j<=g.pc;j++) {

@@ -18,11 +18,11 @@ static inline int d2_net_call(unsigned op,int fd,unsigned arg,const void *buf,un
 static inline int d2_net_config(d2_net_info *info) {
     return d2_net_call(D2N_INFO,0,0,info,0,sizeof(*info));
 }
-/* Список по имени, начиная с нуля. Конец списка возвращает -2 */
+/* Sorted by name. Start at index zero and stop on -2. */
 static inline int d2_wifi_scan(unsigned index,d2_wifi_info *info) {
     return d2_net_call(D2N_WIFI_SCAN,0,index,info,0,sizeof(*info));
 }
-/* Нулевая версия разрешает операцию без ранее открытого списка */
+/* Version zero allows a call without a prior scan. */
 static inline int d2_wifi_revision(void) {
     return d2_net_call(D2N_WIFI_REVISION,0,0,0,0,0);
 }
@@ -94,13 +94,13 @@ static inline int d2_net_address(int fd,d2_address *peer) {
 static inline int d2_net_close(int fd) {
     return d2_net_call(D2N_CLOSE,fd,0,0,0,0);
 }
-/* Результат - маска готовых событий, 0 по таймауту или отрицательная ошибка */
+/* Returns a readiness mask, zero on timeout or a negative error. */
 static inline int d2_net_wait(int fd,unsigned events,unsigned ms) {
     if (!events || events>15 || ms>60000) return -22;
     return d2_net_call(ms?D2N_WAIT:D2N_POLL,fd,events|(ms<<16),0,0,0);
 }
 
-/* Внешние операции начинаются только после разрешения игрока */
+/* External requests require host permission. */
 static inline int d2_tcp_connect(const char *host,unsigned port) {
     return d2_net_call(D2N_TCP_CONNECT,0,port,host,strlen(host),0);
 }
@@ -113,7 +113,7 @@ static inline int d2_tcp_open(unsigned port) {
 static inline int d2_udp_open(unsigned port) {
     return d2_net_call(D2N_UDP_OPEN,0,port,0,0,0);
 }
-/* Метод, URL и заголовки - три строки с завершающим нулём. Дальше двоичное тело */
+/* Three NUL-terminated strings (method, URL and headers) precede the binary body. */
 static inline int d2_http_request(const void *request,unsigned len,unsigned timeout_ms) {
     return d2_net_call(D2N_HTTP,0,timeout_ms,request,len,0);
 }

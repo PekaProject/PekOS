@@ -1,4 +1,4 @@
-/* Заставка запускается из autoexec только при входе в систему */
+/* autoexec shows the splash only at login. */
 #include "ui.h"
 
 static void chime(void) {

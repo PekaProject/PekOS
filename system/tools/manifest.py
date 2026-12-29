@@ -1,4 +1,4 @@
-"""Версии, контрольные суммы и части файлов для каталогов PekOS."""
+"""Record versions, checksums and file chunks in PekOS catalogs."""
 
 import hashlib
 from pathlib import Path

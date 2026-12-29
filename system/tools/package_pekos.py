@@ -1,4 +1,4 @@
-"""Установочная дискета и готовый HDD."""
+"""Build the installation floppy and a preinstalled hard drive."""
 
 from archives import ROOT, pack
 import system

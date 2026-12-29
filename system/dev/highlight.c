@@ -1,4 +1,4 @@
-/* Лексический разбор остаётся в Dev. В окно уходят только видимые строки и индексы палитры */
+/* Keep tokenization in Dev. Send only visible text and palette indices to the window. */
 #include <desk.h>
 #include <ctype.h>
 

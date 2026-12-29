@@ -1,4 +1,4 @@
--- Дом строится к востоку от ПК. Заполняем только воздух
+-- Build east of the computer, replacing only air.
 local world = usb.open("peka:creative")
 if not world then
     print("Вставьте Creative USB в корпус")
@@ -49,7 +49,7 @@ box("planks", 5,1,6, 7,4,6)
 box("planks", 1,1,0, 7,4,0)
 box("brick", 6,5,1, 6,9,1)
 
--- Два ската с выносом на один блок
+-- Extend both slopes one block beyond the walls.
 box("glass", 4,6,6, 4,7,6)
 for i = 0, 4 do
     box("brick", i-1,4+i,-1, i-1,4+i,7)

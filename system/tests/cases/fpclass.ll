@@ -1,4 +1,4 @@
-; Входы +0, -0, -Inf, +Inf, +1, -1, минимальное субнормальное, NaN
+; Both arrays cover +0, -0, -Inf, +Inf, +1, -1, the smallest subnormal and NaN.
 target datalayout = "e-p:32:32"
 
 declare i32 @d2_sys(i32, i32)

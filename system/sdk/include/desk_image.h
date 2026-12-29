@@ -1,7 +1,7 @@
 #ifndef DESK_IMAGE_H
 #define DESK_IMAGE_H
 
-/* Несжатый Windows BMP. На диске BGR, в PekOS куб 6×6×5 в части палитры 64..243 */
+/* Uncompressed Windows BMP uses BGR. PekOS maps colors to the 6x6x5 cube at indices 64..243. */
 #include <desk.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +23,7 @@ static inline void bmp_set(unsigned char *p,unsigned n) {
     for (int i=0;i<4;i++,n>>=8) p[i]=n;
 }
 
-/* Координаты в исходнике, затем размер буфера и фактический размер уменьшенного рисунка */
+/* Source coordinates, buffer dimensions and the actual size after reduction. */
 typedef struct {
     int x,y,width,height,maxw,maxh;
     int original_w,original_h,w,h;
@@ -104,7 +104,7 @@ static inline int desk_bmp_load(desk_image *img,const char *name) {
     return rc;
 }
 
-/* Кадр и палитра помещаются в один D2_SAVE, включая самые широкие строки */
+/* Even at maximum row width the frame and palette fit in one D2_SAVE. */
 static inline int desk_bmp_pack(const desk_image *img,unsigned char *out) {
     int w=img->w,h=img->h,stride=(w+3)&~3;
     if (w<1 || w>192 || h<1 || h>192 || w*h>DESK_PIXELS) return -22;

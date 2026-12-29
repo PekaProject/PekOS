@@ -42,7 +42,7 @@ int net_exact(int fd,void *data,unsigned len,int sending) {
     return 0;
 }
 
-/* Короткая сигнатура разделяет прикладные протоколы на одном порту */
+/* A short signature distinguishes protocols sharing a port. */
 int net_session(const char *host,unsigned port,const char *signature) {
     int fd;
     if (*host) fd=d2_net_connect(host,port);

@@ -1,5 +1,5 @@
-/* Список точек доступа читаем, когда открыта страница сети. Для значка
-   на рабочем столе достаточно флагов адаптера */
+/* Scan access points only while network settings are open. The tray icon needs just the
+ * adapter flags. */
 #include "ui.h"
 #include <d2_net.h>
 

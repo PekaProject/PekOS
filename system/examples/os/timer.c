@@ -1,4 +1,4 @@
-/* Фоновая задача без stdio. Команда start timer 1000 создаёт метку через секунду */
+/* A background task without stdio. Run start timer 1000 to create a marker after one second. */
 #include <d2_os.h>
 #include <fcntl.h>
 #include <stdlib.h>

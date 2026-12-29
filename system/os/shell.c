@@ -1,4 +1,4 @@
-/* Текстовый терминал и оболочка разделены границей системного вызова */
+/* The text terminal and shell communicate through system calls. */
 #include "system.h"
 #include "commands.h"
 #include "version.h"

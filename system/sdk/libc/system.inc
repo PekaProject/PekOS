@@ -1,4 +1,4 @@
-/* В активном процессе имена по умолчанию обрабатывает ядро его компьютера */
+/* The running process resolves names through its own kernel by default. */
 static int hosted(void) {
     static int active;
     if (!active) active=d2_sys(D2_CALL,-1)==1?1:-1;

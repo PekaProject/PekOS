@@ -33,7 +33,7 @@ int local_glyph(unsigned c) {
     return -1;
 }
 
-/* У процесса только последние запрошенные маски. Основной шрифт живёт в ПЗУ M1 */
+/* Cache only recent glyphs per process. The base font lives in M1 ROM. */
 const d2_glyph *lookup_glyph(unsigned ch,int *width) {
     static d2_glyph cache[128];
     static unsigned char columns[128];

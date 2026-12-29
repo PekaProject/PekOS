@@ -1,4 +1,4 @@
--- Отдельные сценарии загружаются с одинакового чистого HDD. Проверяем результат через устройства
+-- Boot each scenario from the same clean disk and observe the devices.
 return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clock)
     local function shot(name)
         lab.write("pek12-"..name..".bin",pc.frame)
@@ -117,7 +117,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         pointer(136,140,1)
         pointer(592,318,1)
         frame()
-        -- Правый край папки должен сдвинуться ровно на путь мыши
+        -- The right edge of the folder should follow the mouse exactly.
         local src=(145*pc.width+158)*4+1
         local dst=src+((318-140)*pc.width+592-136)*4
         assert(pc.frame:sub(src,src+15)==pc.frame:sub(dst,dst+15),"Значок сместился относительно точки захвата")
@@ -371,7 +371,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         go("C:/apps/demo/demo.d2")
         advance(.23)
         assert(process(),"Галерея не открылась")
-        key(down) -- Два экрана
+        key(down) -- Two displays
         local function start()
             pc:input(13)
             advance(2,function(_,state) return state=="frame" and pc.width==320 end)
@@ -440,7 +440,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         advance(.1)
         key(27)
         advance(.14)
-        key(19) -- Своя копия
+        key(19) -- Make a copy
         advance(.12)
         key("C:/home/documents/Моя палитра.lua\r")
         advance(.35)
@@ -456,7 +456,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         key(0x110005)
         advance(.22)
         shot("demo-web")
-        key(0x11000c) -- F4, исходник запроса к GitHub
+        key(0x11000c) -- F4 opens the GitHub request source.
         advance(.34)
         shot("source")
         assert(process(6),"Не открылся пример в Блокноте")
@@ -486,7 +486,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         assert(pcm and pc.sound.pcm and process(6).rights==4,"Нет осциллограммы PCM")
         assert(pcm:sub(1,2)~=pcm:sub(3,4),"Эффект стерео потерян")
         pc.sound:inputFrame(true)
-        key("ь") -- M на русской раскладке
+        key("ь") -- M on the Russian keyboard layout
         advance(.16)
         assert(pc.sound.capture and not pc.sound.pcm)
         pc.sound:inputFrame(true)
@@ -590,7 +590,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         press(188,144)
         answer("/commits/abcdeff12345",'{"files":[{"filename":"src/draw.cpp","patch":"@@ -16,2 +16,2 @@\\n- int a;\\n+ int b;"}]}')
         shot("github-change")
-        -- Переход прямо из сравнения. Новый ответ перезаписывает буфер сравнения
+        -- Open directly from the comparison. The new response reuses the comparison buffer.
         press(271,84)
         answer("/contents","[")
         assert(not pending and bridge.count==0,"Обрыв каталога оставил активный запрос")
@@ -660,7 +660,7 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         local pcm=table.concat(audio)
         assert(not pc.sound.pcm and #pcm==4000*4,"Проигрыватель пропустил часть записи")
         assert(pcm:sub(1,4)==string.rep("\0",4) and pcm:byte(6)>0 and pcm:sub(5,6)==pcm:sub(7,8))
-        -- Две одинаковые записи позволяют сравнить начало каждого потока с оригиналом
+        -- Two identical recordings let us compare the start of each stream with the original.
         key(15)
         advance(.08)
         key(13)

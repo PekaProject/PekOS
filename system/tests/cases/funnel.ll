@@ -1,4 +1,4 @@
-; Двойные сдвиги LLVM. Последняя ветвь пытается вызвать отсутствующий драйвер
+; Input 7 calls a missing driver instead of taking the funnel shift path.
 target datalayout = "e-p:32:32"
 
 declare i32 @d2_sys(i32, i32)

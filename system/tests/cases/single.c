@@ -1,4 +1,4 @@
-/* Память, вызов, промежуточное округление и преобразование битов binary32 */
+/* Exercise binary32 loads, calls, intermediate rounding and bit casts. */
 #include "d2.h"
 
 typedef union { float x; unsigned u; } Number;
@@ -12,7 +12,7 @@ __attribute__((noinline)) static long long chooseWide(float x,float y) {
     return !(x<y) ? 0x712345678LL : 0x234567891LL;
 }
 
-/* На NaN переход по отрицанию x<y отличается от x>=y */
+/* For NaN, !(x < y) differs from x >= y. */
 __attribute__((noinline)) static unsigned order(float x,float y) {
     volatile unsigned mask=0;
     if (x==y) mask+=1;

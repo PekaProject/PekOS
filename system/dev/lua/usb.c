@@ -1,4 +1,4 @@
-/* Сохранённый объект Lua всегда адресует то же подключение */
+/* A saved Lua object refers to a particular connection, even if the port is reused. */
 #include "lua.h"
 #include "lauxlib.h"
 #include <pek_usb.h>
@@ -30,7 +30,7 @@ static int poll(lua_State *L) {
     return transfer(L);
 }
 
-/* Для текстовых протоколов с полями через табуляцию. Двоичные данные идут через call */
+/* Use this for tab-separated text protocols. Send binary data with call. */
 static int query(lua_State *L) {
     const d2_device *d=lua_touserdata(L,lua_upvalueindex(1));
     unsigned n=0;

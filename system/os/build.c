@@ -1,4 +1,4 @@
-/* Один протокол диагностики для текстового редактора и рабочего стола */
+/* Share the diagnostic format between the text editor and desktop. */
 #include "system.h"
 #include <d2_build.h>
 

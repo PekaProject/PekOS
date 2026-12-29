@@ -1,4 +1,4 @@
-/* Видеорежим, звук и оформление принадлежат ПК. Масштаб корпуса хранится у игрока */
+/* Video, sound and appearance follow the machine. Display scale follows the user. */
 #include "../os/version.h"
 #include "../os/update.h"
 #include "../os/commands.h"

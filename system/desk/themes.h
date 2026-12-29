@@ -1,4 +1,4 @@
-/* Палитры тем. Номера значков постоянны, от 48 до 63 идут цвета пейзажа */
+/* Icon indices are fixed. Entries 48 to 63 belong to the landscape. */
 static const unsigned int styles[3][64]={
     {
         0x000000,0x293337,0xfff4de,0xf2eadd,0xfffaf0,0xc6bba8,0x655e53,0x655e53,

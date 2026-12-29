@@ -1,103 +1,105 @@
-# Программы
+# Applications
 
-Откройте **Программы > Каталог** и нажмите **Обновить**. В строке поиска можно набрать часть названия, имя автора или идентификатор. Выберите строку и нажмите **Установить**. Программа появится в разделе **Мои**.
+English · [Русский](ru/APPS.md)
 
-В разделе **Мои** начните набирать название или имя файла и нажмите Enter. Tab переключает разделы. В списках каталога, обновлений и источников Home и End переходят к началу и концу списка.
+Open **Applications > Catalog** and choose **Refresh**. Search by part of a name, author or ID. Select a row and click **Install**. The program will appear in **My apps**.
 
-В **Обновлениях** нажмите **Проверить**. Закройте приложение, которое хотите заменить. Можно обновить его отдельно или выбрать сразу все доступные версии. Сама PekOS обновляется [в окне "О системе"](OS.md#обновление-установленного-пк).
+In **My apps**, start typing a name or file name and press Enter. Tab switches sections. Home and End take you to the top and bottom of the catalog, updates and sources lists.
 
-## Если вам дали ссылку
+In **Updates**, choose **Check**. Close the program you're replacing. You can update it on its own or select all available updates. To update PekOS itself, open [About](OS.md#updating-an-existing-installation).
 
-В **Источниках** нажмите **Добавить** или Ctrl + N. Вставьте адрес каталога или ссылку на `index.bin` одной программы. Сверьте отпечаток ключа с автором и подтвердите добавление. В каталоге появятся программы из всех подключённых источников.
+## Adding a source
 
-Кнопка **Убрать** отключает источник. Программы остаются на диске. Чтобы удалить приложение, выберите его в разделе **Мои** и нажмите **Удалить**. Вернуть его можно из корзины.
+In **Sources**, click **Add** or press Ctrl + N. Paste a catalog URL or a link to a single program's `index.bin`. Check the key fingerprint with the author before confirming. The catalog combines entries from all enabled sources.
 
-Списки хранятся на виртуальном HDD. Открытие окна само по себе не отправляет запросов. При загрузке с другого сайта роутер может [спросить разрешение](https://github.com/PekaProject/VoxelCore/blob/main/docs/NETWORK.md#разрешения).
+**Remove** disconnects the source and leaves installed applications on disk. To uninstall an application, select it in **My apps** and click **Delete**. You can restore it from the Trash.
 
-## Без сети
+PekOS caches the lists on the hard drive. Opening the window makes no network requests. Your host may ask for permission when you download from a new site.
 
-Откройте `.pek` в "Файлах" или нажмите **С диска** в "Программах" (Ctrl + O). Проверьте содержимое пакета перед установкой. У локального файла нет подписи. Берите программы у авторов, которым доверяете.
+## Offline installation
 
-Начиная с PekOS 1.6, `mkdisk --app` и `task app:pack` сжимают образ D2FS блоками LZ4 по 32 КиБ. Установщик читает блоки по мере обращения и проверяет контрольную сумму каждого. Несжатые пакеты тоже открываются.
+Open a `.pek` file in Files or choose **From disk** in Applications (Ctrl + O). Review the contents before installing. Local packages are unsigned. Use files from authors you trust.
 
-Предел одного пакета составляет 128 МиБ вместе со служебными данными D2FS до сжатия. При установке из сети на HDD должны поместиться загруженный пакет и распакованные файлы. С диска или Shared USB установщик читает пакет прямо с носителя.
+Starting with PekOS 1.6, `mkdisk --app` and `task app:pack` compress [D2FS](D2FS.md) images in 32 KiB LZ4 blocks. The installer reads each block on demand and checks its checksum. It also reads uncompressed packages.
 
-В PekOS 1.5 можно передать приложение в виде исходников. Положите в одну папку `main.lua`, его модули и текстовый `package.app`.
+A package can hold up to 128 MiB **before compression**, including D2FS metadata. For online installation, the hard drive needs space for the download and the extracted files. For installation from a floppy or Shared USB, PekOS reads directly from the removable volume.
+
+Since PekOS 1.5 you can share a Lua application as source. Put `main.lua`, its modules and a plain text `package.app` in one folder.
 
 ```ini
 entry=main.lua
-title=Счётчик
+title=Counter
 ```
 
-[Пример main.lua](../system/examples/dev/counter.lua) открывает окно. В файле сохраните первую строку `-- @window`. Для публикации укажите `requires=pekos>=1.6.0`. Интерпретатор уже есть на системном диске.
+The [Lua example](../system/examples/dev/counter.lua) opens a window. Keep `-- @window` on the first line. For online distribution, add `requires=pekos>=1.6.0`. The interpreter comes with PekOS.
 
-Один `.d2` запускается прямо с дискеты. Программу с ресурсами можно [скопировать целой папкой](DEVELOPMENT.md#передать-программу) в `C:/apps`. Для переноса одним файлом выполните на ПК с Dev
+A single `.d2` file runs straight from a floppy. For an application with resources, [copy its folder](DEVELOPMENT.md#sharing-a-program) to `C:/apps`. To transfer everything in one file, run this on a computer with Dev.
 
 ```bat
 mkdisk --app mayak -o A:/mayak.pek
 ```
 
-На втором ПК хватит PekOS. Установить файл можно и из терминала.
+On the second computer you only need PekOS. You can also install from a terminal.
 
 ```bat
 install A:/mayak.pek
 ```
 
-## Своя программа
+## Packaging your own program
 
-Возьмём [счётчик](../system/examples/desk/counter.c). Его [package.app](../system/examples/publish/counter/package.app) лежит в папке будущего приложения. Для передачи без обновлений достаточно первой строки `entry=counter.d2`.
+Try the [counter](../system/examples/desk/counter.c). Its [package.app](../system/examples/publish/counter/package.app) lives in the application folder. For offline use, only the first line, `entry=counter.d2`, is required.
 
-Для публикации укажите автора, название, версию, минимальную PekOS и адрес выпуска. Выберите постоянный `id`, например `river.counter`. Используйте строчные латинские буквы, цифры, дефис, точку и подчёркивание. Префикс `peka.` занят системой. Настройки храните через [pek_profile](../system/sdk/include/pek_app.h) вне папки поставки.
+For online distribution, set the author, title, version, minimum PekOS version and update URL. Choose a stable ID such as `studio.counter`. Use lowercase ASCII letters, digits, hyphens, dots and underscores. The system reserves the `peka.` prefix. Keep preferences outside the installation folder with [pek_profile](../system/sdk/include/pek_app.h).
 
-Соберите пакет в корне проекта. Нужен [d2cc](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md#сборка).
+Build the package from the repository root with [d2cc](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md#building-the-compiler).
 
 ```sh
 task cc -- system/examples/desk/counter.c --ram 65536 --stack 32768 -o system/examples/publish/counter/counter.d2
-task app:info -- system/examples/publish/counter/counter.d2 --title Счётчик --icon calc
+task app:info -- system/examples/publish/counter/counter.d2 --title Counter --icon calc
 task app:pack -- system/examples/publish/counter -o system/examples/publish/counter.pek
 ```
 
-Для сетевых выпусков один раз создайте ключ Ed25519 через OpenSSL 3. Выберите свободное имя вне репозитория и сохраните резервную копию. Закрытый ключ нужен только для подписи на вашем компьютере.
+For online updates, generate an Ed25519 key once with OpenSSL 3. Use a new file outside the repository and keep a backup. Keep the private key on the signing machine.
 
 ```sh
 openssl genpkey -algorithm ED25519 -out ../studio.pem
 ```
 
-### Один файл программы без своего сайта
+### A single program on GitHub Releases
 
-Для [последнего выпуска на GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) задайте в `package.app` адрес `update=https://github.com/OWNER/REPO/releases/latest/download`. Замените OWNER и REPO, пересоберите пакет и выполните
+Set `update=https://github.com/OWNER/REPO/releases/latest/download` in `package.app` for the [latest GitHub release](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases). Replace OWNER and REPO, rebuild the package and run
 
 ```sh
 task app:publish -- system/examples/publish/counter.pek --key ../studio.pem -o build/single
 ```
 
-Прикрепите `index.bin` и все `app-*.part` из этой папки к одному обычному выпуску. Дайте игроку ссылку `https://github.com/OWNER/REPO/releases/latest/download/index.bin` и отпечаток, который напечатала команда. Для следующего выпуска поднимите `version`, снова соберите пакет и подпишите тем же ключом в пустой каталог.
+Attach `index.bin` and every `app-*.part` file in the output directory to the same regular release. Share `https://github.com/OWNER/REPO/releases/latest/download/index.bin` and the fingerprint printed by the command. For the next release, bump `version`, rebuild and sign with the same key into an empty directory.
 
-### Несколько программ
+### A catalog of programs
 
-В [catalog.json](../system/examples/publish/catalog.json) задайте имя и адрес своего каталога. Для каждой программы добавьте запись в `apps`. Путь `file` считается от JSON. Адрес `update` программы складывается из адреса каталога и `channel`, например `https://example.org/programs/counter`.
+Set the catalog name and URL in [catalog.json](../system/examples/publish/catalog.json). Add one entry to `apps` per program. Resolve `file` relative to the JSON file. The application's `update` URL joins the catalog URL and `channel`, for example `https://example.org/programs/counter`.
 
 ```sh
 task app:publish -- system/examples/publish/catalog.json --key ../studio.pem -o build/site
 ```
 
-Выложите содержимое `build/site` по адресу каталога, сохранив структуру папок. Игроку хватит одной ссылки. В одном каталоге помещается до 48 карточек и 16 КиБ описания.
+Upload the contents of `build/site` to the catalog URL, keeping the directory structure. Share that one URL. A catalog holds up to 48 entries and 16 KiB of metadata.
 
-### Добавить источник в общий список
+### Listing a source
 
-Пришлите PR в [distribution/sources.json](../distribution/sources.json). Добавьте объект с полями `name`, `url` и `key`. Последнее поле содержит открытый ключ из вывода `app:publish`, 64 шестнадцатеричных знака. Для одиночного выпуска укажите ещё `app` со значением `id`. В `url` укажите каталог без `/catalog.bin` или `/index.bin`.
+Open a pull request for [distribution/sources.json](../distribution/sources.json). Add an object with `name`, `url` and `key`. Use the 64 hexadecimal digits of the public key printed by `app:publish`. For a single program, also set `app` to its `id`. Leave `/catalog.bin` or `/index.bin` off the URL.
 
-После публикации списка игроки увидят ваши программы при обновлении каталога. Новые версии по тому же адресу с тем же ключом публикуйте самостоятельно. Если программу нужно передать одному человеку, можно сразу дать ему ссылку.
+Once the list is published, users can refresh the catalog to see your programs. You can publish later versions yourself at the same address with the same key. To share directly, just send the link.
 
-## В терминале
+## Terminal commands
 
-| Команда | Действие |
+| Command | Action |
 | --- | --- |
-| `update --catalog` | Получить свежие списки |
-| `update --cache` | Показать сохранённые списки без сети |
-| `update --sources` | Показать источники |
-| `update --add URL`, `update --remove URL` | Подключить или убрать источник |
-| `install studio.counter` | Установить по идентификатору |
-| `install URL` | Подключить отдельный выпуск и предложить установку |
-| `update --apps` | Проверить доступные версии |
-| `update studio.counter`, `update --all` | Обновить одну программу или все по очереди |
+| `update --catalog` | Refresh the lists |
+| `update --cache` | Show cached entries offline |
+| `update --sources` | List sources |
+| `update --add URL`, `update --remove URL` | Connect or disconnect a source |
+| `install studio.counter` | Install by ID |
+| `install URL` | Add a single release and offer to install it |
+| `update --apps` | Check for updates |
+| `update studio.counter`, `update --all` | Update one application or all of them in turn |

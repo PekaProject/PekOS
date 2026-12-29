@@ -293,7 +293,7 @@ static int istext(lua_State *L) {
   lua_pushboolean(L, 1);
   return 1;
 }
-/* В ширину надписи и буфер desk_item должны поместиться целые символы */
+/* Fit complete characters within both the label width and the desk_item buffer. */
 static int clip(lua_State *L) {
   const char *s = luaL_checkstring(L, 1);
   int width = arg(L, 2), skip = luaL_optint(L, 3, 0);

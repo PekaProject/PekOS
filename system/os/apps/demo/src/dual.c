@@ -1,5 +1,5 @@
 // @fullscreen
-/* Одна панорама на двух видеовыходах. При отключении второго монитора обе половины видны на первом */
+/* Show the whole panorama on the first display if the second disconnects. */
 #include <d2_video.h>
 #include <math.h>
 #include <string.h>

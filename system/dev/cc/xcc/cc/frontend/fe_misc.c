@@ -867,7 +867,7 @@ bool check_funcend_return(Stmt *stmt) {
 //
 
 bool satisfy_inline_criteria(const VarInfo *varinfo) {
-  // Размер функции ограничен в D2IR. Вызываем inline-функции обычным способом
+  // D2IR limits function size. Keep inline functions as ordinary calls.
   (void)varinfo;
   return false;
 }

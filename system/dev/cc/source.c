@@ -1,4 +1,4 @@
-/* Препроцессор пишет в память. На HDD нет ни временного файла, ни записи на каждый токен */
+/* Preprocess in memory to avoid a disk write per token. */
 #include "source.h"
 #include <stdio.h>
 #include <stdlib.h>

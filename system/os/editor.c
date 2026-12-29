@@ -1,4 +1,4 @@
-/* Строчный редактор UTF-8. F2 публикует новый файл одной операцией D2FS */
+/* F2 commits the UTF-8 document in one D2FS operation. */
 #include "system.h"
 #include <d2_document.h>
 #include <d2_build.h>

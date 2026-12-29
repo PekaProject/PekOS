@@ -1,4 +1,4 @@
-"""Проверка драйвера d2cc, перевода LLVM IR и выполнения программ из C."""
+"""Test the d2cc driver, LLVM IR translation and execution of C programs."""
 
 import argparse
 import os
@@ -162,7 +162,7 @@ def programs(files=False):
         if kind == "mixed":
             for level in (0, 2, 3):
                 fixture(f"{name}-{level}", values, path, f"-O{level}")
-            # Оставляем ровно постоянную часть кадра, без места под VLA
+            # Leave exactly enough space for the fixed frame, with none left for the VLA.
             size = re.search(r"^main .*стек (\d+)", text, re.M)
             if not size:
                 raise SystemExit("В листинге нет размера кадра")
@@ -193,7 +193,7 @@ def save_cases(rows):
 
 
 def formats():
-    # Пути с пробелами и кириллицей проходят через драйвер и запуск Clang
+    # Pass spaces and Cyrillic path names through both the driver and Clang.
     directory = WORK / "сборка C"
     directory.mkdir(exist_ok=True)
     source = directory / "вход.c"
@@ -240,7 +240,7 @@ def formats():
 
 
 def library():
-    # Неразрешённые ссылки сохраняются в объекте до окончательной сборки
+    # Keep unresolved references in the object until the final link.
     src = WORK / "library.c"
     src.write_text(
         '#include <string.h>\nint main(void){return (int)strlen("guest");}\n',

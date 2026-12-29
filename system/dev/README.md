@@ -1,91 +1,93 @@
 # Peka Dev
 
-На [диске DEV](../../docs/DEVELOPMENT.md) компилятор, линковщик и Lua работают внутри PekOS. Их можно запустить и на компьютере, где не установлен Clang.
+English · [Русский](README.ru.md)
 
-В `cc.d2` препроцессор и разбор C взяты из XCC. Генератор кода пишет объектные файлы D2O1, а `ld.d2` собирает из них программу D2IR. Таблица инструкций для генератора строится из [isa.lua](https://github.com/PekaProject/D2/blob/main/core/vm/isa.lua) при подготовке диска SRC.
+The [Dev tools](../../docs/DEVELOPMENT.md) run inside PekOS. You can use the compiler, linker and Lua on a computer without Clang.
 
-Для сборки вне игры есть [d2cc](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md).
+`cc.d2` uses the XCC preprocessor and C parser. The backend writes D2O1 objects and `ld.d2` links them into a D2IR program. Preparing the SRC disk generates the instruction table from [isa.lua](https://github.com/PekaProject/D2/blob/main/core/vm/isa.lua).
 
-## Как собираются диски
+For builds on the host, use [d2cc](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md).
 
-Из корня репозитория запустите `task dev:build`. Нужны зависимости [d2cc](../../README.md), Python, LuaJIT и C-компилятор хоста для утилиты томов. Сборка не обращается в сеть. [development.py](../tools/development.py) собирает начальный CC через d2cc. Этот CC загружается в PekOS и сам создаёт `LIBC.A` из исходников [SDK](https://github.com/PekaProject/D2/tree/main/core/sdk/libc). Остальные стартовые инструменты собирает d2cc. В игре пересборка или распаковка при входе в мир не нужна.
+## Building the disks
 
-[dev_sources.py](../tools/dev_sources.py) выпускает обычные проекты для диска SRC. Описание целевых программ у внешней и внутренней сборки общее в [system.py](../tools/system.py). Файлы больше предела редактора делятся по строкам на части. В госте исходники ресурсов открыты как текст. Список для LD можно передать как `@имя.lst`. Программы читают параметры из канала PekOS, без запуска оболочки хоста.
+Run `task dev:build` from the repository root. You'll need the [d2cc dependencies](../../README.md), Python, LuaJIT and a host C compiler for the volume tool. Once `task deps` has fetched the pinned sources, the build can run offline. [development.py](../tools/development.py) builds the first CC with d2cc. This CC runs under PekOS and creates `LIBC.A` from the [SDK sources](https://github.com/PekaProject/D2/tree/main/core/sdk/libc). The remaining bootstrap tools are built by d2cc.
 
-При выпуске ОС или собственных программ результат сначала записывается во временный файл на том же диске. Успешная запись завершается одной операцией замены каталога D2FS. Если отказали компиляция или линковка, предыдущий результат сохраняется. Обрывы питания проверяются отдельно от отмены команды. [Подробности D2FS](../../docs/D2FS.md)
+[dev_sources.py](../tools/dev_sources.py) prepares projects for the SRC disk. Host and guest builds share target definitions in [system.py](../tools/system.py). Files larger than the editor limit split at line boundaries. You can edit resource sources as text in the guest. Pass a list to LD as `@name.lst`. Programs read arguments through PekOS without invoking a host shell.
 
-## C и линковка
+The compiler and linker write a temporary file on the same volume as the output. When the write succeeds, a single [D2FS](../../docs/D2FS.md) operation replaces the directory entry. A failed build leaves the previous result intact. Power loss and command cancellation have separate checks.
 
-[front.c](cc/front.c) задаёт ILP32, заголовки и встроенные функции. Препроцессор работает с памятью, без промежуточного файла в D2FS. [gen.c](cc/gen.c) обходит дерево, [emit.c](cc/emit.c) ведёт регистры и кадр, [invoke.c](cc/invoke.c) готовит вызовы. Локальные скаляры, у которых не берут адрес, могут жить в регистрах. Адресуемые данные и временные копии располагаются в проверяемом стеке. Единица компиляции использует арену памяти до завершения процесса.
+## C and linking
 
-- `cc -E` выдаёт результат препроцессора. `-I` добавляет путь, `-D` задаёт макрос, `-U` его снимает. Установленные заголовки находятся в `C:/apps/dev/include`
-- `cc -c` собирает один файл C. Без `-c` можно добавить готовые объектные файлы или библиотеки. `ld -r` объединяет модули в архив. По умолчанию подключается `C:/apps/dev/lib/LIBC.A`. Для своей библиотеки есть `--lib`, для сборки без стандартной библиотеки `-nostdlib`
-- `--ram` и `--stack` принимают объём в байтах. `--map` записывает карту символов. `--kind`, `--title` и `--icon` задают запись D2AP. Для одиночного файла достаточно начальной строки `// @window` или `// @fullscreen`. Значение `--kind` имеет приоритет
-- Точка входа `int main(void)`. Для аргументов служит `d2_arguments`. Стек и память описаны в [ABI](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md). Длинное целое передаётся младшим и старшим словом, результат в 64 бита или структура возвращается через дополнительный первый аргумент. У вариативной функции есть адрес упакованных дополнительных аргументов. Косвенный вызов использует сигнатуру `calli`
-- Это подмножество C для Peka. В частности, проект не обещает полноту C11, массивы переменной длины и расширения Clang. Слишком сложное выражение может исчерпать 64 регистра, функция ограничена 4096 командами. Большие функции лучше делить. Заголовки для гостевого CC и для Clang различаются там, где зависят от реализации компилятора
+[front.c](cc/front.c) sets up ILP32, headers and built-ins. The preprocessor runs in memory. [gen.c](cc/gen.c) walks the syntax tree, [emit.c](cc/emit.c) manages registers and frames, and [invoke.c](cc/invoke.c) prepares calls. Local scalars can stay in registers when no code takes their address. Addressable data and temporary copies go on the checked stack. The translation unit keeps its memory arena until process exit.
 
-### Формат D2O1
+- `cc -E` prints preprocessed output. `-I` adds a search path, `-D` defines a macro and `-U` undefines it. Installed headers live in `C:/apps/dev/include`.
+- `cc -c` compiles one C file. Without `-c`, you can add objects or libraries. `ld -r` combines modules into an archive. The default library is `C:/apps/dev/lib/LIBC.A`. Use `--lib` for your own or `-nostdlib` to omit the standard library.
+- `--ram` and `--stack` take bytes. `--map` writes a symbol map. `--kind`, `--title` and `--icon` set the D2AP record. For a single source, start with `// @window` or `// @fullscreen`. An explicit `--kind` takes precedence.
+- The entry point is `int main(void)`. Read arguments with `d2_arguments`. The [ABI](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md) describes the stack and memory. A 64-bit integer travels as low and high words. A hidden first argument carries the destination for a 64-bit or structure result. Variadic functions receive the address of packed extra arguments. Indirect calls use the `calli` signature.
+- CC accepts a subset of C. Don't assume full C11, variable-length arrays or Clang extensions. Complex expressions can exhaust 64 registers. Split functions larger than 4096 instructions. Headers that rely on compiler details differ between CC and Clang.
 
-Последовательность байтов с младшим байтом первым. Строка заканчивается нулём. Пустое имя завершает модуль. Архив `.a` состоит из полных модулей подряд. Такой `.o` нельзя смешивать с LLVM bitcode внешнего d2cc или с системным архивом хоста.
+### D2O1 format
 
-| Поле | Содержимое |
+Values are little-endian. Strings end in a zero byte. An empty name ends a module. An `.a` archive concatenates complete modules. These `.o` files are incompatible with d2cc LLVM bitcode and host library archives.
+
+| Field | Contents |
 | --- | --- |
-| Начало модуля | Четыре байта `D2O1` |
-| Секция | Имя символа, 8 бит признаков, три числа по 32 бита - размер в ОЗУ, размер в файле, число ссылок |
-| Тело | Данные с отброшенным нулевым хвостом или одна функция в кодировке D2IR |
-| Ссылка | Смещение в теле, 32 бита, затем имя. Установленный старший бит задаёт замену 16-битного номера функции. Иначе адрес прибавляется к существующему 32-битному значению |
-| Конец модуля | Один нулевой байт вместо следующего имени |
+| Start | Four bytes `D2O1` |
+| Section | Symbol name, 8 flag bits, three 32-bit quantities for RAM size, file size and reference count |
+| Body | Data with trailing zeros removed or one D2IR function |
+| Reference | 32-bit offset in the body followed by a name. If the high bit is set, replace a 16-bit function number. Otherwise add the address to the existing 32-bit value |
+| End | A zero byte in place of the next name |
 
-[Признаки](object.h) от младшего бита - код, локальное имя, область экрана, требование v3, требование v4, слабое определение. [LD](ld/link.c) читает секции, обходит зависимости от `main`, назначает номера функций, размещает инициализированные данные и нулевые секции. Локальная ссылка разрешается прежде всего в своём модуле. Недостающий символ или два сильных определения останавливают сборку. Служебные ссылки `@heap`, `@space` и `@limit` дают начало кучи, доступный размер и верх ОЗУ. В итоговый D2IR входят только достижимые секции. Объектные файлы не передаются в VM. У готовой программы обычные проверки загрузчика.
+[Flags](object.h) from the low bit up mark code, a local name, screen memory, a v3 requirement, a v4 requirement and a weak definition. [LD](ld/link.c) reads sections, follows dependencies from `main`, assigns function numbers and places initialized and zero-filled data. A local reference resolves in its own module first. An unresolved symbol or two strong definitions stop the build. `@heap`, `@space` and `@limit` give the heap base, available size and top of RAM. Only reachable sections enter the final D2IR image. The VM loads that image with the usual checks. It never reads the object files.
 
 ## Lua
 
-В PekOS 1.5 есть Lua 5.1.5. По команде `main.lua` система запускает `bin/lua.d2` и передаёт ему путь к исходнику. Процессу выделяется 1536 КиБ. На диске достаточно хранить исходник, модули и ресурсы.
+PekOS has included Lua 5.1.5 since version 1.5. Running `main.lua` starts `bin/lua.d2` with the source path and a 1,536 KiB process. Keep the source, modules and resources on disk.
 
-В Dev команда `lua main.lua -o main.d2` собирает автономную программу. [pack.c](lua/pack.c) копирует среду из запущенного инструмента и добавляет сериализованный код до 256 КиБ. Процессу выделяется 4 МиБ. Загружаемые модули и файлы данных надо переносить отдельно.
+In Dev, `lua main.lua -o main.d2` builds a standalone program. [pack.c](lua/pack.c) copies the runtime from the running tool and adds up to 256 KiB of serialized code. The resulting program gets 4 MiB. Transfer modules and data files separately.
 
-[loop.c](lua/loop.c) переводит числовые циклы `for` в дополнительные функции D2IR. Поддерживаются арифметика, смена знака, сравнение с одной условной записью и чтение чисел из массива по переменному индексу. На дырке, дробном индексе или неподходящем типе выполнение возвращается к началу цикла Lua. Промежуточные значения остаются в регистрах до успешного выхода. Записи в таблицы и вызовы функций исполняет интерпретатор.
+[loop.c](lua/loop.c) translates numeric `for` loops into extra D2IR functions. It handles arithmetic, negation, comparisons with one conditional assignment and numeric array reads at a variable index. A hole, fractional index or unexpected type restarts the loop in Lua. Intermediate values stay in registers until successful exit. The interpreter handles table writes and function calls.
 
-На образ приходится до 64 ускоренных циклов. В теле цикла может быть до 128 инструкций Lua, в функции D2IR до 64 регистров. Параметр `--plain` отключает перевод. При запуске исходника без сборки перевода тоже нет.
+An image can accelerate up to 64 loops. Each loop body can contain up to 128 Lua instructions. A D2IR function has up to 64 registers. Pass `--plain` to disable translation. Running source directly also skips it.
 
-Аргументы доступны как `arg` и `...`. Работают базовые функции, корутины, `table`, `string`, файловый ввод и вывод и подмножество `math`. В `os` есть `clock`, `time`, `remove`, `rename` и `exit`. `require` сначала проверяет папку скрипта или собранного файла .d2. Дальше ищет `?.lua`, `?/init.lua` и `C:/lib/?.lua`. Динамические библиотеки хоста, запуск внешних процессов, отладочная библиотека и загрузка чужого двоичного кода Lua не предоставляются.
+Read arguments through `arg` and `...`. The runtime provides base functions, coroutines, `table`, `string`, file I/O and part of `math`. The `os` module exposes `clock`, `time`, `remove`, `rename` and `exit`. `require` checks the directory of the script or compiled `.d2` first, then `?.lua`, `?/init.lua` and `C:/lib/?.lua`. Host libraries, external processes, the debug library and loading arbitrary binary Lua chunks are unavailable.
 
-### Гостевой SDK Lua
+### Guest Lua SDK
 
-[Реализация](lua/sdk.c) · [Модуль net](lua/network.c) · [Сеть на C и Lua](https://github.com/PekaProject/VoxelCore/blob/main/docs/NETWORK.md#программы-на-c-и-lua) · [Пример окна](../examples/dev/counter.lua) · [Музыка и видео](../examples/dev/notes.lua)
+[Implementation](lua/sdk.c) · [net](lua/network.c) · [Network calls in C and Lua](../../docs/SDK.md#networking) · [Window example](../examples/dev/counter.lua) · [Sound and video](../examples/dev/notes.lua)
 
-| Вызов | Результат |
+| Call | Result |
 | --- | --- |
-| `d2.millis()`, `d2.sleep(ms)` | Время и задержка в миллисекундах |
-| `d2.key()`, `d2.keys()`, `d2.mouse()` | Ввод. Для события мыши возвращаются x, y, кнопки, колесо |
-| `d2.clear(rgb)`, `d2.rect(x,y,w,h,rgb)`, `d2.present()` | Кадр 320×200. Цвет `0xRRGGBB` |
-| `d2.command_key(code)` | Привести код команды для русской раскладки к латинской клавише. Печатный текст читайте через `d2.key()` без преобразования |
-| `d2.mic_open()`, `d2.mic_info()` | Запросить [вход PCM](https://github.com/PekaProject/Computer/blob/main/docs/DEVICES.md#вход-pcm), опросить частоту, число каналов и пропущенных кадров. Частота 0 означает ожидание разрешения |
-| `d2.mic_read(n)`, `d2.mic_close()` | Получить до n кадров S16LE в строке, закрыть вход. Проверяйте отрицательные коды ошибок |
-| `d2.note(pitch,ms,volume)` | Нота FM. Номер и громкость от 0 до 127, громкость по умолчанию 80 |
-| `desk.begin(title,w,h[,flags])` | Новое описание окна. Ширина 160-628, высота 48-338. Можно сложить флаги `desk.ON_CLOSE`, `desk.ON_FOCUS`, `desk.TRACK`, `desk.DIRTY` |
-| `desk.label(x,y,text,color)`, `desk.button(id,x,y,w,text)`, `desk.rect(x,y,w,h,color)` | Элементы окна в палитре PekOS |
-| `desk.show()`, `desk.poll()` | Передать окно, получить событие, значение и координаты. В простое вызывайте `d2.sleep` |
-| `desk.add(kind,id,x,y,w,h,text,color)` | Подпись, фон или другой элемент из [desk.h](../sdk/include/desk.h). Константы доступны без префикса DESK_, например `desk.CAPTION` |
-| `desk.control(kind,id,x,y,w,text,value)`, `desk.resize(minw,minh)` | Элемент с состоянием и минимальный размер окна |
-| `desk.clip(text,cols,skip)`, `desk.lines(text)`, `desk.istext(bytes)` | Обрезать надпись по границам UTF-8, узнать число строк, проверить текст |
-| `desk.bitmap(x,y,w,h,cols,rows,bytes,illustration)` | Показать окно с растром вместо `desk.show()`. Один байт палитры на пиксель, всего до 65536 байт |
-| `desk.ask(kind,title,initial)` | Диалоги ALERT, CONFIRM, PROMPT, OPEN и SAVE. Возвращает текст или nil и код ответа |
-| `desk.changes(question)` | Сохранить правки (1), отбросить (0) или отменить действие (-1) |
-| `desk.text(x,y,w,h,body[,opts])` | Показать окно с видимой частью текста до 24575 байт UTF-8. В `opts` выделение `[first,last)` задаётся в байтах от нуля, `caret_x` и `caret_y` в ячейках, `scroll` и `total` в строках |
-| `desk.open(path)`, `desk.launch(program,args)`, `desk.terminal(command)` | Действия по нажатию клавиши или кнопки в окне |
-| `pek.resource(name)`, `pek.profile(id,name,create)` | Ресурсы и настройки. [Справочник модуля pek](../../docs/SDK.md) |
-| `json.decode(s)`, `json.isarray(t)` | [Разбор JSON](lua/json.c) до 256 КиБ и 12288 узлов. Массивы с единицы, null хранится как `json.null`. При ошибке формата вернутся nil и описание |
+| `d2.millis()`, `d2.sleep(ms)` | Time and delay in milliseconds |
+| `d2.key()`, `d2.keys()`, `d2.mouse()` | Input. Mouse events give x, y, buttons and wheel |
+| `d2.clear(rgb)`, `d2.rect(x,y,w,h,rgb)`, `d2.present()` | 320×200 frame. Colors use `0xRRGGBB` |
+| `d2.command_key(code)` | Map a shortcut from a Russian layout to the Latin key. Keep the original `d2.key()` result for text input |
+| `d2.mic_open()`, `d2.mic_info()` | Request [PCM input](https://github.com/PekaProject/Computer/blob/main/docs/DEVICES.md#pcm-input), check sample rate, channel count and dropped frames. Rate 0 means permission is pending |
+| `d2.mic_read(n)`, `d2.mic_close()` | Receive up to n S16LE frames as a byte string, close the input. Check for negative error codes |
+| `d2.note(pitch,ms,volume)` | FM note. Pitch and volume range from 0 to 127. Default volume 80 |
+| `desk.begin(title,w,h[,flags])` | Start a window description. Width 160-628, height 48-338. Add flags `desk.ON_CLOSE`, `desk.ON_FOCUS`, `desk.TRACK` and `desk.DIRTY` as needed |
+| `desk.label(x,y,text,color)`, `desk.button(id,x,y,w,text)`, `desk.rect(x,y,w,h,color)` | Draw controls in the PekOS palette |
+| `desk.show()`, `desk.poll()` | Send a window, poll for an event, value and coordinates. Call `d2.sleep` while idle |
+| `desk.add(kind,id,x,y,w,h,text,color)` | Add a label, background or other item from [desk.h](../sdk/include/desk.h). Omit the `DESK_` prefix for constants, for example `desk.CAPTION` |
+| `desk.control(kind,id,x,y,w,text,value)`, `desk.resize(minw,minh)` | Add a stateful control, set the minimum window size |
+| `desk.clip(text,cols,skip)`, `desk.lines(text)`, `desk.istext(bytes)` | Clip at UTF-8 boundaries, count lines, validate text |
+| `desk.bitmap(x,y,w,h,cols,rows,bytes,illustration)` | Present the window with an image in place of `desk.show()`. One palette byte per pixel, up to 65,536 bytes |
+| `desk.ask(kind,title,initial)` | Show an ALERT, CONFIRM, PROMPT, OPEN or SAVE dialog. Returns text or `nil` and a response code |
+| `desk.changes(question)` | Save changes (1), discard (0) or cancel (-1) |
+| `desk.text(x,y,w,h,body[,opts])` | Present up to 24,575 visible UTF-8 bytes. In `opts`, selection `[first,last)` uses zero-based byte offsets, `caret_x` and `caret_y` use cells, `scroll` and `total` use lines |
+| `desk.open(path)`, `desk.launch(program,args)`, `desk.terminal(command)` | Request an action in response to a key or button press in the window |
+| `pek.resource(name)`, `pek.profile(id,name,create)` | Resources and settings. See [pek](../../docs/SDK.md) |
+| `json.decode(s)`, `json.isarray(t)` | [Decode JSON](lua/json.c) up to 256 KiB and 12,288 nodes. Arrays start at 1. Null is `json.null`. On malformed input returns `nil` and a description |
 
-Для окна на Lua поставьте `-- @window` в первую строку, для полноэкранного приложения `-- @fullscreen`. Запускайте файл через меню "Запустить" в "Файлах", по имени из терминала или укажите его в `package.app`.
+For a windowed program put `-- @window` on the first line. Use `-- @fullscreen` for a fullscreen program. Choose Run in Files, type the file name in a terminal or set it as the entry point in `package.app`.
 
-Для события `"key"` вызов `desk.poll()` возвращает имя события, код клавиши и два числа для Ctrl и Shift. Сравнивайте их с 1 явно. В Lua число 0 в условии считается истиной.
+For a `"key"` event, `desk.poll()` returns the event name, key code and two numbers for Ctrl and Shift. Compare each to 1 explicitly. Zero is truthy in Lua.
 
-## Происхождение исходников
+## Upstream sources
 
-| Компонент | Основа и лицензия | SHA-256 исходного архива |
+| Project | Version and changes | Original archive SHA-256 |
 | --- | --- | --- |
-| [XCC](https://github.com/tyfkda/xcc/tree/231c05bd02934058f3906039cee1100980abe19d) | Версия `231c05bd02934058f3906039cee1100980abe19d`, [MIT](cc/xcc/LICENSE). Включены изменённые части разбора, препроцессора и общих функций | `60f2127b33f96145127d4e6df7b142532d5ffbc0d501092493a772f60de5cce9` |
-| [Lua](https://www.lua.org/ftp/) | Lua 5.1.5, [лицензия](https://github.com/PekaProject/D2/blob/main/core/lua/COPYRIGHT). Изменены ввод и вывод, библиотеки, обработка ошибок и вызов числовых циклов. Загрузчик файлов пропускает метку UTF-8 в начале исходника | `2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333` |
+| [XCC](https://github.com/tyfkda/xcc/tree/231c05bd02934058f3906039cee1100980abe19d) | Revision `231c05bd02934058f3906039cee1100980abe19d`, [MIT](cc/xcc/LICENSE). Includes modified parser, preprocessor and utility code | `60f2127b33f96145127d4e6df7b142532d5ffbc0d501092493a772f60de5cce9` |
+| [Lua](https://www.lua.org/ftp/) | Lua 5.1.5, [license](https://github.com/PekaProject/D2/blob/main/core/lua/COPYRIGHT). Changes to I/O, libraries, error handling and numeric loops. The loader skips an initial UTF-8 BOM | `2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333` |
 
-Лицензии входят и в пак. Внешним архивам соответствуют исходные контрольные суммы до локальных изменений.
+The distribution includes both licenses. Checksums cover the original archives before local changes.

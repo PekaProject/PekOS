@@ -1,4 +1,4 @@
-/* Нативный эталон для небольших программ, читающих кнопки */
+/* Native reference for programs that read keys */
 #include <stdio.h>
 #include <stdlib.h>
 #include "d2.h"

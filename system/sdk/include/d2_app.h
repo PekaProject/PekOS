@@ -3,8 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Необязательная запись в зарезервированной странице d2cc, без новых прав для
- * программы */
+/* Optional metadata in the page reserved by d2cc. It grants no permissions. */
 enum { D2_CONSOLE, D2_WINDOW, D2_FULLSCREEN, D2_TOOL };
 enum {
   D2_APP_PROGRAM,
@@ -69,7 +68,6 @@ static inline int d2_source_kind(FILE *f) {
   while (*p == ' ' || *p == '\t')
     p++;
 
-  // C или Lua коммент
   if (strncmp(p, "//", 2) && strncmp(p, "--", 2))
     return D2_CONSOLE;
 

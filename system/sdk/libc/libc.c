@@ -7,7 +7,7 @@
 #include <d2fs.h>
 #include <d2_os.h>
 
-/* У процесса нет доступа к переменным окружения хоста */
+/* A process cannot read the host's environment. */
 char *getenv(const char *key) {
     static char home[] = ".";
     static char values[4][256];
@@ -43,7 +43,7 @@ int fscanf(FILE *restrict stream, const char *restrict format, ...) {
         stream->error = 1;
         return fail(ENOSYS);
     }
-    /* Формат может захватить несколько строк. Для fscanf нужен непрерывный диапазон */
+    /* A format may span several lines. Keep the input contiguous for fscanf. */
     if (stream->disk && !stream->scan) {
         size_t pos=stream->pos;
         stream->scan=malloc(stream->extent);

@@ -1,4 +1,4 @@
-/* Один поток UTF-8 и ANSI для консоли и окна. Границы записей произвольны */
+/* Both terminals consume the same UTF-8 and ANSI stream. A write can end anywhere. */
 #include "tty.h"
 
 enum { TEXT, ESC, CSI, SKIP_CSI, STRING, STRING_ESC, CHARSET };
@@ -84,7 +84,7 @@ static void sgr(Terminal *t) {
     }
 }
 
-/* При перезаписи любой части широкого знака убираем и вторую половину */
+/* Overwriting either cell of a wide glyph clears both. */
 void term_put(d2_cell *line,int x,int width,unsigned ch,int n,unsigned fg,unsigned bg) {
     if (!n) {
         if (!x || x>width) return;
@@ -133,7 +133,7 @@ static void csi(Terminal *t,int command,int fg,int bg) {
     }
 }
 
-/* Строковые команды терминала не передаём за пределы гостя. Память под их текст не выделяется */
+/* Discard terminal string commands inside the guest without buffering their payload. */
 static void control(Terminal *t,int c,int fg,int bg) {
     if (c==24 || c==26) { t->state=TEXT; return; }
     if (t->state==STRING || t->state==STRING_ESC) {

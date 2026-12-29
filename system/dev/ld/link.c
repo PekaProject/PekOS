@@ -1,4 +1,4 @@
-/* Порядок обхода зависимостей задаёт номера функций, независимо от адресов компилятора */
+/* Assign function IDs in dependency order so compiler addresses can't affect the output. */
 #include "object.h"
 #include <d2_app.h>
 
@@ -69,7 +69,7 @@ static void read_object(Input *input,unsigned *id) {
                 s->refs=refs;
                 s->data=p;
                 s->fix=p+n;
-                /* Локальные ссылки в глобальной функции разрешаем в её модуле */
+                /* Resolve local references in the defining module, even for an exported function. */
                 s->owner=unit;
             }
             p+=n;

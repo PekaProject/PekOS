@@ -1,6 +1,6 @@
 #include "gen.h"
 
-/* Если старшие слова различны, знак учитываем только для них */
+/* Only the high words need a signed comparison. */
 int compare(int kind,int a,int b,Type *t,int yes) {
     if (kind==EX_GT || kind==EX_LE) {
         int swap=a; a=b; b=swap;
@@ -136,7 +136,7 @@ int convert(int src,Type *from,Type *to) {
 }
 
 static void shift(int op,int r,int a,int b) {
-    /* У двух половин сдвига на 32 разный смысл. Отдельно обходим случай n=0 */
+    /* Handle n == 0 separately to avoid shifting a word by 32. */
     int boundary=icon(32),x=integer();
     int big=emit(OP_BGEU,b,boundary,0);
     int left=op==OP_SHL;

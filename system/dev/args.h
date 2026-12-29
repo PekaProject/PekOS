@@ -3,7 +3,7 @@
 #include <d2_os.h>
 #include "object.h"
 
-/* Те же кавычки и разделители каталогов для команд и файлов параметров */
+/* Use the same quoting and path separators in commands and response files. */
 static inline int arguments(char *p,char **argv,int capacity,int paths) {
     int argc=0;
     while (*p) {

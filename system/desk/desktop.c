@@ -443,7 +443,7 @@ int shell_power(int action) {
     return 0;
 }
 
-/* Сначала даём каждому редактору обработать очередь клавиш и предложить запись */
+/* Give every editor a chance to process pending input and prompt for a save. */
 static void end_session(void) {
     if (!leaving || modal()) { close_start=now; return; }
     if (closing) {
@@ -637,7 +637,7 @@ static void draw(void) {
         clip(0,0,W,BAR);
     }
     clip(0,0,W,H);
-    /* Простое перемещение окон не затрагивает полосу задач */
+    /* Moving a window leaves the taskbar clean. */
     if (dirty || !moved) taskbar(active);
     drop_draw();
     if (file_menu) file_menu_draw();

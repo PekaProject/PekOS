@@ -3,7 +3,7 @@
 #include <desk.h>
 #include <pek_file.h>
 
-/* 1 - запись подготовлена, 0 - отмена, отрицательное значение - ошибка */
+/* Return 1 when ready to write, 0 on cancellation or a negative error. */
 static inline int desk_save_target(char *target,const char *file,const char *suggest,int ask,
                                     unsigned *serial,const void *original,int length,void *buffer) {
     if (ask || !*file) {

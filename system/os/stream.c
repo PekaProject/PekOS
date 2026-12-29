@@ -1,4 +1,4 @@
-/* Оболочка принимает вывод порциями и отвечает на запросы ввода до завершения процесса */
+/* Drain output and service input requests until the child exits. */
 #include "system.h"
 #include "commands.h"
 

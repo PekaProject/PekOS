@@ -1,4 +1,4 @@
-/* Каждый документ живёт в собственном процессе. В окно уходит только видимый текст */
+/* Each document runs in its own process. Send only the visible text to the window. */
 #include <desk_file.h>
 #include <d2_document.h>
 #include <d2_build.h>
@@ -24,7 +24,7 @@ void highlight(const char *text,unsigned char *colors,int lua);
 enum { CODE=0 };
 #endif
 static int width=CODE?505:476,height=248;
-/* История хранит только изменённые фрагменты. Замена всего документа тоже помещается */
+/* Store deltas so even a full-document replacement fits in the undo history. */
 typedef struct { int offset,at,removed,inserted,caret,mark; } Change;
 enum { HISTORY=128 };
 static Change changes[HISTORY];
@@ -89,7 +89,7 @@ static int encoded_length(void) {
     return bom+doc.len+(crlf?doc.lines-1:0);
 }
 
-/* Для сверки при сохранении original хранит исходные байты, включая BOM и CRLF */
+/* Compare against the original bytes on save, including BOM and CRLF. */
 static int unchanged(void) {
     if (encoded_length()!=length) return 0;
     if (!crlf) return !memcmp(doc.text,original+bom,doc.len);
@@ -433,7 +433,7 @@ static int action(int k) {
     return 0;
 }
 
-/* Команды меню используют те же обработчики, что и сочетания клавиш */
+/* Menus and shortcuts share command handlers. */
 static const struct { const char *label; int x,w; } tabs[]={
     {"Файл",0,47},{"Правка",48,61},{"Поиск",110,54},{"Вид",165,41},{"Код",207,42}
 };

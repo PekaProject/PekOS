@@ -1,17 +1,16 @@
-# Библиотека C
+# C library
 
-`task --dir ../D2 cc` и `task cc` используют разные варианты libc. Если для вашей программы достаточно вычислений и вывода текста, подойдёт первый. Для работы с файлами в PekOS нужен второй.
+English · [Русский](ru/LIBC.md)
 
-## Сборка
+For computation and byte output through port 1, use `task cc` in D2 with the [base library](https://github.com/PekaProject/D2/blob/main/core/sdk/standalone/libc.c). For files and system calls, run `task cc` in PekOS to use the [extended library](../system/sdk/libc/libc.c).
 
-- В [независимом D2 SDK](https://github.com/PekaProject/D2/blob/main/core/sdk/standalone/libc.c) доступны память, строки, математика, форматирование, вывод байтов через порт 1. `task --dir ../D2 cc` использует этот профиль
-- В [профиле PekOS](../system/sdk/libc/libc.c) к общим функциям добавлены файловые потоки и вызовы системы. `task cc` использует этот профиль
+## Building
 
-`task deps` собирает оба варианта для `i386-unknown-none`. В монорепозитории каталог `build/compiler/sdk` содержит заголовки ПК и ОС, каталог `build/compiler/d2-sdk` содержит базовые [заголовки](https://github.com/PekaProject/D2/tree/main/core/sdk/include) и вариант без ОС. В каждом есть `libc.bc` и компактный `libc-int.bc`. Для `stdarg.h`, `limits.h`, `stdint.h` и `stddef.h` используются заголовки Clang в автономном режиме. Для нативных проверок в путь поиска добавляются корни `core/sdk/` и `computer/sdk/`, так что стандартные заголовки хоста остаются на месте.
+`task deps` checks out the revisions in `peka.lock`. On first build, `task cc` prepares both variants for `i386-unknown-none`. The computer and OS headers go in `build/compiler/sdk`. The [base headers](https://github.com/PekaProject/D2/tree/main/core/sdk/include) and the library without OS support go in `build/compiler/d2-sdk`. Each includes `libc.bc` and the smaller `libc-int.bc`. The compiler takes `stdarg.h`, `limits.h`, `stdint.h` and `stddef.h` from Clang in freestanding mode. Native checks add `core/sdk/` and `computer/sdk/` to the search path so the host's standard headers stay in place.
 
-`d2cc -c` сохраняет внешние ссылки. При создании `.d2` драйвер сначала связывает переданные пользователем модули. Затем подбирает недостающие функции из `libc.bc` и их зависимости через `llvm::Linker::Flags::LinkOnlyNeeded`. `-nostdlib` отключает этот шаг. Встроенные операции D2IR и вызовы `d2_sys` работают независимо от него.
+`d2cc -c` keeps external references. When producing a `.d2` file the driver links user modules first, then imports missing functions and their dependencies from `libc.bc` through `llvm::Linker::Flags::LinkOnlyNeeded`. Use `-nostdlib` to skip the second step. D2IR built-ins and `d2_sys` work either way.
 
-Пример программы, которую можно собрать командой `task cc -- example.c -o build/example.d2` и запустить через `task run -- build/example.d2`.
+Save this as `example.c`, compile with `task cc -- example.c -o build/example.d2` and run `task run -- build/example.d2`.
 
 ```c
 #include <stdio.h>
@@ -27,43 +26,43 @@ int main(void) {
 }
 ```
 
-## Функции библиотеки
+## Library functions
 
-| Часть | Возможности и границы |
+| Area | Support and limits |
 | --- | --- |
-| [Память, строки и символы](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/bytes.inc) | `memcpy`, `memmove`, `memset`, `memcmp`, `memchr`, длина, копирование и сравнение строк, поиск подстроки, `strcasecmp`, классификация и регистр ASCII. Групповые операции используют `move` и `fill` с учётом бюджета |
-| [Преобразования](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/numbers.inc) | `atoi`, `atol`, `strtol` и `strtoul` для 32-битных чисел с основаниями 2-36 и автоопределением, `abs`, `labs`, `sqrt`, `fabs`, `rand` и `srand`. Для `getenv("HOME")` определён гостевой каталог `.`, остальные имена отсутствуют |
-| [Числа](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/numbers.inc) | `strtod`, `atof`, дробная часть и десятичная степень. Накопление до 16 значащих цифр. Корректное округление произвольной длинной строки не гарантируется. Без шестнадцатеричной записи, `inf` и `nan` |
-| [Математика](https://github.com/PekaProject/D2/blob/main/core/sdk/include/math.h) | `sqrt fabs sin cos tan atan atan2 pow floor ceil`. Углы в радианах |
-| [Переходы](https://github.com/PekaProject/D2/blob/main/core/sdk/include/setjmp.h) | `jmp_buf` на 528 байт, `setjmp` и `longjmp` внутри активной цепочки вызовов. Указатель стека C восстанавливается вместе с регистрами |
-| [Куча](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/heap.inc) | `malloc`, `calloc`, `realloc` и `free`. Выравнивание 16 байт, первый подходящий блок, разделение и слияние соседей. При нехватке места возвращается `NULL` и устанавливается `ENOMEM`. Неудачный `realloc` сохраняет исходный блок |
-| [Вывод](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/format.inc) | `printf`, `fprintf`, `sprintf`, `snprintf` и варианты с `va_list`. Поддержаны `d i u o x X c s p %%`, ширина, точность, `*`, флаги `- + пробел 0 #`, целые с `hh h l ll z`. `snprintf` возвращает полную длину без завершающего нуля. Форматы `f e g F E G` поддерживают до 64 знаков точности с округлением к ближайшему чётному. Нет `%a` и `%n` |
-| [Чтение полей](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/scan.inc) | `sscanf` и `fscanf`, целые до 32 бит, десятичные `%f` и `%lf`, `%s`, `%c`, `%[...]`, ограничение ширины и пропуск полей. Для входных строк задавайте ширину, оставляя один байт под ноль |
-| [Потоки](../system/sdk/libc/io.inc) | `fopen` с режимами `r w a`, в том числе `b` и `+`, `fread`, `fwrite`, позиционирование, признаки конца файла и ошибки. При прямом запуске `stdout` и `stderr` идут в последовательный порт, `stdin` пуст. В процессе PekOS доступны потоки терминала |
-| Завершение | `exit` и возврат из `main` передают накопленный вывод, `_Exit` завершает экземпляр без выгрузки буфера, `abort` вызывает `fault / trap`. Обработчиков `atexit` нет |
+| [Memory and strings](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/bytes.inc) | `memcpy`, `memmove`, `memset`, `memcmp`, `memchr`, string length, copies, comparisons, substring search, `strcasecmp`, ASCII character classes and case. Bulk operations use `move` and `fill` and count against the execution budget |
+| [Conversions](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/numbers.inc) | `atoi`, `atol`, `strtol` and `strtoul` for 32-bit numbers with bases 2-36 or automatic detection, `abs`, `labs`, `sqrt`, `fabs`, `rand` and `srand`. Without an OS, `getenv("HOME")` returns `.` and other names are absent |
+| [Floating point](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/numbers.inc) | `strtod` and `atof` support a fractional part and decimal exponent, keeping up to 16 significant digits. Very long strings may round incorrectly. No hexadecimal input, `inf` or `nan` |
+| [Math](https://github.com/PekaProject/D2/blob/main/core/sdk/include/math.h) | `sqrt fabs sin cos tan atan atan2 pow floor ceil`. Angles in radians |
+| [Jumps](https://github.com/PekaProject/D2/blob/main/core/sdk/include/setjmp.h) | A 528-byte `jmp_buf`, `setjmp` and `longjmp` within the active call chain. Restores the C stack pointer with the registers |
+| [Heap](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/heap.inc) | `malloc`, `calloc`, `realloc` and `free`. First fit with 16-byte alignment, splitting and coalescing. A failed allocation returns `NULL` and sets `ENOMEM`. A failed `realloc` preserves the original block |
+| [Output](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/format.inc) | `printf`, `fprintf`, `sprintf`, `snprintf` and `va_list` variants. Supports `d i u o x X c s p %%`, width, precision, `*`, flags `- + space 0 #` and integer modifiers `hh h l ll z`. `snprintf` returns the full length without the final zero. `f e g F E G` support precision up to 64 and round ties to even. No `%a` or `%n` |
+| [Input](https://github.com/PekaProject/D2/blob/main/core/sdk/libc/scan.inc) | `sscanf`, `fscanf`, integers up to 32 bits, decimal `%f` and `%lf`, `%s`, `%c`, `%[...]`, field widths and assignment suppression. Set a width for input strings, leaving a byte for the terminator |
+| [Streams](../system/sdk/libc/io.inc) | `fopen` with `r w a`, `b` and `+`, `fread`, `fwrite`, positioning, EOF and error flags. When run directly, `stdout` and `stderr` use the serial port and `stdin` is empty. A PekOS process gets terminal streams |
+| Termination | `exit` and return from `main` flush pending output. `_Exit` exits without flushing. `abort` triggers `fault / trap`. No `atexit` handlers |
 
-Куча начинается с первого выровненного адреса после глобальных объектов и зарезервированных буферов. Верхняя граница совпадает с началом стека C. Служебные вызовы `__d2_heap_base` и `__d2_heap_size` d2cc заменяет константами при окончательной сборке. При небольшом объёме ОЗУ нужно учитывать резерв `--stack`. Подробнее в [ABI](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md).
+The heap starts at the first aligned address after global objects and reserved buffers and ends at the start of the C stack. During final linking, d2cc replaces `__d2_heap_base` and `__d2_heap_size` with constants. On a small machine, account for the `--stack` reserve. See the [ABI](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md).
 
-## Буфер вывода
+## Output buffering
 
-По умолчанию запись идёт сразу. Для серии мелких записей вызовите `setbuf(f, buffer)` до начала работы с потоком. Буфер вывода размером `BUFSIZ` (1024 байта) принадлежит программе и должен существовать до закрытия потока. `setbuf(f,NULL)` возвращает немедленную запись. Проверяйте ответы `fflush` и `fclose`. Позиционирование и чтение того же потока также передают отложенные данные. Перед смешиванием `FILE` и операций с дескриптором используйте `fflush`.
+Writes are immediate by default. For many small writes, call `setbuf(f, buffer)` before using the stream. The program owns the `BUFSIZ` buffer (1024 bytes) and must keep it alive until close. `setbuf(f,NULL)` restores immediate writes. Check the results of `fflush` and `fclose`. Seeking or reading through the same stream also flushes pending data. Call `fflush` before mixing `FILE` operations with descriptor access.
 
-Если программа импортирует `setbuf` из libc, при связывании d2cc добавляет вызов `__d2_flush_output` перед возвратом из `main`. Явный `exit` делает это сам. У `abort` и `_Exit` такой гарантии нет.
+If the program imports `setbuf` from libc, d2cc inserts a call to `__d2_flush_output` before the return from `main`. An explicit `exit` does its own flushing. `abort` and `_Exit` make no such guarantee.
 
-## Файлы в PekOS
+## Files in PekOS
 
-[Прослойка системных вызовов](../system/sdk/libc/system.inc) один раз определяет наличие гостевого ядра через порт 33. При запуске из [PekOS](OS.md) файловые операции, включая `mkdir` и `rename`, обращаются к [D2FS](D2FS.md). Каждая программа имеет собственные 32 дескриптора со стандартными потоками. Запросы чтения и записи делятся на части до 32 КиБ. В реализации `fscanf` файл читается целиком в память приложения при первом сканировании. Дальнейшие `fgetc`, `fread` и `read` на этом дескрипторе используют ту же копию и позицию. Запись сбрасывает копию. Большие файлы лучше читать частями через `read` или `fread`.
+The [system call layer](../system/sdk/libc/system.inc) checks for a guest kernel once via port 33. Under [PekOS](OS.md), file operations including `mkdir` and `rename` use [D2FS](D2FS.md). Each program has 32 descriptors including standard streams. Reads and writes use chunks of up to 32 KiB. On the first scan, `fscanf` reads the entire file into application memory. Later `fgetc`, `fread` and `read` calls on the descriptor use the same copy and position. A write discards that copy. For large files, read in chunks with `read` or `fread`.
 
-Для последовательного чтения файла с диска в режиме `"r"` можно передать в `setbuf` буфер длиной `BUFSIZ` до первого чтения. Буфер должен оставаться доступным вплоть до `fclose`. Позиция чтения учитывает непрочитанный остаток. Это позволяет читать строки через `fgets` без вызова ядра на каждый символ. В PekOS `getenv` читает [окружение процесса](OS.md#терминал).
+For sequential reads from a disk file in `"r"` mode, give `setbuf` a `BUFSIZ` buffer before the first read and keep it alive through `fclose`. The position accounts for unread buffered bytes. This lets `fgets` read lines without a kernel call per character. On PekOS, `getenv` reads the [process environment](OS.md#terminal).
 
-Приложение на переднем плане читает строки консоли и выводит текст. Фоновые задания получают конец ввода и не захватывают экран. Аргументы доступны как строка через `d2_arguments` из [d2_os.h](../system/sdk/include/d2_os.h).
+A foreground program can read console lines and print text. Background jobs receive end of input and leave the display alone. Get the argument string with `d2_arguments` in [d2_os.h](../system/sdk/include/d2_os.h).
 
-## Файлы и ресурсы при прямом запуске
+## Files and resources without a kernel
 
-[Файловый слой](../system/sdk/libc/files.inc) поддерживает `open`, `read`, `write`, `lseek`, `close`, `access`, `stat`, `fstat`, `unlink` и `remove`. Всего 48 записей и 32 дескриптора, включая стандартные потоки. Имя длиной до 255 байт служит ключом, начальное `./` пропускается. Обхода каталогов нет. `mkdir` возвращает `ENOSYS`. Созданные файлы живут до удаления или завершения экземпляра. Новое открытие имеет независимую позицию.
+The [file layer](../system/sdk/libc/files.inc) supports `open`, `read`, `write`, `lseek`, `close`, `access`, `stat`, `fstat`, `unlink` and `remove`. There are 48 entries and 32 descriptors including standard streams. A name of up to 255 bytes is the key. A leading `./` is ignored. There is no directory traversal. `mkdir` returns `ENOSYS`. Files live until deletion or the end of the instance. Each open gets an independent position.
 
-[`d2_mount(path, data, size)`](../system/sdk/include/d2fs.h) подключает буфер в ОЗУ гостя как файл только для чтения. Копии содержимого нет. Вызывающая сторона обязана сохранять буфер до успешного `d2_unmount(path)`. При открытых дескрипторах снятие возвращает `-1` и `EBUSY`. Подключение файла не даёт доступа к дискам, переменным окружения или сети хоста.
+[`d2_mount(path, data, size)`](../system/sdk/include/d2fs.h) exposes a guest RAM buffer as a read-only file without copying. Keep the buffer alive until `d2_unmount(path)` succeeds. With open descriptors, unmount returns `-1` and `EBUSY`. A mount grants no access to the host's disks, environment or network.
 
-`d2_mount_resource(path, id)` создаёт такое же имя для ресурса, который хост подключил к ПК через `pc:attach(id, data)`. Гость получает только размер. `read` и `fread` копируют запрошенные данные через [порты 6 и 7](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md) частями до 64 КиБ. Вызов может остановиться на конце файла. Доступны позиционирование, несколько дескрипторов с независимыми позициями, `stat` и `fstat`. Запись и удаление отклоняются с `EACCES`. Снятие имени оставляет сам ресурс у хоста. `fscanf` для такого файла возвращает `EOF` и `ENOSYS`, прочитанный в ОЗУ текст можно разобрать через `sscanf`.
+`d2_mount_resource(path, id)` names a resource attached by the host using `pc:attach(id, data)`. The guest initially receives only the size. `read` and `fread` request up to 64 KiB at a time through [ports 6 and 7](https://github.com/PekaProject/Computer/blob/main/docs/ABI.md) and can stop at EOF. Seeking, independent descriptors, `stat` and `fstat` are available. Writing or deleting fails with `EACCES`. Unmounting the name leaves the resource attached on the host. `fscanf` returns `EOF` and `ENOSYS` for a resource. Read the text into RAM and use `sscanf` instead.
 
-Набор ограничен потребностями текущих программ. Проверки находятся в [tests/cases](../system/tests/cases) и входят в `task test:cc`.
+`task test:cc` runs the [library cases](../system/tests/cases).

@@ -1,5 +1,5 @@
-/* Переводим литерал в двоичную дробь целочисленно, с одним округлением.
-   Так одинаково читаются DBL_MAX и шестнадцатеричные числа на обоих этапах сборки */
+/* Convert to binary with integer arithmetic and round once. Both compiler stages must agree on
+ * DBL_MAX and hex literals. */
 #include "source.h"
 #include "object.h"
 #include <ctype.h>

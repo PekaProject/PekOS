@@ -13,7 +13,7 @@ int bundle_url(const char *url);
 int bundle_id(const char *id);
 int bundle_version(const char *version);
 
-/* Доверие хранится на этом ПК, отдельно от переносимых файлов программы */
+/* Trust belongs to this machine and never travels with the application. */
 typedef struct {
     char key[65],url[APP_URL],version[12];
 } Publisher;

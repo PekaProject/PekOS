@@ -11,7 +11,7 @@ typedef union {
     d2_datagram packet;
 } PekBuffer;
 
-/* За вызов только один ответ ОС. Lua копирует результат перед возвратом */
+/* One OS reply per call. Lua copies the result before returning. */
 extern PekBuffer pek_buffer;
 
 static inline int number(lua_State *L,int rc) {

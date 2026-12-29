@@ -3,7 +3,7 @@
 
 #include <d2_process.h>
 
-/* Только для команд по клавишам. При вводе текста сохраняем символ как есть */
+/* Map shortcuts only. Leave text input untouched. */
 static inline int d2_command_key(int c) {
     if (c>='A' && c<='Z') return c+32;
     if (c>=0x410 && c<=0x44f) return "f,dult;pbqrkvyjghcnea[wxio]sm'.z"[(c-0x410)&31];
@@ -26,23 +26,22 @@ enum {
 typedef struct { unsigned required,available; } d2_launch_memory;
 enum { D2_LAST_LAUNCH=1 };
 
-/* Образ остаётся привязан к дескриптору до close. Физический A: не меняется */
+/* The image stays bound until close without changing physical drive A. */
 enum { D2_IMAGE_MOUNT=1, D2_IMAGE_NEXT, D2_IMAGE_READ, D2_IMAGE_APPLY, D2_IMAGE_APP, D2_IMAGE_SOURCES };
 
-/* Оконная программа может занять только звуковую карту. Поток идёт через
-   обычные порты PCM и FM до освобождения или смены полноэкранной программы */
+/* A windowed app can claim audio alone. PCM and FM remain available until release or a
+ * full-screen switch. */
 enum { D2_AUDIO_TAKE=1, D2_AUDIO_DROP, D2_AUDIO_QUERY, D2_AUDIO_MASTER };
 static inline int d2_audio_acquire(void) { return d2_request(D2_AUDIO,0,0,D2_AUDIO_TAKE,0,0,0); }
 static inline int d2_audio_release(void) { return d2_request(D2_AUDIO,0,0,D2_AUDIO_DROP,0,0,0); }
 static inline int d2_audio_caps(void) { return d2_request(D2_AUDIO,0,0,D2_AUDIO_QUERY,0,0,0); }
 static inline int d2_volume(int level) { return d2_request(D2_AUDIO,level,0,D2_AUDIO_MASTER,0,0,0); }
 
-/* Явная публикация подготовленного файла на том же диске */
+/* Commit a staged file on the same volume. */
 enum { D2_RENAME_REPLACE=1, D2_RENAME_EXACT=2 };
-/* Для сравнения двух путей в пределах одной операции. После замены носителя
-   или удаления записи номер больше нельзя использовать */
+/* Compare paths within one operation only. Media replacement or deletion invalidates the ID. */
 enum { D2_STAT_ID=1, D2_STAT_TREE=2, D2_UNLINK_TREE=4, D2_UNLINK_CHILDREN=5 };
-/* Подтверждение удаления относится к конкретному состоянию диска */
+/* Confirmation applies only to the disk revision the user saw. */
 typedef struct {
     unsigned generation, revision, count, bytes;
 } d2_tree;
@@ -111,17 +110,18 @@ static inline int d2_arguments(char *text, unsigned capacity) {
     return d2_request(D2_ARGS,0,0,0,text,0,capacity);
 }
 
-/* Абсолютный путь при запуске. Не зависит от изменения текущей папки */
+/* Absolute launch path, independent of later working directory changes. */
 enum { D2_ARGS_PATH=1 };
 static inline int d2_program_path(char *text,unsigned capacity) {
     return d2_request(D2_ARGS,0,0,D2_ARGS_PATH,text,0,capacity);
 }
 
-/* В режиме D2_STREAM ядро возвращает длину порции stdout или одно из событий.
-   D2_ENDED передаёт int с кодом программы. D2_ANSWER возобновляет ребёнка */
+/* D2_STREAM returns a stdout chunk length or an event. D2_ENDED carries an int exit code.
+ * D2_ANSWER resumes the child. */
 enum { D2_ASK_KEY=-301, D2_ASK_LINE=-302, D2_STDIN=-303, D2_ENDED=-304 };
 
-// Программа получает каталог родителя. Обычный запуск возвращает код, фоновый - PID
+// Inherit the parent's working directory. Foreground launches return an exit code, background
+// launches a PID.
 static inline int d2_run(const char *name,const char *args,int mode,char *output,unsigned capacity) {
     char request[512];
     if (!name || !args || capacity>(mode==D2_STREAM?D2_CALL_MAX:D2_PACKET) || (capacity && !output)) return -22;
@@ -133,7 +133,8 @@ static inline int d2_run(const char *name,const char *args,int mode,char *output
             request[n++]=*p;
         } while (*p++);
     }
-    // У D2_CALL общий адрес для запроса и ответа. Буфер вывода может быть короче имени
+    // D2_CALL reuses the request address for the reply. The output buffer can be shorter than the
+    // name.
     char *mail=capacity>=n?output:request;
     if (mail!=request) for (unsigned i=0;i<n;i++) mail[i]=request[i];
     int rc=d2_request(D2_EXEC,0,0,mode,mail,n,capacity);
@@ -149,7 +150,7 @@ static inline int d2_exec(const char *name,const char *args,int background) {
     return d2_run(name,args,background?D2_ASYNC:0,0,0);
 }
 
-/* У дочернего процесса адрес 0 означает родителя. Обычный фон канала не получает */
+/* Address zero means the parent. Detached background tasks have no channel. */
 static inline int d2_start_linked(const char *name,const char *args) {
     return d2_run(name,args,D2_LINK,0,0);
 }
@@ -160,7 +161,7 @@ static inline int d2_receive(unsigned peer,void *data,unsigned bytes) {
     return d2_request(D2_RECEIVE,peer,0,0,data,0,bytes>D2_CALL_MAX?D2_CALL_MAX:bytes);
 }
 
-/* Общий буфер только у процесса и его связанных окон. Возвращает число байт */
+/* Only the process and its windows share this buffer. Returns a byte count. */
 static inline int d2_clip_set(const void *src,unsigned bytes) {
     return d2_request(D2_CLIPBOARD,0,0,1,src,bytes,0);
 }
@@ -176,8 +177,8 @@ static inline int d2_disk_info(unsigned drive,d2_drive *d) {
     return d2_request(D2_DRIVE,drive,0,0,d,0,sizeof(*d));
 }
 
-/* Номер подключения можно проверить без чтения каталога */
-/* У пустого дисковода есть поколение. Ноль означает, что устройства нет */
+/* Check the connection ID without reading the directory. */
+/* Even an empty drive has a generation. Zero means no device. */
 static inline unsigned d2_media_generation(unsigned drive) {
     int id=d2_request(D2_DRIVE,drive,0,1,0,0,0);
     return id>0?(unsigned)id:0;
@@ -187,7 +188,7 @@ static inline int d2_job_info(unsigned id,d2_job *job) {
     return d2_request(D2_PS,id,0,0,job,0,sizeof(*job));
 }
 
-/* Последний положительный результат передаётся как cursor, ноль завершает обход */
+/* Pass the last positive result back as cursor. Stop on zero. */
 static inline int d2_next(const char *path,unsigned cursor,d2_dirent *out) {
     union { char name[256]; d2_dirent item; } u;
     unsigned n=0;
