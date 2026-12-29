@@ -1,9 +1,24 @@
 {
   "pekos": {
-    "version": "1.6.2"
+    "version": "1.7.0",
+    "commit": "f87be4e89c0fbccc6adf9a50f97b6617a7067bc7",
+    "signature": "82ae9666936a4fa844906476f48cbcebd7021d960c23d0daabecad8f7cefa85714ad474ce2fa2bd79ae1056afeebd19db6c9607381583240b336256dddb13708"
   },
   "dev": {
-    "version": "0.8.0"
+    "version": "0.8.1",
+    "commit": "f87be4e89c0fbccc6adf9a50f97b6617a7067bc7",
+    "app": {
+      "id": "peka.dev",
+      "title": "Peka Dev",
+      "version": "0.8.1",
+      "channel": "dev",
+      "size": 598016,
+      "requires": "1.6.0",
+      "notes": "Редактор кода, C, Lua, SDK и примеры",
+      "description": "Редактор кода, C, Lua, SDK и примеры",
+      "icon": "code"
+    },
+    "signature": "bcb582023be80b6758f7bd2e44ec2053441ecd3f849b86e5606f51fa8cdbef80adf0a462eaf5b832672d4d8770599a24f77060b3f0ac7f100f6473a5885a8e00"
   },
   "apps": [
     {
@@ -19,7 +34,8 @@
         "icon": "joy"
       },
       "source": "27abfb484f637540e30012510c72357d187001575fa37f34f79a3e37ac182c3b",
-      "commit": "d8e3fa977197004074c825eab5492cb8e1ee6d31"
+      "commit": "d8e3fa977197004074c825eab5492cb8e1ee6d31",
+      "signature": "84bc2ffb6392af522caec04b750db45b6f938ee954cbc276d2a075693131529381be5bfc87269e8dc67fedc9afc49be4879960542cda6a8ce20152b2fbddcd06"
     },
     {
       "app": {
@@ -34,7 +50,8 @@
         "icon": "joy"
       },
       "source": "10d1fcd78d85cfb024f7146adf39db37bc569d49f89721fe6770f153d4cf2e80",
-      "commit": "d8e3fa977197004074c825eab5492cb8e1ee6d31"
+      "commit": "d8e3fa977197004074c825eab5492cb8e1ee6d31",
+      "signature": "48b4a6623e1deb60911abbdf94d6ce7fe31171e2acf1391a6d1e30b44837ed8ee5a85ffb0323ce29ef64f3241338f829e0c53db41afac55c485d8bcac8788804"
     },
     {
       "app": {
@@ -48,7 +65,9 @@
         "description": "Плеер картриджей PICO-8 для .p8 и .p8.png. Библиотека и загрузка игр.",
         "icon": "joy"
       },
-      "commit": "d8e3fa977197004074c825eab5492cb8e1ee6d31"
+      "commit": "d8e3fa977197004074c825eab5492cb8e1ee6d31",
+      "signature": "ba91bd195fadc999002f5514f72b654cec713157d2548671322b7ed8ccce2b2a20d3f662f784ed402c50eef7e36a60829c864ff20726c93d8e15c2b38864d906"
     }
-  ]
+  ],
+  "catalog": "83f4d9e702fe9253ec9cb04c7b97120f86743f4ef419376067a06a1474835804df14b6307c149cb37ab54280a2022f28540166aeb6d64d3190ffe0124a7bee0d"
 }
