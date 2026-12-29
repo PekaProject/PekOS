@@ -2,11 +2,11 @@
   "app": {
     "id": "media.p8",
     "title": "Peka P8",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "channel": "p8",
-    "size": 312320,
+    "size": 312832,
     "requires": "1.6.1",
-    "notes": "Первый выпуск для PekOS 1.6.1. Добавьте картридж через USB или откройте ONLINE.",
+    "notes": "Перенесён канал обновлений на pekaproject.github.io.",
     "description": "Плеер картриджей PICO-8 для .p8 и .p8.png. Библиотека и загрузка игр.",
     "icon": "joy"
   }

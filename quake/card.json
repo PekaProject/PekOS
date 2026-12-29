@@ -2,13 +2,13 @@
   "app": {
     "id": "media.quake",
     "title": "Quake",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "channel": "quake",
     "size": 13068800,
     "requires": "1.6.0",
-    "notes": "Версия для PekOS 1.6.0. Поддержка D2 Graphics и игры по локальной сети.",
+    "notes": "Перенесён канал обновлений на pekaproject.github.io.",
     "description": "Quake для D2 Graphics. Нужен ПК с 16 МиБ ОЗУ.",
     "icon": "joy"
   },
-  "source": "f8d8955c20284136aec9daa27647294bd975402d4f224177d7192859fb0164d0"
+  "source": "10d1fcd78d85cfb024f7146adf39db37bc569d49f89721fe6770f153d4cf2e80"
 }
