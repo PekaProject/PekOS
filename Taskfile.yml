@@ -14,6 +14,10 @@ tasks:
     desc: Собрать установочную дискету и готовый HDD
     cmds:
       - '{{.PYTHON}} -B tools/peka.py system/tools/system.py --desk'
+  symbols:
+    desc: Собрать диски с листингами для отладки
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/symbols.py'
   package:
     desc: Собрать архив PekOS
     cmds:

@@ -174,3 +174,7 @@ make -B -f cc.mk CC=out/mid.d2
 Ваши примеры в `C:/ex` останутся на месте. Свежие копии лежат в `C:/apps/dev/ex`. Для новой копии исходников переименуйте свою папку `C:/src` и установите SRC с новой дискеты.
 
 [Как устроены CC, LD и Lua](../../system/dev/README.ru.md)
+
+## Отладка системы на компьютере разработчика
+
+В каталоге PekOS выполните `task symbols`. Листинги появятся в `build/symbols`, а диск и установочная дискета в `build/media`. В соседнем Peka-Standalone выполните `task build -- --media ../PekOS/build/media`. Запустите `Peka boot --listing ../PekOS/build/symbols/kernel.lst --json`. Листинг подходит только к образу с той же контрольной суммой.

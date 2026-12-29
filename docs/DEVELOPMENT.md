@@ -174,3 +174,7 @@ Close Code, stop any builds and run `update dev` or choose **Applications > Upda
 Your copies in `C:/ex` remain in place. The latest examples are in `C:/apps/dev/ex`. For a fresh copy of the sources, rename your `C:/src` folder and install SRC from a new disk.
 
 [How CC, LD and Lua work](../system/dev/README.md)
+
+## Debugging the system on the host
+
+Run `task symbols` in PekOS. It writes listings to `build/symbols` and matching disk images to `build/media`. In the adjacent Peka-Standalone repository run `task build -- --media ../PekOS/build/media`. Then run `Peka boot --listing ../PekOS/build/symbols/kernel.lst --json`. Each listing matches one specific executable by SHA-256.
