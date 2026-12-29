@@ -8,7 +8,8 @@
 #include <string.h>
 #include "fs.h"
 
-enum { A, C, SHARED_S, SHARED_T, VOLUMES=D2_DRIVES, LINE=256, ROWS=25, COLS=80 };
+enum { A, C, SHARED_S, SHARED_T, DATA_D, VOLUMES=D2_DRIVES, LINE=256, ROWS=25, COLS=80 };
+static inline int shared_drive(int drive) { return drive==SHARED_S || drive==SHARED_T; }
 enum { BLACK, BLUE, GREEN, CYAN, RED, MAGENTA, BROWN, PAPER,
        GRAY, ICE, MINT, SKY, PINK, LILAC, YELLOW, WHITE };
 #define ATTR(fg,bg) ((fg)|((bg)<<4))

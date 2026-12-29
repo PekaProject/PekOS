@@ -19,7 +19,7 @@ typedef struct {
     Item *items;
     int count,allocated,chosen,first,list,disks,error,stale;
     int sort,descending,anchor,marked;
-    unsigned capacity,generation,free_entries,revision,checked,ports[2];
+    unsigned capacity,generation,free_entries,revision,checked,media[VOLUMES];
     char path[LINE],pattern[LINE],original[LINE];
     char history[VISITS][LINE];
     int current,last;
@@ -108,7 +108,7 @@ static int append(Folder *f,d2_dirent *e,const char *parent,const char *full) {
         f->allocated=n;
     }
     Item item={.file=*e,.icon=ICON_DRIVE};
-    if (!full && d2_drive_index(*e->name)>=SHARED_S) {
+    if (!full && shared_drive(d2_drive_index(*e->name))) {
         item.icon=ICON_USB;
         item.caption=malloc(24);
         if (!item.caption) return -12;
@@ -177,16 +177,13 @@ static void read_dir(Folder *f) {
     }
     dirty=1;
     if (f->disks) {
-        static const int order[]={C,A,SHARED_S,SHARED_T};
+        static const int order[]={C,DATA_D,A,SHARED_S,SHARED_T};
         for (int i=0;i<VOLUMES;i++) {
             int drive=order[i];
             d2_drive disk={0};
             int err=d2_disk_info(drive,&disk);
-            if (drive>=SHARED_S) {
-                unsigned gen=err?d2_media_generation(drive):disk.generation;
-                f->ports[drive-SHARED_S]=gen;
-                if (!gen) continue;
-            } else if (err && drive==C) continue;
+            f->media[drive]=err?d2_media_generation(drive):disk.generation;
+            if (!f->media[drive]) continue;
             d2_dirent e={.type=FS_DIR,.size=disk.shared};
             snprintf(e.name,sizeof(e.name),"%c:/",d2_drive_letter(drive));
             if ((f->error=append(f,&e,NULL,NULL))) break;
@@ -213,11 +210,12 @@ static void check_media(Folder *f) {
     if (now-f->checked<800 || modal() || copy_running()) return;
     f->checked=now;
     if (f->disks) {
-        if (d2_media_generation(SHARED_S)==f->ports[0] &&
-            d2_media_generation(SHARED_T)==f->ports[1]) return;
+        int drive=0;
+        while (drive<VOLUMES && d2_media_generation(drive)==f->media[drive]) drive++;
+        if (drive==VOLUMES) return;
     } else {
         int drive=d2_drive_index(*f->path);
-        if (drive<SHARED_S) return;
+        if (drive==A || drive==C || drive<0) return;
         d2_drive d;
         int err=d2_disk_info(drive,&d);
         if (err==-19 || (!err && d.generation!=f->generation)) {
@@ -378,7 +376,7 @@ static void draw_files(Window *v) {
         if (f->count) button(x+w-10-cw,y+30,cw,narrow?"Очистить":"Очистить корзину",0);
     } else {
         tile(x+80,y+30,w-126,22,CANVAS,2);
-        icon(x+87,y+33,f->disks?ICON_PC:d2_drive_index(*f->path)>=SHARED_S?ICON_USB:ICON_DRIVE,1);
+        icon(x+87,y+33,f->disks?ICON_PC:shared_drive(d2_drive_index(*f->path))?ICON_USB:ICON_DRIVE,1);
         const char *where=f->disks?"Компьютер":f->path;
         while (*where && text_width(where)>w-166) utf8_get(&where);
         label(x+111,y+33,where,INK,w-166,0);
@@ -387,7 +385,10 @@ static void draw_files(Window *v) {
     }
     rect(x+1,y+56,w-2,1,EDGE);
     rect(x+1,y+57,w-2,h-57-FOOT,CANVAS);
-    if (f->error || !f->count)
+    if (f->error==-61 && d2_drive_index(*f->path)==DATA_D) {
+        middle(x+w/2,y+h/2-3,"На диске нет тома D2FS",SLATE,w-22);
+        middle(x+w/2,y+h/2+19,"В терминале введите format D:",INK,w-22);
+    } else if (f->error || !f->count)
         middle(x+w/2,y+h/2+8,f->error?problem(f->error):f->bin?"Корзина пуста":f->pattern[0]?"Ничего не найдено":"Папка пуста",SLATE,w-22);
     char info[LINE];
     for (int i=0;i<n*lines && f->first+i<f->count;i++) {
@@ -1022,7 +1023,7 @@ static void drop_files(Window *from,int x,int y) {
             if (hit<0) return;
             strcpy(dir,f->items[hit].file.name);
             int drive=d2_drive_index(*dir);
-            if (drive>=SHARED_S) generation=f->ports[drive-SHARED_S];
+            if (drive>=0) generation=f->media[drive];
         } else {
             if (!same_volume(f)) return;
             generation=f->generation;
@@ -1169,7 +1170,7 @@ static void pick_dir(const char *path) {
     picker.first=0;
     picker.chosen=-1;
     pick_error=NULL;
-    for (int i=0;i<2;i++) picker.ports[i]=d2_media_generation(SHARED_S+i);
+    for (int i=0;i<VOLUMES;i++) picker.media[i]=d2_media_generation(i);
     read_dir(&picker);
 }
 
@@ -1201,7 +1202,7 @@ void picker_draw(int x,int y,Field *field) {
     Folder *f=&picker;
     int left=15;
     for (int i=0;i<VOLUMES;i++) {
-        if (i>=SHARED_S && !f->ports[i-SHARED_S]) continue;
+        if (!f->media[i]) continue;
         char disk[]={d2_drive_letter(i),':',0};
         button(x+left-3,y+32,36,disk,f->path[0]==*disk);
         left+=40;
@@ -1281,7 +1282,7 @@ int picker_press(Field *field,int x,int y,int twice) {
     pick_error=NULL;
     int left=12;
     for (int i=0;i<VOLUMES;i++) {
-        if (i>=SHARED_S && !picker.ports[i-SHARED_S]) continue;
+        if (!picker.media[i]) continue;
         if (inside(x,y,left,32,36,21)) {
             char disk[]={d2_drive_letter(i),':','/',0};
             pick_dir(disk);
@@ -1320,13 +1321,11 @@ int picker_result(Field *field,int program) {
         strcpy(full+2,name);
     } else if (join_path(full,picker.path,name)) { pick_error="Длинный путь"; return 0; }
     int drive=d2_drive_index(*full);
-    if (!explicit || drive>=SHARED_S) {
-        unsigned gen=drive>=SHARED_S?picker.ports[drive-SHARED_S]:picker.generation;
-        if ((!explicit && picker.error) || !gen || d2_media_generation(drive)!=gen) {
-            pick_dir(picker.path);
-            pick_error="Проверьте диск";
-            return 0;
-        }
+    unsigned gen=drive<0?0:explicit?picker.media[drive]:picker.generation;
+    if ((!explicit && picker.error) || !gen || d2_media_generation(drive)!=gen) {
+        pick_dir(picker.path);
+        pick_error="Проверьте диск";
+        return 0;
     }
     struct stat s;
     if (!stat(full,&s) && (s.st_mode&0040000)) {

@@ -1,4 +1,4 @@
-/* Ядро PekOS. Дисковод A, системный диск C и общие папки S и T */
+/* Ядро PekOS. Дисковод A, диски C и D, общие папки S и T */
 #include "system.h"
 
 Volume volumes[VOLUMES];
@@ -9,8 +9,9 @@ static unsigned invalid[VOLUMES];
 int discover(int drive,d2_device *d) {
     int next=SHARED_S;
     for (unsigned i=0;!d2_device_at(i,d);i++) {
-        if (drive<SHARED_S && d->kind==(drive==C?D2_DEV_HDD:D2_DEV_FDD)) return d->value?0:-19;
-        if (d->kind==D2_DEV_SHARED && d->value && next++==drive) return 0;
+        if (drive==A && d->kind==D2_DEV_FDD) return 0;
+        if (d->kind==D2_DEV_HDD && drive==((d->caps&D2_DISK_SECONDARY)?DATA_D:C)) return d->value?0:-19;
+        if (shared_drive(drive) && d->kind==D2_DEV_SHARED && d->value && next++==drive) return 0;
     }
     return -19;
 }
@@ -18,12 +19,12 @@ int discover(int drive,d2_device *d) {
 int refresh(int drive) {
     d2_device d;
     Volume *v=&volumes[drive];
-    if (discover(drive,&d)) {
+    if (discover(drive,&d) || !d.value) {
         v->online=0;
         initial.dirs[drive]=0;
         return -19;
     }
-    if (drive>=SHARED_S) return share_sync(v,&d,0);
+    if (shared_drive(drive)) return share_sync(v,&d,0);
     if (v->online && v->disk.generation==d.generation) return 0;
     if (invalid[drive]==d.generation) return -61;
     initial.dirs[drive]=0;
@@ -61,9 +62,9 @@ int lookup_path(WorkingDir *wd,const char *name,Location *out) {
 
 /* Пока игрок подтверждал операцию, файл мог открыть фоновый процесс */
 int reformat(int drive,unsigned generation) {
-    if (drive!=A && drive!=C) return FS_RO;
+    if (drive!=A && drive!=C && drive!=DATA_D) return FS_RO;
     d2_device disk;
-    if (discover(drive,&disk) || disk.generation!=generation) return FS_CHANGED;
+    if (discover(drive,&disk) || !disk.value || disk.generation!=generation) return FS_CHANGED;
     const d2_device *device=&disk;
     Volume *v=&volumes[drive];
     if (v->disk.generation==device->generation && in_use(v,0,1)) return FS_BUSY;
@@ -79,7 +80,7 @@ int reformat(int drive,unsigned generation) {
 /* До первой записи проверяем весь индекс и ядро. Загрузочный сектор пишется последним */
 int write_image(int file,unsigned generation) {
     d2_device d;
-    if (discover(A,&d) || d.generation!=generation) return FS_CHANGED;
+    if (discover(A,&d) || !d.value || d.generation!=generation) return FS_CHANGED;
     if (!(d.caps&D2_DISK_WRITABLE)) return FS_RO;
     Volume *v=&volumes[A];
     if (v->disk.generation==generation && in_use(v,0,1)) return FS_BUSY;

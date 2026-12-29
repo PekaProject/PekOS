@@ -80,19 +80,20 @@ typedef struct {
     unsigned generation, sectors, free_bytes, mounted, writable, boot, revision, free_entries, shared;
 } d2_drive;
 
-enum { D2_DRIVES=4 };
+enum { D2_DRIVES=5 };
 static inline int d2_drive_index(int letter) {
     switch (letter|32) {
     case 'a': return 0;
     case 'c': return 1;
     case 's': return 2;
     case 't': return 3;
+    case 'd': return 4;
     }
     return -1;
 }
 
 static inline char d2_drive_letter(unsigned index) {
-    return index<D2_DRIVES?"ACST"[index]:'?';
+    return index<D2_DRIVES?"ACSTD"[index]:'?';
 }
 
 enum { D2_ENV_SET=1, D2_ENV_LIST=2, D2_ENV_MAX=24, D2_COMPLETE=256, D2_POWER_PRESSED=0x110100 };
@@ -176,6 +177,7 @@ static inline int d2_disk_info(unsigned drive,d2_drive *d) {
 }
 
 /* Номер подключения можно проверить без чтения каталога */
+/* У пустого дисковода есть поколение. Ноль означает, что устройства нет */
 static inline unsigned d2_media_generation(unsigned drive) {
     int id=d2_request(D2_DRIVE,drive,0,1,0,0,0);
     return id>0?(unsigned)id:0;

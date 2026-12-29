@@ -535,7 +535,8 @@ static int dispatch(Process *p,d2_mailbox *mail,unsigned *reply) {
                 if (err) return err;
             }
         }
-        for (int i=A;i<=C;i++) {
+        for (int i=0;i<VOLUMES;i++) {
+            if (shared_drive(i)) continue;
             d2_device d;
             if (!discover(i,&d) && (d.caps&D2_DISK_WRITABLE) && d2_disk_flush(&d)<0) return FS_IO;
         }
@@ -571,11 +572,12 @@ static int dispatch(Process *p,d2_mailbox *mail,unsigned *reply) {
         int err=discover(fd,&d);
         if (err) return err;
         if (r->flags==1) return d.generation;
-        err=fd>=SHARED_S?share_sync(volumes+fd,&d,0):refresh(fd);
-        if (fd>=SHARED_S && err) return err;
-        d2_drive info={d.generation,fd>=SHARED_S?volumes[fd].disk.value:d.value,0,!err,
+        if (!d.value) return -19;
+        err=shared_drive(fd)?share_sync(volumes+fd,&d,0):refresh(fd);
+        if (shared_drive(fd) && err) return err;
+        d2_drive info={d.generation,shared_drive(fd)?volumes[fd].disk.value:d.value,0,!err,
                        !!(d.caps&D2_DISK_WRITABLE),(int)d.handle==d2_boot_device(),0,0,
-                       fd>=SHARED_S?d.value:0};
+                       shared_drive(fd)?d.value:0};
         if (info.mounted) {
             info.free_bytes=fs_free(&volumes[fd]);
             info.revision=volumes[fd].table.header.revision;
@@ -595,8 +597,8 @@ static int dispatch(Process *p,d2_mailbox *mail,unsigned *reply) {
     if (op==D2_FORMAT || op==D2_IMPORT) {
         if (p->background) return FS_RO;
         if (op==D2_FORMAT) {
-            if (!p->admin || fd!=A || boot_drive==A) return FS_RO;
-            return reformat(A,r->pos);
+            if (!p->admin || (fd!=A && fd!=DATA_D) || boot_drive==(int)fd) return FS_RO;
+            return reformat(fd,r->pos);
         }
         if (r->flags>=D2_COPY_BEGIN) return copy_batch(r,buf,p->id);
         if (r->flags && !p->admin) return FS_RO;

@@ -15,23 +15,34 @@ static char wallpaper[LINE],pending[LINE];
 static desk_image *background;
 static const char *report;
 static unsigned ram,sound,usb[2];
-static char models[D2_DEV_FDD+1][32];
-static d2_drive disks[2];
-static int present_disk[2];
+static char models[D2_DEV_HDD+1][32],bay_model[32];
+static d2_drive disks[VOLUMES];
+static int present_disk[VOLUMES];
 
 static void devices(void) {
     ram=sound=usb[0]=usb[1]=0;
     memset(models,0,sizeof(models));
+    bay_model[0]=0;
+    memset(disks,0,sizeof(disks));
     d2_info info;
     if (!d2_describe(0,&info)) strcpy(models[0],info.model);
     d2_device d;
+    unsigned fdd=0;
     for (int i=0;!d2_request(D2_ENUM,i,0,0,&d,0,sizeof(d));i++) {
         if (d.kind==D2_DEV_RAM) ram=d.value;
-        if (d.kind<=D2_DEV_FDD && !d2_describe(d.handle,&info)) strcpy(models[d.kind],info.model);
+        if (d.kind==D2_DEV_FDD) fdd=d.generation;
+        if (d.kind<=D2_DEV_FDD && !d2_describe(d.handle,&info)) {
+            int bay=d.kind==D2_DEV_FDD || (d.kind==D2_DEV_HDD && (d.caps&D2_DISK_SECONDARY));
+            strcpy(bay?bay_model:models[d.kind],info.model);
+        }
         if (d.kind==D2_DEV_AUDIO) sound=d.caps;
         if (d.kind==D2_DEV_SHARED && d.value) usb[usb[0]?1:0]=d.value;
     }
-    for (int i=0;i<2;i++) present_disk[i]=!d2_disk_info(i,&disks[i]);
+    for (int i=0;i<VOLUMES;i++) if (!shared_drive(i)) present_disk[i]=!d2_disk_info(i,&disks[i]);
+    if (fdd && !present_disk[A]) {
+        present_disk[A]=1;
+        disks[A].generation=fdd;
+    }
 }
 
 static int mode_index(int width) {
@@ -266,11 +277,12 @@ void about(Window *v,int op,int a,int b) {
         }
     }
     if (op==OPEN || (op==TICK && !v->hidden && now-checked>=1000)) {
-        unsigned old=available_ram,old_audio=sound,old_disk=disks[A].generation;
+        unsigned old=available_ram,old_audio=sound,old_disk=disks[A].generation,old_data=disks[DATA_D].generation,old_system=disks[C].generation;
         checked=now;
         devices();
         available_ram=d2_request(D2_MEMORY,0,0,0,NULL,0,0);
-        if (old!=available_ram || old_audio!=sound || old_disk!=disks[A].generation) dirty=1;
+        if (old!=available_ram || old_audio!=sound || old_disk!=disks[A].generation
+            || old_data!=disks[DATA_D].generation || old_system!=disks[C].generation) dirty=1;
     } else if (op==KEY && (a==27 || a==13)) {
         if (!update.stage) {
             if (a==27) close_window(v);
@@ -294,7 +306,8 @@ void about(Window *v,int op,int a,int b) {
         label(l,y+163,line,INK,252,0);
         snprintf(line,sizeof(line),"%s     %d x %d",video_name(),W,H);
         label(l,y+186,line,INK,252,0);
-        snprintf(line,sizeof(line),"A   %s",models[D2_DEV_FDD][0]?models[D2_DEV_FDD]:"-");
+        if (bay_model[0]) snprintf(line,sizeof(line),"%c   %s",present_disk[DATA_D]?'D':'A',bay_model);
+        else strcpy(line,"-");
         label(l,y+209,line,INK,121,0);
         if (present_disk[C]) snprintf(line,sizeof(line),"C   %s",models[D2_DEV_HDD]);
         else strcpy(line,"C   -");
@@ -340,12 +353,14 @@ static void draw_devices(int x,int y) {
     label(x,y+24,text,SLATE,310,0);
     rect(x,y+56,306,1,FAINT);
     for (int i=0;i<2;i++) {
-        int drive=i?A:C,t=y+72+68*i;
+        int drive=i?(present_disk[DATA_D]?DATA_D:A):C,t=y+72+68*i;
         const d2_drive *d=disks+drive;
         icon(x,t,ICON_DRIVE,0);
-        label(x+44,t,i?"A:    Дисковод":"C:    Жёсткий диск",INK,262,0);
+        const char *name=drive==C?"C:    Жёсткий диск":drive==DATA_D?"D:    Жёсткий диск":
+                         present_disk[A]?"A:    Дисковод":"Верхний отсек";
+        label(x+44,t,name,INK,262,0);
         if (!present_disk[drive] || !d->sectors) strcpy(text,present_disk[drive]?"Нет носителя":"Нет устройства");
-        else if (!d->mounted) strcpy(text,"Нет тома D2FS");
+        else if (!d->mounted) strcpy(text,drive==DATA_D?"Нет тома D2FS. Введите format D:":"Нет тома D2FS");
         else {
             unsigned size=d->sectors/2,free=d->free_bytes/1024;
             int mb=size>4096;

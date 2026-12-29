@@ -44,7 +44,7 @@ static void devices(void) {
         case D2_DEV_RAM: print("%u КиБ",dev.value/1024); break;
         case D2_DEV_HDD:
         case D2_DEV_FDD:
-            if (dev.value) print("%c:  %u КиБ%s",dev.kind==D2_DEV_HDD?'C':'A',dev.value/2,
+            if (dev.value) print("%c:  %u КиБ%s",dev.kind==D2_DEV_FDD?'A':dev.caps&D2_DISK_SECONDARY?'D':'C',dev.value/2,
                                  dev.caps&D2_DISK_WRITABLE?"":"  RO");
             else print("Нет носителя");
             break;
