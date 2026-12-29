@@ -66,7 +66,7 @@ def check_zip(path, kind):
             {
                 "lua.txt": "core/lua/COPYRIGHT",
                 "xcc.txt": "system/dev/cc/xcc/LICENSE",
-                "ASSETS.md": "ASSETS.md",
+                "ASSETS.md": "system/ASSETS.md",
                 "OFL-Unifont.txt": "computer/licenses/OFL-Unifont.txt",
             }
         )
@@ -74,7 +74,7 @@ def check_zip(path, kind):
         disks = {"install.img", "hdd.img"}
         licenses.update(
             {
-                "ASSETS.md": "ASSETS.md",
+                "ASSETS.md": "system/ASSETS.md",
                 "OFL-Unifont.txt": "computer/licenses/OFL-Unifont.txt",
             }
         )

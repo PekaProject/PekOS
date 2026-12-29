@@ -363,7 +363,7 @@ def auxiliary():
     yield "SYS/STOCK.INI", src / "stock.ini"
     yield "SYS/LICENSES/LUA.TXT", ROOT / "core/lua/COPYRIGHT"
     yield "SYS/LICENSES/PEKA.TXT", ROOT / "LICENSE"
-    yield "SYS/LICENSES/ASSETS.TXT", ROOT / "ASSETS.md"
+    yield "SYS/LICENSES/ASSETS.TXT", ROOT / "system/ASSETS.md"
     yield "SYS/LICENSES/UNIFONT.TXT", ROOT / "computer/licenses/OFL-Unifont.txt"
     for folder in ("apps", "home"):
         for path in sorted((src / folder).rglob("*")):

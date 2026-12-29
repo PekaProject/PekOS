@@ -393,7 +393,7 @@ def archive(package, sources):
         {
             "dev.pek": package,
             "LICENSE": ROOT / "LICENSE",
-            "ASSETS.md": ROOT / "ASSETS.md",
+            "ASSETS.md": ROOT / "system/ASSETS.md",
             "OFL-Unifont.txt": ROOT / "computer/licenses/OFL-Unifont.txt",
             "lua.txt": LUA / "COPYRIGHT",
             "xcc.txt": XCC / "LICENSE",
