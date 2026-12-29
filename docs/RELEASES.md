@@ -1,40 +1,26 @@
-# Выпуски
+# Обновления PekOS
 
-В [GitHub Releases](https://github.com/boolean-false/Peka/releases) у двух игр отдельные выпуски. Тег `peka-v*` запускает сборку для VoxelCore. Для [Minecraft Java 1.21.1](MINECRAFT.md) используйте `minecraft-v*`. К такому выпуску вручную прикладывают JAR NeoForge, мастерскую и комплект для отдельного профиля. Ссылка `releases/latest` остаётся у VoxelCore.
+В окне "О системе" нажмите "Обновления". После установки перезагрузите виртуальный ПК. Если доступа к сети нет, возьмите дискету из [PekOS.zip](https://pekaproject.github.io/PekOS/pekos/PekOS.zip). Приложения обновляются в "Программах". [Dev](https://pekaproject.github.io/PekOS/dev/PekaDev.zip) можно поставить отдельно.
 
-В VoxelCore PekOS и Dev обновляются через GitHub Pages. В Minecraft обновление самой системы ставят с новой [дискеты PekOS](MINECRAFT.md#обновление-pekos).
+Канал переехал на https://pekaproject.github.io/PekOS. Чтобы перейти со старой установки, обновите мод и загрузитесь с новой системной дискеты. Выберите обновление существующего диска и перезагрузите ПК.
 
-Для ручной загрузки используйте [PekOS.zip](https://boolean-false.github.io/Peka/pekos/PekOS.zip) и [PekaDev.zip](https://boolean-false.github.io/Peka/dev/PekaDev.zip). Архив Dev содержит файл [dev.pek](https://boolean-false.github.io/Peka/dev/dev.pek) и исходники. Версию Dev задаёт один файл package.app. Файл `SHA256SUMS` в той же папке содержит контрольную сумму архива с номером версии.
+## Для разработчиков
 
-| Продукт | Где указать версию | Как собрать |
-| --- | --- | --- |
-| Peka для VoxelCore | [package.json](../platforms/voxelcore/peka/package.json) | `task release:build` |
-| Peka для Minecraft | [build.gradle](../platforms/minecraft/build.gradle) | `task minecraft:build` |
-| PekOS | [version.h](../system/os/version.h) | `task release:update:build -- pekos` |
-| Peka Dev | [package.app](../system/dev/package.app) | `task release:update:build -- dev` |
-| D2 | [core/VERSION](../core/VERSION) | `task d2:package` |
-| Peka Computer | [computer/VERSION](../computer/VERSION) | `task computer:package` |
+Версии системы и Dev хранятся в [version.h](../system/os/version.h) и [package.app](../system/dev/package.app). После изменения версии зафиксируйте исходники. Для проверки архива из текущего коммита выполните в этом репозитории
 
-## Обновления через Pages
+```sh
+task release:build -- pekos
+task release:build -- dev
+```
 
-Увеличьте версию в указанном выше файле. Для новой программы в составе PekOS укажите её первую версию в [stock.ini](../system/os/stock.ini). Проверьте локальную сборку и отправьте изменения в main.
+Для Dev нужен LuaJIT 2.1. Сборка использует версии D2 и Computer из peka.lock. Соседние проекты в выпуск не попадут.
 
-В [Actions](https://github.com/boolean-false/Peka/actions/workflows/updates.yml) владелец запускает Run workflow из main. Для системы выберите `pekos`, для инструментов `dev`, для одновременного выпуска `both`. Режим `app` берёт подготовленный пакет из ветки pages-packages. Укажите его канал во втором поле.
+## Публикация
 
-Перед подтверждением проверьте коммит, список версий и содержимое артефакта packages. Отдельное задание подписывает только манифесты. После проверки подписей workflow сохраняет [версии](../distribution/versions.json) в main и обновляет Pages. Выполните `git pull --ff-only` и [проверьте установку](TESTS.md#сеть).
+Владелец запускает [Обновления PekOS](https://github.com/PekaProject/PekOS/actions/workflows/updates.yml) из main. Для одного пакета выберите pekos или dev, для обоих выберите both. Для приложения используйте app и заполните канал. Пакеты хранятся в ветке pages-packages. Список сторонних [источников](../distribution/sources.json) обновляется в режиме sources.
 
-Режим `check` проверяет подпись текущего каталога и сборку сайта без публикации. Если версии уже сохранены в Git, а развёртывание сайта оборвалось, выберите `publish`. Для локальной проверки опубликованных версий используйте `task release:update:site -- --output build/pages` с пустой папкой.
+Перед подписью сверьте хеш коммита, версии, состав артефакта packages и адреса в каталоге. В окружении pekos-signing подписываются только манифесты. Сборка проверяет подписи, сохраняет их в [versions.json](../distribution/versions.json) и передаёт сайт GitHub Pages.
 
-## Источники приложений
+Режим check повторяет проверку без публикации. Если подписи сохранены, а загрузка сайта оборвалась, используйте publish. Для локального восстановления сайта выполните task release:site. Нужна полная история main и pages-packages.
 
-Автор [публикует программы](APPS.md) под своим ключом. Для подключения через общий каталог проверьте адрес и открытый ключ в [sources.json](../distribution/sources.json). После принятия изменений запустите workflow в режиме `sources`. Версии PekOS и Dev при этом сохраняются.
-
-## Мод
-
-Для сборки нужны [Task](https://taskfile.dev/), Python 3.10 или новее, CMake 3.20 или новее, компилятор C++17, [LLVM и Clang](D2CC.md#сборка). Для Dev и консольного запуска PekOS понадобится LuaJIT 2.1 с FFI.
-
-`task release:list` показывает тег и имя архива для версии из `package.json`. У кандидата номер пака остаётся числовым. Добавьте к тегу суффикс `-rc.1`, для следующего кандидата `-rc.2` и так далее. Например, для пака 1.0.0 первый кандидат получит тег `peka-v1.0.0-rc.1` и архив `Peka-1.0.0-rc.1.zip`. Финальный тег будет `peka-v1.0.0`.
-
-Проверьте выбранное имя командой `task release:list -- <тег>`. Создайте аннотированный тег на чистом коммите с указанной версией. Выполните `task release:build -- <тег>`, затем `task release:check -- <тег>`. Готовый комплект лежит в `dist/releases/<тег>/`.
-
-После отправки тега [задание выпуска](../.github/workflows/release.yml) подготовит черновик с ZIP, манифестом и контрольными суммами. Описание берётся из аннотации тега. Для кандидата в манифесте выставлено `prerelease: true`, а у черновика будет отметка предварительного выпуска.
+Архивы модов выходят отдельно в [Minecraft](https://github.com/PekaProject/Minecraft/releases) и [VoxelCore](https://github.com/PekaProject/VoxelCore/releases).

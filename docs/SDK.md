@@ -1,6 +1,6 @@
 # SDK приложений PekOS
 
-Счётчик можно написать [на C](../examples/desk/counter.c) или [на Lua](../examples/dev/counter.lua). В обоих случаях окно рисует один и тот же рабочий стол. Исходник Lua запускается на чистой PekOS. Для сборки внутри системы нужен [Dev](DEVELOPMENT.md).
+Счётчик можно написать [на C](../system/examples/desk/counter.c) или [на Lua](../system/examples/dev/counter.lua). В обоих случаях окно рисует один и тот же рабочий стол. Исходник Lua запускается на чистой PekOS. Для сборки внутри системы нужен [Dev](DEVELOPMENT.md).
 
 ## Файлы программы и игрока
 
@@ -71,5 +71,5 @@ end
 ## Другие службы
 
 - [Окна, события и диалоги](DESK.md#протокол-окна), [вызовы Lua](../system/dev/README.md#гостевой-sdk-lua) и [пример с палитрой и буфером обмена](../system/os/apps/demo/src/palette.lua)
-- [Сеть](NETWORK.md#программы-на-c-и-lua) и [USB](USB.md)
+- [Сеть](https://github.com/PekaProject/VoxelCore/blob/main/docs/NETWORK.md#программы-на-c-и-lua) и [USB](https://github.com/PekaProject/VoxelCore/blob/main/docs/USB.md)
 - [Разбор JSON в C](../system/sdk/include/pek_json.h) и [пример на Lua](../system/os/apps/demo/src/github.lua)

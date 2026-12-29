@@ -12,13 +12,13 @@
 
 Кнопка **Убрать** отключает источник. Программы остаются на диске. Чтобы удалить приложение, выберите его в разделе **Мои** и нажмите **Удалить**. Вернуть его можно из корзины.
 
-Списки хранятся на виртуальном HDD. Открытие окна само по себе не отправляет запросов. При загрузке с другого сайта роутер может [спросить разрешение](NETWORK.md#разрешения).
+Списки хранятся на виртуальном HDD. Открытие окна само по себе не отправляет запросов. При загрузке с другого сайта роутер может [спросить разрешение](https://github.com/PekaProject/VoxelCore/blob/main/docs/NETWORK.md#разрешения).
 
 ## Без сети
 
 Откройте `.pek` в "Файлах" или нажмите **С диска** в "Программах" (Ctrl + O). Проверьте содержимое пакета перед установкой. У локального файла нет подписи. Берите программы у авторов, которым доверяете.
 
-Начиная с PekOS 1.6, `mkdisk --app` и `task pekos:app:pack` сжимают образ D2FS блоками LZ4 по 32 КиБ. Установщик читает блоки по мере обращения и проверяет контрольную сумму каждого. Несжатые пакеты тоже открываются.
+Начиная с PekOS 1.6, `mkdisk --app` и `task app:pack` сжимают образ D2FS блоками LZ4 по 32 КиБ. Установщик читает блоки по мере обращения и проверяет контрольную сумму каждого. Несжатые пакеты тоже открываются.
 
 Предел одного пакета составляет 128 МиБ вместе со служебными данными D2FS до сжатия. При установке из сети на HDD должны поместиться загруженный пакет и распакованные файлы. С диска или Shared USB установщик читает пакет прямо с носителя.
 
@@ -29,7 +29,7 @@ entry=main.lua
 title=Счётчик
 ```
 
-[Пример main.lua](../examples/dev/counter.lua) открывает окно. В файле сохраните первую строку `-- @window`. Для публикации укажите `requires=pekos>=1.6.0`. Интерпретатор уже есть на системном диске.
+[Пример main.lua](../system/examples/dev/counter.lua) открывает окно. В файле сохраните первую строку `-- @window`. Для публикации укажите `requires=pekos>=1.6.0`. Интерпретатор уже есть на системном диске.
 
 Один `.d2` запускается прямо с дискеты. Программу с ресурсами можно [скопировать целой папкой](DEVELOPMENT.md#передать-программу) в `C:/apps`. Для переноса одним файлом выполните на ПК с Dev
 
@@ -45,16 +45,16 @@ install A:/mayak.pek
 
 ## Своя программа
 
-Возьмём [счётчик](../examples/desk/counter.c). Его [package.app](../examples/publish/counter/package.app) лежит в папке будущего приложения. Для передачи без обновлений достаточно первой строки `entry=counter.d2`.
+Возьмём [счётчик](../system/examples/desk/counter.c). Его [package.app](../system/examples/publish/counter/package.app) лежит в папке будущего приложения. Для передачи без обновлений достаточно первой строки `entry=counter.d2`.
 
 Для публикации укажите автора, название, версию, минимальную PekOS и адрес выпуска. Выберите постоянный `id`, например `river.counter`. Используйте строчные латинские буквы, цифры, дефис, точку и подчёркивание. Префикс `peka.` занят системой. Настройки храните через [pek_profile](../system/sdk/include/pek_app.h) вне папки поставки.
 
-Соберите пакет в корне проекта. Нужен [d2cc](D2CC.md#сборка).
+Соберите пакет в корне проекта. Нужен [d2cc](https://github.com/PekaProject/D2/blob/main/docs/D2CC.md#сборка).
 
 ```sh
-task d2:compile -- examples/desk/counter.c --ram 65536 --stack 32768 -o examples/publish/counter/counter.d2
-task pekos:app:info -- examples/publish/counter/counter.d2 --title Счётчик --icon calc
-task pekos:app:pack -- examples/publish/counter -o examples/publish/counter.pek
+task cc -- system/examples/desk/counter.c --ram 65536 --stack 32768 -o system/examples/publish/counter/counter.d2
+task app:info -- system/examples/publish/counter/counter.d2 --title Счётчик --icon calc
+task app:pack -- system/examples/publish/counter -o system/examples/publish/counter.pek
 ```
 
 Для сетевых выпусков один раз создайте ключ Ed25519 через OpenSSL 3. Выберите свободное имя вне репозитория и сохраните резервную копию. Закрытый ключ нужен только для подписи на вашем компьютере.
@@ -68,17 +68,17 @@ openssl genpkey -algorithm ED25519 -out ../studio.pem
 Для [последнего выпуска на GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) задайте в `package.app` адрес `update=https://github.com/OWNER/REPO/releases/latest/download`. Замените OWNER и REPO, пересоберите пакет и выполните
 
 ```sh
-task pekos:app:publish -- examples/publish/counter.pek --key ../studio.pem -o build/single
+task app:publish -- system/examples/publish/counter.pek --key ../studio.pem -o build/single
 ```
 
 Прикрепите `index.bin` и все `app-*.part` из этой папки к одному обычному выпуску. Дайте игроку ссылку `https://github.com/OWNER/REPO/releases/latest/download/index.bin` и отпечаток, который напечатала команда. Для следующего выпуска поднимите `version`, снова соберите пакет и подпишите тем же ключом в пустой каталог.
 
 ### Несколько программ
 
-В [catalog.json](../examples/publish/catalog.json) задайте имя и адрес своего каталога. Для каждой программы добавьте запись в `apps`. Путь `file` считается от JSON. Адрес `update` программы складывается из адреса каталога и `channel`, например `https://example.org/programs/counter`.
+В [catalog.json](../system/examples/publish/catalog.json) задайте имя и адрес своего каталога. Для каждой программы добавьте запись в `apps`. Путь `file` считается от JSON. Адрес `update` программы складывается из адреса каталога и `channel`, например `https://example.org/programs/counter`.
 
 ```sh
-task pekos:app:publish -- examples/publish/catalog.json --key ../studio.pem -o build/site
+task app:publish -- system/examples/publish/catalog.json --key ../studio.pem -o build/site
 ```
 
 Выложите содержимое `build/site` по адресу каталога, сохранив структуру папок. Игроку хватит одной ссылки. В одном каталоге помещается до 48 карточек и 16 КиБ описания.

@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    if: github.ref == 'refs/heads/main' && github.repository == 'PekaProject/PekOS' && github.actor_id == '113813870'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -41,7 +41,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           CHANNEL: ${{ inputs.channel }}
         run: |
-          python3 -B tools/updates.py prepare --mode "$MODE" --channel "$CHANNEL" --folder build/pages
+          python3 -B tools/peka.py system/tools/updates.py prepare --mode "$MODE" --channel "$CHANNEL" --folder build/pages
           cd build/pages
           {
             echo "Коммит $GITHUB_SHA"
@@ -86,7 +86,7 @@ jobs:
           if (key.asymmetricKeyType !== 'ed25519') throw Error('Нужен ключ Ed25519')
           fs.mkdirSync('signed')
           for (const file of fs.readdirSync('requests')) {
-            if (!/^(catalog|app|pekos|dev)\.json$/.test(file)) throw Error('Неизвестный документ')
+            if (!/^(catalog|app-[a-z0-9][a-z0-9_-]*|pekos|dev)\.json$/.test(file)) throw Error('Неизвестный документ')
             const message = fs.readFileSync('requests/' + file)
             if (message.length > 16384) throw Error('Слишком большой манифест')
             JSON.parse(message)
@@ -122,7 +122,7 @@ jobs:
       - name: Проверить подписи и собрать сайт
         env:
           MODE: ${{ inputs.mode }}
-        run: python3 -B tools/updates.py finish --mode "$MODE" --folder build/pages --output "$RUNNER_TEMP/pages"
+        run: python3 -B tools/peka.py system/tools/updates.py finish --mode "$MODE" --folder build/pages --output "$RUNNER_TEMP/pages"
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         if: inputs.mode != 'check'
         with:

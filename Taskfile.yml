@@ -1,0 +1,84 @@
+version: '3'
+vars:
+  PYTHON: '{{if eq OS "windows"}}python{{else}}python3{{end}}'
+env:
+  PYTHONIOENCODING: utf-8
+  PYTHONDONTWRITEBYTECODE: '1'
+tasks:
+  default:
+    cmds: [task --list]
+  deps:
+    desc: Подключить исходники из peka.lock
+    cmds: ['{{.PYTHON}} -B tools/peka.py']
+  build:
+    desc: Собрать установочную дискету и готовый HDD
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/system.py --desk'
+  package:
+    desc: Собрать архив PekOS
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/package_pekos.py pekos'
+  cc:
+    desc: Собрать программу C для PekOS
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py core/tools/toolchain.py cc {{.CLI_ARGS}}'
+  volume:
+    desc: Работать с образом D2FS
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/volume.py {{.CLI_ARGS}}'
+  app:pack:
+    desc: Упаковать каталог с package.app
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/app_package.py pack {{.CLI_ARGS}}'
+  app:publish:
+    desc: Подготовить каталог или отдельный пакет
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/app_package.py publish {{.CLI_ARGS}}'
+  app:info:
+    desc: Записать название, значок и режим запуска
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/appinfo.py {{.CLI_ARGS}}'
+  dev:build:
+    desc: Собрать дискеты инструментов и исходников
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/development.py build'
+  dev:package:
+    desc: Собрать архив Dev
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/development.py package'
+  dev:test:
+    desc: Проверить инструменты разработки
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/development.py test {{.CLI_ARGS}}'
+  test:
+    desc: Проверить установку и запуск
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/system.py --tests'
+      - '{{.PYTHON}} -B tools/peka.py system/tools/os_checks.py --suites system {{.CLI_ARGS}}'
+  test:desk:
+    desc: Проверить рабочий стол
+    cmds:
+      - task: build
+      - '{{.PYTHON}} -B tools/peka.py computer/tools/checks.py --suites desk {{.CLI_ARGS}}'
+  test:cc:
+    desc: Проверить d2cc с SDK системы
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/test_d2cc.py {{.CLI_ARGS}}'
+  test:fs:
+    desc: Проверить D2FS
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py core/tools/toolchain.py cc system/tests/cases/d2fs.c system/os/fs.c --stack 131072 -o build/d2fs.d2'
+      - '{{.PYTHON}} -B tools/peka.py computer/tools/checks.py --suites d2fs'
+  release:build:
+    desc: Собрать из зафиксированных исходников
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/updates.py build {{.CLI_ARGS}}'
+  release:site:
+    desc: Проверить подписи и восстановить сайт
+    cmds:
+      - '{{.PYTHON}} -B tools/peka.py system/tools/updates.py site {{.CLI_ARGS}}'
+  run:
+    desc: Запустить образ D2IR на M1
+    cmds:
+      - task: deps
+      - luajit computer/host/run.lua {{.CLI_ARGS}}

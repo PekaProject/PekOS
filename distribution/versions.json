@@ -1,73 +1,54 @@
 {
   "pekos": {
-    "version": "1.6.2",
-    "commit": "4c1285a02ec0185e860862bde75727ecbcd32ace",
-    "signature": "15029f89892688a463ad1ea89582154d12e6a552db8bab81ad7e3d4d987de1eae459ce08036304d4b48ea2c12be75bef1cb9e14d396533252e95eed83a4c4609"
+    "version": "1.6.2"
   },
   "dev": {
-    "version": "0.8.0",
-    "commit": "4dcfad9ee3b3a53b8bafc0a1a5481ee0d9f58b70",
-    "app": {
-      "id": "peka.dev",
-      "title": "Peka Dev",
-      "version": "0.8.0",
-      "channel": "dev",
-      "size": 592384,
-      "requires": "1.6.0",
-      "notes": "Редактор кода, C, Lua, SDK и примеры",
-      "description": "Редактор кода, C, Lua, SDK и примеры",
-      "icon": "code"
-    },
-    "signature": "204b2f4b74058575abccbc714bd714170425cf1bb13fc3ab855bc6857c51019e407d75e790a7843a96cb1cfdb7d3cd678748d5914ae16c3f873ba8f754f7d105"
+    "version": "0.8.0"
   },
-  "catalog": "8ac6ec3ba5f5f769f9daa346e1c7e432eb94d6c75bbf7f22cc54f0bfe95cb7c84c3be4951fd55898fa12c4980b642853b281ff405fde4d4057dd72c3a045d208",
   "apps": [
     {
       "app": {
         "id": "media.doom",
         "title": "Doom",
-        "version": "1.0.4",
+        "version": "1.0.5",
         "channel": "doom",
         "size": 2769920,
         "requires": "1.6.0",
-        "notes": "Сжатый пакет для PekOS 1.6.0. Меньше данных при загрузке.",
+        "notes": "Перенесён канал обновлений на pekaproject.github.io.",
         "description": "Первый эпизод Doom Shareware 1.9. Нужен ПК с 16 МиБ ОЗУ.",
         "icon": "joy"
       },
-      "source": "1caa45770013beccbec380e247cfcee7cc49d850ee6b21acf6af8be1bed5f443",
-      "commit": "e1c887dbb3737d8de7865b1611f76089a0369694",
-      "signature": "e5aa7bed80a13b27a6996ad0a1314c08288af7a988e078523a5eedec1c464ca8252b79b8260596392c9a886b8a8556ac9e8bcfe788e802d3e52024e06af09b0a"
+      "source": "27abfb484f637540e30012510c72357d187001575fa37f34f79a3e37ac182c3b",
+      "commit": "d8e3fa977197004074c825eab5492cb8e1ee6d31"
     },
     {
       "app": {
         "id": "media.quake",
         "title": "Quake",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "channel": "quake",
         "size": 13068800,
         "requires": "1.6.0",
-        "notes": "Версия для PekOS 1.6.0. Поддержка D2 Graphics и игры по локальной сети.",
+        "notes": "Перенесён канал обновлений на pekaproject.github.io.",
         "description": "Quake для D2 Graphics. Нужен ПК с 16 МиБ ОЗУ.",
         "icon": "joy"
       },
-      "source": "f8d8955c20284136aec9daa27647294bd975402d4f224177d7192859fb0164d0",
-      "commit": "79f02695761e747063094a664b125c80c8e0063a",
-      "signature": "d48ff846dada71a34184689c5f871e728a70ea1f0f145b11cd55b0c0be23e12c190d66b9d422b7aebad642b8cbff5f8d1c06156244524787972095b8feb35701"
+      "source": "10d1fcd78d85cfb024f7146adf39db37bc569d49f89721fe6770f153d4cf2e80",
+      "commit": "d8e3fa977197004074c825eab5492cb8e1ee6d31"
     },
     {
       "app": {
         "id": "media.p8",
         "title": "Peka P8",
-        "version": "0.2.1",
+        "version": "0.2.2",
         "channel": "p8",
-        "size": 312320,
+        "size": 312832,
         "requires": "1.6.1",
-        "notes": "Первый выпуск для PekOS 1.6.1. Добавьте картридж через USB или откройте ONLINE.",
+        "notes": "Перенесён канал обновлений на pekaproject.github.io.",
         "description": "Плеер картриджей PICO-8 для .p8 и .p8.png. Библиотека и загрузка игр.",
         "icon": "joy"
       },
-      "commit": "32b2ddf5cb94c14e0ea49d884e510673ee5916c0",
-      "signature": "b6b3656e64896018c165024ed6f79cc15c94c8ac09ec3efd50eb8ae035deb3f41394c5fb693cea6ae819d0e2c4dbf9323721c24516cd17b7b2858c7f6f595d0d"
+      "commit": "d8e3fa977197004074c825eab5492cb8e1ee6d31"
     }
   ]
 }
