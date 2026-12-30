@@ -304,7 +304,7 @@ static int tty(d2_mailbox *m,unsigned *reply,int shell) {
     return FS_INVALID;
 }
 
-static int channel(Process *p,d2_mailbox *mail,unsigned *reply) {
+static int channel(Process *p,d2_mailbox *mail,Packet **received) {
     d2_call *r=&mail->msg;
     int post=r->op==D2_POST;
     Process *child=p;
@@ -336,12 +336,8 @@ static int channel(Process *p,d2_mailbox *mail,unsigned *reply) {
     }
     if (q->used>r->output) return FS_LONG;
     if (!q->used) return 0;
-    *reply=q->used;
-    memcpy(mail->data,q->extra?q->extra:q->data,q->used);
-    free(q->extra);
-    q->extra=NULL;
-    q->used=0;
-    return *reply;
+    *received=q;
+    return q->used;
 }
 
 /* Give the terminal focus for one exchange. Both sides block on their calls instead of polling. */
@@ -466,7 +462,7 @@ static int environment(Process *p,d2_mailbox *mail,unsigned *reply) {
     return 0;
 }
 
-static int dispatch(Process *p,d2_mailbox *mail,unsigned *reply) {
+static int dispatch(Process *p,d2_mailbox *mail,unsigned *reply,Packet **received) {
     d2_call *r=&mail->msg;
     unsigned op=r->op,fd=r->fd;
     char *buf=(char *)mail->data;
@@ -520,7 +516,7 @@ static int dispatch(Process *p,d2_mailbox *mail,unsigned *reply) {
             return deliver(p,mail,D2_ASK_LINE);
         }
     }
-    if (op==D2_POST || op==D2_RECEIVE) return channel(p,mail,reply);
+    if (op==D2_POST || op==D2_RECEIVE) return channel(p,mail,received);
     if (op==D2_BOOT_DRIVE) return boot_drive;
     if (op==D2_OS_VERSION) return send_data(mail,reply,PEK_VERSION,sizeof(PEK_VERSION));
     if (op==D2_POWER) {
@@ -918,10 +914,22 @@ static int step(Process *p) {
     }
     if (state==D2_REQUEST) {
         unsigned reply;
-        int code=dispatch(p,mail,&reply);
+        Packet *received=NULL;
+        int code=dispatch(p,mail,&reply,&received);
         if (p->waiting || p->net_fd || (!p->background && focus!=p->id)) return 1;
         d2_task answer={.op=D2_REPLY,.id=p->id,.value=code,.address=D2_ADDR(mail->data),.bytes=reply};
-        if (d2_control(&answer)) finish(p,D2_FAULT,0);
+        /* D2_REPLY copies synchronously. Keep the packet alive until the receiver has its data. */
+        if (received) {
+            answer.address=D2_ADDR(received->extra?received->extra:received->data);
+            answer.bytes=received->used;
+        }
+        int err=d2_control(&answer);
+        if (received) {
+            free(received->extra);
+            received->extra=NULL;
+            received->used=0;
+        }
+        if (err) finish(p,D2_FAULT,0);
     } else if (state!=D2_QUANTUM) finish(p,state,t.value);
     return 1;
 }
