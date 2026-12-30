@@ -13,7 +13,8 @@ Window windows[WINDOWS];
 static Window *order[WINDOWS];
 static int count,menu,selected=-1,desktop=-1,desktop_focus,shortcuts,quitting;
 static int buttons,last_x,last_y,offset_x,offset_y,resizing,moved;
-static unsigned last_click;
+static unsigned last_click,last_motion;
+static int immersive;
 static Window *drag,*tracking;
 static Window *closing;
 static unsigned close_start;
@@ -196,10 +197,9 @@ static void draw_dialog(void) {
     }
     int y=BUTTON_Y;
     panel(DX,DY,DW,y-DY+34,CANVAS);
-    tile(DX+1,DY+1,DW-2,24,ACCENT,2);
-    rect(DX+1,DY+24,DW-2,1,RIM);
+    int ink=title_bar(DX,DY,DW,1,0,0,0);
     icon(DX+7,DY+5,PICKER?ICON_FOLDER:dialog.owner?dialog.owner->icon:ICON_PC,1);
-    label(DX+29,DY+5,PICKER?dialog.text:dialog.owner?dialog.owner->title:"PekOS",CAPTION,DW-38,0);
+    label(DX+29,DY+5,PICKER?dialog.text:dialog.owner?dialog.owner->title:"PekOS",ink,DW-38,0);
     if (PICKER) picker_draw(DX,DY,&dialog.field);
     else {
         const char *line=dialog.text;
@@ -741,10 +741,30 @@ static int shape_at(int x,int y) {
     return ARROW;
 }
 
+static Window *fullscreen(void) {
+    Window *v=front();
+    return v && v->fullscreen && !modal() && !menu && !file_menu && !desktop_focus?v:NULL;
+}
+
 static void mouse(const d2_mouse_event *e) {
     int x=e->x,y=e->y,clicked=(e->buttons&65535)&~buttons;
+    int released=(buttons&1) && !(e->buttons&1);
     buttons=e->buttons&65535;
     modifiers=e->buttons&~65535u;
+    Window *full=fullscreen();
+    if (full) {
+        last_motion=now;
+        if (shape!=ARROW) cursor(ARROW);
+        if (clicked&1) {
+            int twice=last_click && now-last_click<425 && abs(last_x-x)<=4 && abs(last_y-y)<=4;
+            last_click=twice?0:now;
+            last_x=x;
+            last_y=y;
+            dispatch(full,twice?DOUBLE:PRESS,x,y);
+        } else if (e->wheel) dispatch(full,WHEEL,e->wheel,0);
+        else dispatch(full,released?RELEASE:buttons&1?TRACK:MOTION,x,y);
+        return;
+    }
     if (!dialog.text[0] && copying()) {
         if (clicked&1) copy_input(0,x,y);
         return;
@@ -866,6 +886,10 @@ static void keyboard(int k) {
     if (k==27 && dropping()) { cancel_drag(); return; }
     if (file_menu) { file_menu_input(k,0,0,0); return; }
     Window *v=front();
+    if (fullscreen() && k!=prefs.key[CLOSE_KEY] && k!=prefs.key[SWITCH_KEY] && k!=prefs.key[MENU_KEY]) {
+        dispatch(v,KEY,k,0);
+        return;
+    }
     if (v && v->type==SETTINGS && bind_key(k)) return;
     if (k==prefs.key[MENU_KEY]) { toggle_menu(1); return; }
     if (menu) {
@@ -934,7 +958,8 @@ int main(void) {
         if (quitting) break;
         if (leaving) end_session();
         else if (!modal()) run_rules();
-        if (!tick || !((now-tick)&0x40000000u)) {
+        int due=!tick || !((now-tick)&0x40000000u);
+        if (due) {
             if (!leaving && !modal() && d2_request(D2_POWER,D2_POWER_BUTTON,0,0,NULL,0,0)==1)
                 leaving=D2_POWER_OFF;
             network_tick();
@@ -942,15 +967,38 @@ int main(void) {
             unsigned clock=d2_epoch();
             unsigned m=clock==~0u?now/60000:clock/60;
             if (m!=minute) { dirty=1; minute=m; }
-            for (int i=0;i<WINDOWS;i++)
-                if (windows[i].used) dispatch(windows+i,TICK,0,0);
             tick=(now+40)&0x7fffffffu;
         }
+        int streaming=0;
+        for (int i=0;i<WINDOWS;i++) {
+            Window *v=windows+i;
+            if (!v->used) continue;
+            int active=v->type==CLIENT && !modal() && client_streaming(v);
+            if (active || due) dispatch(v,TICK,0,0);
+            streaming|=active;
+        }
+        Window *full=fullscreen();
+        if (!!full!=immersive) {
+            immersive=!!full;
+            drag=tracking=NULL;
+            last_click=0;
+            last_motion=now;
+            cursor(full?-1:ARROW);
+            dirty=1;
+        }
+        if (full && shape>=0 && !(buttons&1) && now-last_motion>=1600) cursor(-1);
         if (dirty || moved) {
-            draw();
-            int result=flip();
+            int result;
+            if (full) {
+                dispatch(full,DRAW,1,1);
+                dirty=moved=0;
+                result=flip_fullscreen();
+            } else {
+                draw();
+                result=flip();
+            }
             if (result<0 && result!=D2_UNAVAILABLE) return 1;
-        } else if (!copy_running()) d2_sleep_ms(16);
+        } else if (!copy_running()) d2_sleep_ms(streaming?2:16);
     }
     return 0;
 }

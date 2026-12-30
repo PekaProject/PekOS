@@ -15,6 +15,13 @@ int theme;
 
 int flip(void) { return d2_present_frame(W,H,D2_INDEX8,pixels,palette); }
 
+#ifndef PEK_INSTALLER
+/* Desk uses a pitch of at least 640. Pack the visible rows for the native mode. */
+int flip_fullscreen(void) {
+    for (int y=1;y<200;y++) __builtin_memcpy(pixels+y*320,pixels+y*W,320);
+    return d2_present_frame(320,200,D2_INDEX8,pixels,palette);
+}
+#endif
 
 void clip(int x,int y,int w,int h) {
     left=max(x,0);
@@ -158,8 +165,8 @@ void tile(int x,int y,int w,int h,int color,int r) {
 
 void panel(int x,int y,int w,int h,int color) {
     tile(x+3,y+3,w,h,SHADOW,3);
-    tile(x,y,w,h,BORDER,3);
-    tile(x+1,y+1,w-2,h-2,color,2);
+    tile(x,y,w,h,BORDER,4);
+    tile(x+1,y+1,w-2,h-2,color,3);
 }
 
 void button(int x,int y,int w,const char *s,int down) {
@@ -170,8 +177,40 @@ void button(int x,int y,int w,const char *s,int down) {
 
 /* The installer needs only the window surface, text and buttons. */
 #ifndef PEK_INSTALLER
+Viewport fit_view(int width,int height,int w,int h) {
+    int a=width,b=height;
+    if (width*h>height*w) a=height*w/h;
+    else b=width*h/w;
+    a=max(a,w); b=max(b,h);
+    return (Viewport){max(0,(width-a)/2),max(0,(height-b)/2),a,b};
+}
+
+int view_coord(int pos,int size,int scaled) {
+    return pos<0?-1:pos*size/scaled;
+}
+
+/* Expand from the bottom right so unread pixels stay intact. */
+void enlarge(int x,int y,int w,int h,Viewport area) {
+    if (w==area.w && h==area.h) return;
+    if (x<0 || y<0 || x+area.w>W || y+area.h>H) return;
+    unsigned short src[MAX_W];
+    for (int i=0;i<area.w;i++) src[i]=i*w/area.w;
+    int last=-1;
+    for (int j=area.h-1;j>=0;j--) {
+        int row=j*h/area.h;
+        d2_u8 *out=pixels+(y+j)*W+x;
+        if (row==last) __builtin_memcpy(out,out+W,area.w);
+        else {
+            d2_u8 *in=pixels+(y+row)*W+x;
+            for (int i=area.w-1;i>=0;i--) out[i]=in[src[i]];
+            last=row;
+        }
+    }
+}
+
 /* Load only the requested size. The validated cache contains ready-to-draw spans. */
-typedef struct { unsigned short n; unsigned char color,pad; } Run;
+/* Two bytes per span leave room for PNG previews at 1024x640. */
+typedef struct { unsigned char n,color; } Run;
 static Run *landscape;
 static int runs;
 
@@ -198,7 +237,7 @@ int draw_desktop(int selected) {
 }
 
 void apply_theme(int index) {
-    theme=clamp(index,0,2);
+    theme=clamp(index,0,THEMES-1);
     for (int i=0;i<64;i++) {
         unsigned rgb=styles[theme][i];
         palette[i][0]=rgb>>16;
@@ -236,7 +275,7 @@ void load_colors(void) {
 
 static int decode(const unsigned char *data,unsigned bytes) {
     if (bytes<=32) return 0;
-    Run *out=malloc((bytes-32)*sizeof(Run));
+    Run *out=malloc((bytes-32+W*BAR/255)*sizeof(Run));
     if (!out) return 0;
     unsigned pixels=0,i=32;
     int count=0;
@@ -246,8 +285,12 @@ static int decode(const unsigned char *data,unsigned bytes) {
         if (!n && i+2<=bytes) { n=data[i]+256u*data[i+1]; i+=2; }
         if (!n || color>63 || n>W*BAR-pixels) { free(out); return 0; }
         pixels+=n;
-        if (count && out[count-1].color==color && out[count-1].n+n<=65535) out[count-1].n+=n;
-        else out[count++]=(Run){n,color,0};
+        while (n>255) {
+            out[count++]=(Run){255,color};
+            n-=255;
+        }
+        if (count && out[count-1].color==color && out[count-1].n+n<=255) out[count-1].n+=n;
+        else out[count++]=(Run){n,color};
     }
     if (pixels!=(unsigned)(W*BAR)) { free(out); return 0; }
     landscape=realloc(out,count*sizeof(Run));
@@ -261,6 +304,23 @@ void load_coast(int mode) {
     landscape=NULL;
     runs=0;
     if (mode<0 || mode>3) return;
+    if (theme==WINTER) {
+        /* At 640x400 draw_desktop already caches the entire background. */
+        if (W==640) return;
+        clip(0,0,W,BAR);
+        winter();
+        /* Use the same span cache as the other themes, even at 1024x640. */
+        int count=1;
+        for (int i=1;i<W*BAR;i++) count+=pixels[i]!=pixels[i-1];
+        landscape=malloc((count+W*BAR/255)*sizeof(Run));
+        if (!landscape) return;
+        for (int i=0;i<W*BAR;i++) {
+            if (runs && landscape[runs-1].color==pixels[i] && landscape[runs-1].n<255)
+                landscape[runs-1].n++;
+            else landscape[runs++]=(Run){1,pixels[i]};
+        }
+        return;
+    }
     FILE *f=fopen(system_drive?"C:/SYS/COAST.PWA":"A:/SYS/COAST.PWA","rb");
     if (!f) return;
     unsigned char head[28];
@@ -280,6 +340,7 @@ void load_coast(int mode) {
 }
 
 void coast(void) {
+    if (!landscape && theme==WINTER) { winter(); return; }
     if (!landscape) { rect(0,0,W,BAR,48); return; }
     d2_u8 *p=pixels;
     for (int i=0;i<runs;i++) {
@@ -335,6 +396,11 @@ void drag_icon(int x,int y,int id,int small) {
 void bitmap(int x,int y,int w,int h,const unsigned char *data,int cols,int rows) {
     int x0=max(x,left),x1=min(x+w,right),y0=max(y,top),y1=min(y+h,bottom);
     if (x0>=x1 || y0>=y1) return;
+    if (w==cols && h==rows) {
+        for (int j=y0;j<y1;j++)
+            __builtin_memcpy(pixels+j*W+x0,data+(j-y)*cols+(x0-x),x1-x0);
+        return;
+    }
     unsigned short src[MAX_W];
     for (int i=x0;i<x1;i++) src[i]=(i-x)*cols/w;
     int last=-1;
@@ -408,32 +474,9 @@ void frame(Window *v,int active) {
     int x=v->x,y=v->y,w=v->w,h=v->h;
     panel(x,y,w,h,v->type==ABOUT?CANVAS:FACE);
     if (v->type==ABOUT) { heading(x,y,w,v->title); return; }
-    int strip=active?ACCENT:FACE,text=active?CAPTION:SHADE;
-    tile(x+1,y+1,w-2,24,strip,2);
-    rect(x+1,y+20,w-2,4,strip);
-    rect(x+1,y+24,w-2,1,active?RIM:EDGE);
+    int ink=title_bar(x,y,w,active,3,v->hot,v->maximized);
     icon(x+8,y+5,v->icon,1);
-    label(x+31,y+5,v->title,text,w-100,0);
-    for (int i=0;i<3;i++) {
-        int u=x+w-64+i*21,t=y+4;
-        int fill=strip,color=text,hot=v->hot==i+1;
-        if (hot || i==2) {
-            fill=hot?(i==2?22:TINT):(active && theme!=1?CANVAS:TINT);
-            color=hot && i==2?LIGHT:INK;
-            tile(u,t,18,17,fill,2);
-        }
-        int pen=theme==1?1:2;
-        if (!i) rect(u+5,t+12,10,pen,color);
-        else if (i==1) {
-            if (v->maximized) box(u+7,t+3,8,7,fill,color);
-            int k=v->maximized?2:0;
-            rect(u+5,t+4+k,10-k,10-k,color);
-            rect(u+5+pen,t+4+k+pen,10-k-2*pen,10-k-2*pen,fill);
-        } else for (int j=0;j<9;j++) {
-            rect(u+5+j,t+4+j,pen,pen,color);
-            rect(u+5+j,t+12-j,pen,pen,color);
-        }
-    }
+    label(x+31,y+5,v->title,ink,w-100,0);
 }
 
 int byte_at(const char *s,int col) {

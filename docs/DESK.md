@@ -8,6 +8,10 @@ Press F10 for the PekOS menu, F6 to switch windows or Ctrl + W to close the curr
 
 For larger text, choose 640×400. To fit more windows, open **Settings > Display** and try 800×500 or 960×600. The maximum is 1024×640. The same panel controls pointer speed when PekOS handles mouse movement.
 
+Double-click the title bar to maximize or restore a window. Resizable applications receive the new content dimensions. Desk scales fixed layouts proportionally.
+
+**Settings > Appearance** offers Peka, D2, FM and НГ. The default НГ (New Year) theme shows a lit tree in a snowy forest. To replace a custom image with the winter scene, select that theme, click Winter and apply.
+
 ## Files
 
 If your computer supports Shared USB, insert a drive to share files with the host. Select the drive or open its properties to find the shared folder path.
@@ -129,6 +133,7 @@ Copy `A:/APPS/COUNTER.D2` into `C:/APPS` or launch it from the disk. `app:info` 
 
 - `desk_label`, `desk_button`, `desk_rect` and `desk_control` add up to 56 items. Choose from labels, monospace text, buttons, fields, checkboxes, menus, progress indicators and rectangles. `DESK_CAPTION` draws a heading. An item's label holds up to 119 UTF-8 bytes.
 - `desk_show` sends the used part of the form. `desk_present` adds up to 24,576 bytes of `DESK_TEXT`, `DESK_CODE` with syntax colors or `DESK_BITMAP`. `desk_bitmap` sends palette indices in chunks for images up to 65,536 pixels. `DESK_ILLUSTRATION` hides the crosshair. The receiver changes frames after the final chunk.
+- The `DESK_FULLSCREEN` bit in `DESK_FOCUS.x` indicates fullscreen support. After a key or click in the active window, send a 320×200 view with a 320×200 `DESK_BITMAP` and the `DESK_FULLSCREEN` flag. Desk reports pointer coordinates in `DESK_MOVE`. Clear the flag to return to the window. Esc restores the window immediately. Clear the flag when handling that key as well.
 - `desk_poll` returns 1 for an event, 0 for an empty queue or a negative error. Call `d2_sleep_ms` while idle. One message holds up to 16 events, including keys, clicks, double clicks, scroll, drag, release, focus, resize and close requests.
 - For `DESK_KEY`, `value` holds the key code. Fields `x` and `y` report Ctrl and Shift. Compare each to 1. In Lua, `desk.poll()` returns the same values after `"key"`.
 - `DESK_ON_CLOSE` lets the client decide when to close. `DESK_DIRTY` marks an unsaved document. `desk_ask` displays an alert, confirmation, text prompt, open or save dialog. `desk_changes` asks what to do with unsaved changes. [Notepad](../system/desk/apps/notepad.c) and [Paint](../system/desk/apps/paint.c) use the same calls.

@@ -5,7 +5,7 @@
 typedef struct {
     desk_canvas *canvas;
     unsigned char *image,*pending;
-    unsigned received,expected;
+    unsigned received,expected,last_chunk;
     desk_event *queue;
     int count,capacity,focus;
     unsigned started;
@@ -22,9 +22,11 @@ int app_icon(unsigned id) {
 static int valid(const desk_canvas *c,unsigned n) {
     const desk_view *v=&c->view;
     if (n<offsetof(desk_view,items) || v->version!=DESK_VERSION || v->count>DESK_ITEMS ||
-        v->features>=64 || v->minw<160 || v->minw>628 || v->minh<48 || v->minh>338 ||
+        v->features>=128 || v->minw<160 || v->minw>628 || v->minh<48 || v->minh>338 ||
         v->w<v->minw || v->h<v->minh || v->w>MAX_W-12 || v->h>MAX_H-62 ||
         !v->title[0] || !memchr(v->title,0,sizeof(v->title))) return 0;
+    if ((v->features&DESK_FULLSCREEN) &&
+        (v->content!=DESK_BITMAP || v->w!=320 || v->h!=200)) return 0;
     if (!v->content) {
         if (n!=offsetof(desk_view,items)+v->count*sizeof(desk_item)) return 0;
     } else {
@@ -79,13 +81,14 @@ static void drain(Window *v,Client *c) {
 
 static void post(Window *v,Client *c,int kind,int value,int x,int y) {
     if (kind==DESK_CLICK || kind==DESK_DOUBLE || kind==DESK_KEY) c->gesture=1;
+    if (kind==DESK_FOCUS) x=DESK_FULLSCREEN;
     if (kind==DESK_FOCUS && !value) c->gesture=0;
     if (kind==DESK_KEY) {
         x=d2_key_down(D2_SCAN_LEFT_CTRL) || d2_key_down(D2_SCAN_RIGHT_CTRL);
         y=d2_key_down(D2_SCAN_LEFT_SHIFT) || d2_key_down(D2_SCAN_RIGHT_SHIFT);
     }
     desk_event e={kind,value,x,y};
-    if (c->count && (kind==DESK_DRAG || kind==DESK_SIZE) && c->queue[c->count-1].kind==kind) {
+    if (c->count && (kind==DESK_DRAG || kind==DESK_MOVE || kind==DESK_SIZE) && c->queue[c->count-1].kind==kind) {
         c->queue[c->count-1]=e;
         return;
     }
@@ -111,6 +114,13 @@ void client_form(Window *v,int action,const char *text,const char *second) {
 }
 
 void client_answer(Window *v,const char *text) { client_form(v,text!=NULL,text,NULL); }
+
+/* A full bitmap takes up to three messages. Keep the channel moving between
+ * desktop ticks and return to normal polling when the sender goes idle. */
+int client_streaming(Window *v) {
+    Client *c=v->state;
+    return c && (c->pending || c->image) && ((now-c->last_chunk)&0x7fffffffu)<64;
+}
 
 static void update(Window *v,Client *c) {
     drain(v,c);
@@ -147,6 +157,7 @@ static void update(Window *v,Client *c) {
         desk_view *page=&next.page.view;
         unsigned total=page->content==DESK_BITMAP?next.page.cols*next.page.rows:0;
         if (total>DESK_PIXELS) {
+            c->last_chunk=now;
             if (!next.page.first) {
                 free(c->pending);
                 c->pending=malloc(total);
@@ -168,6 +179,11 @@ static void update(Window *v,Client *c) {
         c->image=c->pending;
         c->pending=NULL;
         int fresh=!c->canvas;
+        if (!(page->features&DESK_FULLSCREEN)) v->fullscreen=0;
+        else if (!fresh && !v->fullscreen && c->gesture && v==front() && !v->hidden) {
+            v->fullscreen=1;
+            c->gesture=0;
+        }
         int saved=!fresh && (c->canvas->view.features&DESK_DIRTY) && !(page->features&DESK_DIRTY);
         desk_canvas *copy=realloc(c->canvas,n);
         if (!copy) { error_box(-12); close_window(v); return; }
@@ -256,19 +272,21 @@ int client_fits(Window *v,int width) {
     return (p->features&DESK_RESIZABLE) && width>=(int)p->minw+12;
 }
 
-static int origin_x(Window *v,desk_view *p) {
-    return p->features&DESK_RESIZABLE?6:max(6,(v->w-(int)p->w)/2);
-}
-static int origin_y(Window *v,desk_view *p) {
-    return p->features&DESK_RESIZABLE?27:max(27,24+(v->h-(int)p->h-24)/2);
+static Viewport viewport(Window *v,desk_view *p) {
+    if (p->features&DESK_RESIZABLE) return (Viewport){6,27,p->w,p->h};
+    Viewport area=fit_view(v->w-12,v->h-34,p->w,p->h);
+    area.x+=6;
+    area.y+=29;
+    return area;
 }
 
 int client_cursor(Window *v,int x,int y) {
     Client *c=v->state;
     if (!c || !c->canvas) return ARROW;
     desk_canvas *f=c->canvas;
-    x-=origin_x(v,&f->view);
-    y-=origin_y(v,&f->view);
+    Viewport area=viewport(v,&f->view);
+    x=view_coord(x-area.x,f->view.w,area.w);
+    y=view_coord(y-area.y,f->view.h,area.h);
     if (f->view.content && inside(x,y,f->x,f->y,f->w,f->h))
         return f->view.content==DESK_BITMAP?(f->view.features&DESK_ILLUSTRATION?ARROW:CROSS):IBEAM;
     for (unsigned i=0;i<f->view.count;i++) {
@@ -422,10 +440,22 @@ void client(Window *v,int op,int a,int b) {
         if ((p->features&DESK_ON_FOCUS) && c->focus!=a) post(v,c,DESK_FOCUS,a,0,0);
         c->focus=a;
     }
-    int x=origin_x(v,p),y=origin_y(v,p);
+    /* A dialog can temporarily bring the desktop back over a fullscreen client. */
+    int native=v->fullscreen && (op!=DRAW || b);
+    Viewport area=native?(Viewport){0,0,w,h}:viewport(v,p);
+    int x=area.x,y=area.y;
+    if (op==PRESS || op==DOUBLE || op==TRACK || op==RELEASE) {
+        a=view_coord(a-x,w,area.w);
+        b=view_coord(b-y,h,area.h);
+    }
     if (op==DRAW) {
-        x+=v->x; y+=v->y;
-        clip(x-5,y,min(w,v->w-12)+10,min(h,v->h-30));
+        if (native) {
+            clip(0,0,w,h);
+            rect(0,0,w,h,0);
+        } else {
+            x+=v->x; y+=v->y;
+            clip(x-5,y,min(w,v->w-12)+10,min(h,v->h-30));
+        }
         for (unsigned i=0;i<p->count;i++)
             if (p->items[i].kind==DESK_BACKDROP) draw_item(p->items+i,x,y);
         if (p->content==DESK_TEXT || p->content==DESK_CODE) draw_text(canvas,x+canvas->x,y+canvas->y,a);
@@ -433,17 +463,24 @@ void client(Window *v,int op,int a,int b) {
             bitmap(x+canvas->x,y+canvas->y,canvas->w,canvas->h,c->image?c->image:canvas->data,canvas->cols,canvas->rows);
         for (unsigned i=0;i<p->count;i++)
             if (p->items[i].kind!=DESK_BACKDROP) draw_item(p->items+i,x,y);
-    } else if (op==KEY) post(v,c,DESK_KEY,a,0,0);
+        enlarge(x,y,w,h,area);
+    } else if (op==KEY) {
+        post(v,c,DESK_KEY,a,0,0);
+        if (v->fullscreen && a==27) {
+            v->fullscreen=c->gesture=0;
+            dirty=1;
+        }
+    } else if (op==MOTION) post(v,c,DESK_MOVE,0,a,b);
     else if (op==WHEEL) post(v,c,DESK_WHEEL,a,0,0);
     else if ((op==TRACK || op==RELEASE) && (p->features&DESK_TRACK))
-        post(v,c,op==TRACK?DESK_DRAG:DESK_RELEASE,0,a-x,b-y);
-    else if ((op==PRESS || op==DOUBLE) && inside(a,b,x,y,w,h)) {
+        post(v,c,op==TRACK?DESK_DRAG:DESK_RELEASE,0,a,b);
+    else if ((op==PRESS || op==DOUBLE) && inside(a,b,0,0,w,h)) {
         int id=0;
         for (int i=(int)p->count-1;i>=0;i--) {
             desk_item *e=p->items+i;
-            if (e->id && inside(a-x,b-y,e->x,e->y,e->w,e->h)) { id=e->id; break; }
+            if (e->id && inside(a,b,e->x,e->y,e->w,e->h)) { id=e->id; break; }
         }
         int twice=op==DOUBLE && (p->features&DESK_TRACK);
-        post(v,c,twice?DESK_DOUBLE:DESK_CLICK,id,a-x,b-y);
+        post(v,c,twice?DESK_DOUBLE:DESK_CLICK,id,a,b);
     }
 }

@@ -11,7 +11,7 @@ enum {
     DESK_CHECK, DESK_MENU, DESK_PROGRESS, DESK_MONO, DESK_ICON, DESK_BACKDROP, DESK_CAPTION,
     DESK_DISK=1, DESK_BRUSH, DESK_ERASER, DESK_FILL, DESK_LINE, DESK_BOX, DESK_SELECTION, DESK_OVAL, DESK_PICKER,
     DESK_CLICK=1, DESK_KEY, DESK_WHEEL, DESK_FOCUS, DESK_SIZE, DESK_CLOSE,
-    DESK_DRAG, DESK_RELEASE, DESK_DOUBLE, DESK_RESULT,
+    DESK_DRAG, DESK_RELEASE, DESK_DOUBLE, DESK_RESULT, DESK_MOVE,
     DESK_RESIZABLE=1, DESK_ON_FOCUS=2, DESK_ON_CLOSE=4, DESK_TRACK=8, DESK_DIRTY=16, DESK_ILLUSTRATION=32,
     DESK_INK=1, DESK_LIGHT=2, DESK_FACE=3, DESK_PAPER=4, DESK_EDGE=5, DESK_SLATE=7, DESK_NAVY=8,
     DESK_TEAL=9, DESK_FAINT=11, DESK_MINT=12, DESK_AMBER=19, DESK_RED=22, DESK_ACCENT=23,
@@ -30,6 +30,10 @@ typedef struct {
     char title[80];
     desk_item items[DESK_ITEMS];
 } desk_view;
+
+/* A focused bitmap client may request the native 320x200 screen after input.
+ * DESK_FOCUS advertises support in x. Esc always returns to the desktop. */
+#define DESK_FULLSCREEN 64
 
 /* DESK_KEY captures Ctrl in x and Shift in y at the time of the key event. */
 typedef struct { int kind,value,x,y; } desk_event;

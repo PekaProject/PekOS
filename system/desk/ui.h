@@ -11,13 +11,15 @@ extern int W,H,pointer_speed;
 #define BAR (H-29)
 void set_screen(int width,int height,int speed);
 enum { FILES, TERM, SETTINGS, APPS, JOBS, CLIENT, ABOUT, LOGOUT, POWER, PIN1, PIN2 };
-enum { OPEN, DRAW, PRESS, DOUBLE, KEY, WHEEL, TICK, CLOSE, RESIZE, TRACK, RELEASE, FOCUS };
+enum { OPEN, DRAW, PRESS, DOUBLE, KEY, WHEEL, TICK, CLOSE, RESIZE, TRACK, RELEASE, FOCUS, MOTION };
 enum {
     INK=1, LIGHT=2, FACE=3, CANVAS=4, EDGE=5, SHADE=6, SLATE=7, NAVY=8, SELECT=9,
     TINT=10, FAINT=11, MINT_INK=12, TRAY=13, SEA=14, SHADOW=15, ACCENT=23, NIGHT=26,
     CAPTION=28, TERM_SOFT=29, TERM_INK=30, BORDER=41, RIM=45
 };
+enum { WINTER=3, THEMES };
 extern int theme;
+void winter(void);
 void apply_theme(int index);
 void load_coast(int mode);
 void coast(void);
@@ -26,6 +28,7 @@ void panel(int x,int y,int w,int h,int color);
 void logo(int x,int y,int scale,int ink,int sun,int phase);
 void logotype(int x,int y,int scale,int ink);
 void gull(int x,int y);
+int title_bar(int x,int y,int w,int active,int buttons,int hot,int maximized);
 void heading(int x,int y,int w,const char *title);
 void splash(void);
 
@@ -34,7 +37,7 @@ typedef struct {
     int x0,y0,w0,h0;
     char title[80];
     char key[FS_NAMES];
-    int pid,hot;
+    int pid,hot,fullscreen;
     void *state;
 } Window;
 
@@ -50,6 +53,10 @@ static inline int inside(int x,int y,int u,int v,int w,int h) {
     return x>=u && x<u+w && y>=v && y<v+h;
 }
 
+typedef struct { int x,y,w,h; } Viewport;
+Viewport fit_view(int width,int height,int w,int h);
+void enlarge(int x,int y,int w,int h,Viewport area);
+int view_coord(int pos,int size,int scaled);
 void clip(int x,int y,int w,int h);
 void rect(int x,int y,int w,int h,int color);
 void box(int x,int y,int w,int h,int color,int edge);
@@ -66,6 +73,7 @@ void middle(int x,int y,const char *s,int color,int width);
 void button(int x,int y,int w,const char *s,int down);
 void frame(Window *win,int active);
 int flip(void);
+int flip_fullscreen(void);
 void input_set(Field *f,const char *value);
 int input_key(Field *f,int key);
 void input_draw(Field *f,int x,int y,int w,int fg,int bg);
@@ -217,5 +225,6 @@ int program_center(Window *v,int op,int a,int b);
 void install_package(const char *path);
 void draw_package_dialog(Window *v);
 void client(Window *win,int op,int a,int b);
+int client_streaming(Window *win);
 
 #endif

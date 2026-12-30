@@ -90,17 +90,48 @@ void gull(int x, int y)
     }
 }
 
+/* Keep the title and hit targets identical for windows and modal dialogs. */
+int title_bar(int x, int y, int w, int active, int buttons, int hot, int maximized)
+{
+    int winter = active && theme == WINTER;
+    int bar = !active ? FACE : winter ? NAVY : ACCENT;
+    int ink = !active ? SHADE : winter ? LIGHT : CAPTION;
+    tile(x + 1, y + 1, w - 2, 23, bar, 3);
+    rect(x + 1, y + 20, w - 2, 4, bar);
+    rect(x + 1, y + 24, w - 2, 1, !active ? EDGE : winter ? ACCENT : RIM);
+    for (int i = 3 - buttons; i < 3; i++)
+    {
+        int u = x + w - 64 + i * 21, t = y + 4;
+        int fill = bar, pen = ink;
+        if (hot == i + 1 || (winter && i == 2))
+        {
+            fill = hot == i + 1 ? (i == 2 ? 22 : TINT) : ACCENT;
+            pen = hot == i + 1 ? (i == 2 ? LIGHT : INK) : CAPTION;
+            tile(u, t, 18, 17, fill, 3);
+        }
+        if (!i)
+            rect(u + 4, t + 11, 10, 2, pen);
+        else if (i == 1)
+        {
+            int k = maximized ? 2 : 0;
+            if (maximized)
+                box(u + 6, t + 3, 9, 8, fill, pen);
+            box(u + 4, t + 4 + k, 10 - k, 9 - k, fill, pen);
+            rect(u + 4, t + 5 + k, 10 - k, 1, pen);
+        }
+        else
+            for (int j = 0; j < 8; j++)
+            {
+                rect(u + 4 + j, t + 4 + j, 2, 2, pen);
+                rect(u + 4 + j, t + 11 - j, 2, 2, pen);
+            }
+    }
+    return ink;
+}
+
 void heading(int x, int y, int w, const char *title)
 {
-    tile(x + 1, y + 1, w - 2, 24, ACCENT, 2);
-    rect(x + 1, y + 20, w - 2, 4, ACCENT);
-    rect(x + 1, y + 24, w - 2, 1, RIM);
-    logo(x + 9, y + 6, 1, CAPTION, SEA, 5);
-    label(x + 31, y + 5, title, CAPTION, w - 55, 0);
-    tile(x + w - 22, y + 4, 18, 17, theme == 1 ? TINT : CANVAS, 2);
-    for (int i = 0; i < 9; i++)
-    {
-        rect(x + w - 17 + i, y + 8 + i, 2, 2, INK);
-        rect(x + w - 17 + i, y + 16 - i, 2, 2, INK);
-    }
+    int ink = title_bar(x, y, w, 1, 1, 0, 0);
+    logo(x + 9, y + 6, 1, ink, theme == WINTER ? ACCENT : SEA, 5);
+    label(x + 31, y + 5, title, ink, w - 55, 0);
 }

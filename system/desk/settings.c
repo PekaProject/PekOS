@@ -61,7 +61,7 @@ static int desired_width,sensitivity;
 static char selected_image[LINE];
 
 static void appearance(const char *key,const char *value) {
-    if (!strcasecmp(key,"theme")) theme=clamp(atoi(value),0,2);
+    if (!strcasecmp(key,"theme")) theme=clamp(atoi(value),0,THEMES-1);
     if (!strcasecmp(key,"width")) desired_width=widths[mode_index(atoi(value))];
     if (!strcasecmp(key,"mouse")) sensitivity=clamp(atoi(value),25,200);
     if (!strcasecmp(key,"volume")) master=clamp(atoi(value),0,100);
@@ -81,7 +81,7 @@ void load_settings(void) {
     config[0]=system_drive?'C':'A';
     desired_width=640;
     sensitivity=master=100;
-    theme=0;
+    theme=WINTER;
     *selected_image=0;
     ini_load(config,appearance);
     if (!available(desired_width)) desired_width=640;
@@ -146,7 +146,7 @@ static void save(void) {
     folder_changed();
 }
 
-static const char *themes[]={"Тема1","Тема2","Тема3"};
+static const char *themes[]={"Peka","Ночь","ХЗ","НГ"};
 static const char *video_name(void) { return models[D2_DEV_VIDEO]; }
 static const char *audio_name(void) {
     return !sound?"Без звуковой карты":models[D2_DEV_AUDIO];
@@ -319,6 +319,21 @@ void about(Window *v,int op,int a,int b) {
 static void preview(int x,int y) {
     tile(x,y,126,79,BORDER,3);
     rect(x+3,y+3,120,72,48);
+    rect(x+53,y+79,20,7,BORDER);
+    tile(x+35,y+86,56,4,BORDER,1);
+    if (theme==WINTER) {
+        for (int i=0;i<11;i++) rect(x+9+i*11,y+3,3+i%3,48,50);
+        rect(x+3,y+51,120,24,55);
+        for (int j=0;j<46;j++) {
+            int r=j/3-j%10/3;
+            rect(x+91-r,y+17+j,2*r+1,1,49);
+            if (j%10==8) rect(x+91-r,y+17+j,2*r+1,1,57);
+            if (j%6==4) rect(x+90+(j%12==4?-r:r)/2,y+17+j,2,2,18);
+        }
+        rect(x+88,y+16,7,1,20);
+        rect(x+91,y+13,1,7,20);
+        return;
+    }
     for (int j=-10;j<=10;j++) {
         int r=10;
         while (r*r+j*j>100) r--;
@@ -329,8 +344,6 @@ static void preview(int x,int y) {
         int level=53+(i>40?80-i:i)/6+i/13;
         rect(x+3+i,y+level,1,75-level,61);
     }
-    rect(x+53,y+79,20,7,BORDER);
-    tile(x+35,y+86,56,4,BORDER,1);
 }
 
 static void range(int x,int y,const char *label_text,int val,int low,int high) {
@@ -380,27 +393,29 @@ static void draw_devices(int x,int y) {
 }
 
 static void swatches(int x,int y) {
-    static const int sky[]={177,100,172},water[]={106,100,137},accent[]={236,235,211};
-    static const int bg[]={39,27,39},lines[]={171,177,172};
+    static const int sky[]={177,100,172,71},water[]={106,100,137,112},accent[]={236,235,211,76};
+    static const int bg[]={39,27,39,39},lines[]={171,177,172,107};
+    const char *scene=choice==WINTER?"Зима":"Маяк";
     label(x,y+18,"Тема",INK,130,0);
     button(x+184,y+15,122,"Палитра",0);
-    for (int i=0;i<3;i++) {
-        int u=x+i*105;
-        tile(u,y+43,96,75,i==choice?SEA:EDGE,3);
-        rect(u+2,y+45,92,71,sky[i]);
-        rect(u+2,y+97,92,19,water[i]);
-        box(u+12,y+54,72,48,bg[i],16);
-        rect(u+13,y+55,70,10,accent[i]);
-        rect(u+76,y+58,4,4,16);
-        for (int j=0;j<3;j++) rect(u+20,y+74+j*7,j==0?38:j==1?50:24,2,lines[i]);
-        middle(u+48,y+126,themes[i],INK,98);
+    for (int i=0;i<THEMES;i++) {
+        int u=x+i*78;
+        tile(u,y+43,72,75,i==choice?SEA:EDGE,3);
+        rect(u+2,y+45,68,71,sky[i]);
+        rect(u+2,y+97,68,19,water[i]);
+        box(u+9,y+54,54,48,bg[i],16);
+        rect(u+10,y+55,52,10,accent[i]);
+        if (i==WINTER) rect(u+10,y+65,52,1,236);
+        rect(u+55,y+58,4,4,i==WINTER?236:16);
+        for (int j=0;j<3;j++) rect(u+16,y+74+j*7,j==0?30:j==1?39:19,2,lines[i]);
+        middle(u+36,y+126,themes[i],INK,76);
     }
     rect(x,y+158,306,1,FAINT);
     label(x,y+182,"Обои",INK,70,0);
     if (*pending) {
         label(x+62,y+182,leaf(pending),SEA,146,0);
-        button(x+215,y+180,91,"Маяк",0);
-    } else label(x+303-text_width("Маяк"),y+182,"Маяк",SEA,62,0);
+        button(x+215,y+180,91,scene,0);
+    } else label(x+303-text_width(scene),y+182,scene,SEA,62,0);
 }
 
 static void draw_settings(Window *v,int x,int y) {
@@ -447,7 +462,8 @@ static void draw_settings(Window *v,int x,int y) {
 static void image_name(const char *s) { strcpy(pending,s); }
 
 void settings(Window *v,int op,int a,int b) {
-    int dx=(v->w-488)/2,dy=(v->h-300)/2;
+    Viewport area=fit_view(v->w-2,v->h-26,486,274);
+    int dx=area.x,dy=area.y;
     if (op==OPEN) {
         section=slider=0;
         current_settings();
@@ -463,10 +479,14 @@ void settings(Window *v,int op,int a,int b) {
             if (s!=usb[0] || t!=usb[1]) dirty=1;
         }
     }
-    else if (op==DRAW) draw_settings(v,v->x+dx,v->y+dy);
+    else if (op==DRAW) {
+        draw_settings(v,v->x+dx,v->y+dy);
+        enlarge(v->x+dx+1,v->y+dy+25,486,274,area);
+    }
     else if (op==RELEASE) slider=0;
     else if (op==PRESS || op==DOUBLE || op==TRACK) {
-        a-=dx; b-=dy;
+        a=1+view_coord(a-dx-1,486,area.w);
+        b=25+view_coord(b-dy-25,274,area.h);
         report="";
         if (op!=TRACK) {
             slider=0;
@@ -483,7 +503,7 @@ void settings(Window *v,int op,int a,int b) {
                 open_path(system_drive?"C:/home/themes/palette.ini":"A:/home/themes/palette.ini");
             else if (!section && inside(a,b,154,70,150,84)) resolution=(b-70)/21;
             else if (!section && inside(a,b,148,207,313,22)) slider=1;
-            else if (section==1 && inside(a,b,154,67,306,110)) choice=(a-154)/105;
+            else if (section==1 && inside(a,b,154,67,306,110)) choice=(a-154)/78;
             else if (section==1 && *pending && inside(a,b,369,205,91,21)) pending[0]=0;
             else if (section==1 && inside(a,b,154,198,306,34))
                 choose_file("Рисунок BMP",*pending?pending:"C:/HOME/PICTURES/",image_name);
@@ -509,7 +529,7 @@ void settings(Window *v,int op,int a,int b) {
         else if (!section && a==D2_UP_ARROW) resolution=max(0,resolution-1);
         else if (!section && a==D2_DOWN_ARROW) resolution=min(3,resolution+1);
         else if (!section) speed=clamp(speed+5*step,25,200);
-        else if (section==1) choice=(choice+3+step)%3;
+        else if (section==1) choice=(choice+THEMES+step)%THEMES;
         else if (section==2 && sound) volume=clamp(volume+5*step,0,100);
     }
 }

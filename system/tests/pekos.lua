@@ -91,8 +91,8 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         menu(1)
         advance(.18)
         shot("layout")
-        pixel(408,6,0x7dd7ca)
-        pixel(69,6,0xf2eadd)
+        pixel(408,24,0x7dd7ca)
+        pixel(69,6,0xe3eef4)
         console()
         expect("type home\\config\\keys.ini","launch=F9")
         expect("type home\\config\\startup.ini","first=C:/apps/clock.d2")
@@ -393,7 +393,10 @@ return function(lab,pc,section,advance,frame,key,click,menu,drag,pixel,store,clo
         pc:input(27)
         advance(.32)
         assert(not process() and pc.inputMode==11 and not pc.frame and not pc:output(1))
+        -- F1 opens a built-in terminal. Launch a windowed process to verify input.
         pc:input(0x110009)
+        advance(.14)
+        pc:input("C:/apps/clock.d2\r")
         advance(.4)
         assert(process() and not pc.frame,"Рабочий стол перестал принимать команды без видеокарты")
         local pool=pc.system.pool
