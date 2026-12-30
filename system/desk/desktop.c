@@ -626,7 +626,7 @@ static void taskbar(Window *active) {
             tile(x,BAR+3,w-4,24,FACE,2);
             rect(x+5,BAR+26,w-14,2,ACCENT);
         }
-        if (v->type==ABOUT) logo(x+10,BAR+9,1,active==v?SEA:ACCENT,RIM,5);
+        if (v->type==ABOUT) peka_key(x+8,BAR+7);
         else icon(x+8,BAR+7,v->icon,1);
         if (prefs.show[ICONS_ONLY]) { x+=w; continue; }
         const char *name=v->title;
@@ -682,6 +682,7 @@ static void taskbar(Window *active) {
             rect(26,y+20,6,1,INK);
             rect(28,y+6,2,8,22);
         }
+        else if (type==ABOUT) peka_key(21,y+6);
         else icon(21,y+6,type==LOGOUT?ICON_EXIT:kinds[type].icon,1);
         label(51,y+7,type==POWER?"Питание":type==LOGOUT?"В консоль":kinds[type].title,INK,151,0);
     }

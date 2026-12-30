@@ -25,7 +25,7 @@ void load_coast(int mode);
 void coast(void);
 void tile(int x,int y,int w,int h,int color,int radius);
 void panel(int x,int y,int w,int h,int color);
-void logo(int x,int y,int scale,int ink,int sun,int phase);
+void peka_key(int x,int y);
 void logotype(int x,int y,int scale,int ink);
 void gull(int x,int y);
 int title_bar(int x,int y,int w,int active,int buttons,int hot,int maximized);

@@ -1,21 +1,13 @@
 #include "ui.h"
 
-void logo(int x, int y, int z, int ink, int sun, int phase)
+void peka_key(int x, int y)
 {
-    static const unsigned short mark[] = {4088, 4094, 3591, 3587, 3587, 3591, 4094, 4088, 3584, 3584, 3584, 3584};
-    for (int j = 0; j < 12; j++)
-        for (int i = 0; i < 12; i++)
-            if (mark[j] & (2048 >> i))
-                rect(x + i * z, y + j * z, z, z, ink);
-    for (int j = 0; j < min(phase, 3); j++)
-    {
-        int w = j ? 4 : 2;
-        rect(x + (6 - w / 2) * z, y + (6 - min(3, phase) + j) * z, w * z, z, sun);
-    }
-    if (phase >= 4)
-        rect(x + 5 * z, y + 9 * z, 5 * z, z, sun);
-    if (phase >= 5)
-        rect(x + 4 * z, y + 11 * z, 4 * z, z, sun);
+    enum { IVORY = 39, KEY_ORANGE = 224 };
+    tile(x, y, 16, 17, EDGE, 3);
+    tile(x + 1, y + 1, 14, 14, IVORY, 2);
+    rect(x + 3, y + 3, 3, 10, KEY_ORANGE);
+    tile(x + 4, y + 3, 9, 8, KEY_ORANGE, 2);
+    rect(x + 6, y + 5, 4, 4, IVORY);
 }
 
 void logotype(int x, int y, int z, int ink)
@@ -132,6 +124,6 @@ int title_bar(int x, int y, int w, int active, int buttons, int hot, int maximiz
 void heading(int x, int y, int w, const char *title)
 {
     int ink = title_bar(x, y, w, 1, 1, 0, 0);
-    logo(x + 9, y + 6, 1, ink, theme == WINTER ? ACCENT : SEA, 5);
+    peka_key(x + 7, y + 4);
     label(x + 31, y + 5, title, ink, w - 55, 0);
 }
