@@ -10,15 +10,34 @@ static void index_text(Document *d) {
 
 void doc_init(Document *d,const char *src,int size) {
     d->caret=d->len=d->top=d->left=d->number=d->column=d->dirty=0;
+    d->tab_width=1;
     for (int i=0;i<size;i++) if (src[i]!='\r') d->text[d->len++]=src[i];
     d->text[d->len]=0;
     index_text(d);
 }
 
+static int advance(const Document *d,const char **p) {
+    int ch=utf8_get(p);
+    return ch=='\t'?d->tab_width:cell_width(ch);
+}
+
+int doc_columns(const Document *d,const char *text,int bytes) {
+    int n=0;
+    const char *p=text;
+    while (p<text+bytes) n+=advance(d,&p);
+    return n;
+}
+
 int doc_position(const Document *d,int line,int column) {
     if (line>=d->lines) return d->len;
     if (line<0) return 0;
-    return d->first[line]+cell_offset(d->text+d->first[line],column);
+    const char *p=d->text+d->first[line];
+    while (column>0 && *p && *p!='\n') {
+        const char *start=p;
+        column-=advance(d,&p);
+        if (column<0) return start-d->text;
+    }
+    return p-d->text;
 }
 
 void doc_scroll(Document *d,int width,int height) {
@@ -29,17 +48,16 @@ void doc_scroll(Document *d,int width,int height) {
         else limit=mid;
     }
     d->number=line;
-    d->column=0;
-    const char *p=d->text+d->first[line];
-    while (p<d->text+d->caret) d->column+=cell_width(utf8_get(&p));
+    const char *start=d->text+d->first[line];
+    d->column=doc_columns(d,start,d->caret-d->first[line]);
     if (line<d->top) d->top=line;
     if (line>=d->top+height) d->top=line-height+1;
     if (d->column<d->left) d->left=d->column;
     if (d->column>=d->left+width) {
         d->left=d->column-width+1;
-        const char *line_start=d->text+d->first[line],*s=line_start;
+        const char *s=start;
         int n=0;
-        while (n<d->left && s<p) n+=cell_width(utf8_get(&s));
+        while (n<d->left && s<d->text+d->caret) n+=advance(d,&s);
         d->left=n;
     }
 }

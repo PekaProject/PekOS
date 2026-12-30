@@ -56,6 +56,18 @@ void put(Buffer *b,const void *data,unsigned len) {
 }
 void addstr(Buffer *b,const char *s) { put(b,s,strlen(s)+1); }
 
+void write_section(Buffer *object,const char *name,int flags,unsigned size,
+                   Buffer *body,Buffer *fix,unsigned refs) {
+    addstr(object,name);
+    byte(object,flags);
+    number(object,size);
+    number(object,body->n);
+    number(object,refs);
+    put(object,body->p,body->n);
+    put(object,fix->p,fix->n);
+    body->n=fix->n=0;
+}
+
 int same_file(const char *a,const char *b) {
     if (!strcasecmp(a,b)) return 1;
 #ifdef D2_GUEST
@@ -87,8 +99,9 @@ void read_input(Input *in,const char *path) {
     long n=ftell(f);
     if (n<=0 || n>(long)MAX_FILE || fseek(f,0,SEEK_SET)) fail("Недопустимый размер %s",path);
     in->path=path;
+    in->lines=NULL;
     in->len=n;
-    in->p=zero(n);
+    in->p=zero(n+1);
     if (fread(in->p,1,n,f)!=(unsigned)n || fclose(f)) fail("Ошибка чтения %s",path);
 }
 

@@ -262,6 +262,7 @@ int main(void) {
     int argc=command_line(line,args,32);
     const char *want=NULL;
     assign("CC","cc",0);
+    assign("AS","asm",0);
     assign("LD","ld",0);
     for (int i=0;i<argc;i++) {
         char *s=args[i],*eq=strchr(s,'=');

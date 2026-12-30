@@ -101,6 +101,12 @@ class Program:
 
 
 TOOLS = ("SETUP.D2", "BIN/FORMAT.D2", "BIN/UPDATE.D2")
+EDITOR_MODULES = (
+    ROOT / "system/desk/edit/pages.c",
+    ROOT / "system/os/document.c",
+    ROOT / "system/os/text.c",
+    ROOT / "system/os/errors.c",
+)
 ASSETS = (
     "SYS/START.PCM",
     "SYS/COAST.PWA",
@@ -282,10 +288,7 @@ def programs():
             ram, stack = 4194304, 131072
             flags = ("-O1", "-fwrapv", "--no-printf-float")
         if app.stem == "notepad":
-            extra, ram = (
-                [src / f"{m}.c" for m in ("document", "text", "errors")],
-                524288,
-            )
+            extra, ram = EDITOR_MODULES, 524288
         if app.stem in ("paint", "view"):
             extra = [src / "errors.c", src / "png.c"]
             ram = 557056 if app.stem == "paint" else 1310720
@@ -411,6 +414,8 @@ def build(compile_guest, demo=False):
             headers.extend((ROOT / "system/desk").glob("*.h"))
         if app.name == "desk-video":
             headers.extend((ROOT / "system/desk/video").glob("*.h"))
+        if app.name == "desk-notepad":
+            headers.append(ROOT / "system/desk/edit/edit.h")
         if app.name in ("desk", "setup"):
             flags = (*flags, "-I", str(BUILD))
             headers.append(artwork)

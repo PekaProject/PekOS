@@ -1,49 +1,41 @@
-/* Share the diagnostic format between the text editor and desktop. */
 #include "system.h"
 #include <d2_build.h>
 
-static void diagnostic(d2_build *r,const char *path,char *msg) {
+static void diagnostic(d2_build *r,const char *path,const char *msg) {
     if (!*msg || r->line || strstr(msg,"warning:")) return;
     if (!*r->message) snprintf(r->message,sizeof(r->message),"%s",msg);
-    unsigned n=strlen(path);
-    if (strlen(msg)<=n || msg[n]!='(') return;
-    char *at=msg+n;
-    char *end;
-    int line=strtol(at+1,&end,10);
-    if (line<=0 || strncmp(end,"):",2)) return;
-    *at=0;
-    for (char *s=msg;*s;s++) if (*s=='\\') *s='/';
-    if (strcasecmp(path,msg)) return;
-    end+=2;
-    while (*end==' ') end++;
-    char *word=strstr(end,"' undeclared");
-    if (word && (*end==96 || *end==39)) {
-        *word=0;
-        snprintf(r->message,sizeof(r->message),"Не объявлено имя %s",end+1);
-    } else if (!strcmp(end,"unexpected token") || strstr(end,"unexpected symbol"))
-        strcpy(r->message,"Неожиданный символ");
-    else if (!strcmp(end,"ident expected")) strcpy(r->message,"Ожидалось имя");
-    else if (!strcmp(end,"statement expected")) strcpy(r->message,"Ожидался оператор");
-    else if (strstr(end,"' expected") && (*end==96 || *end==39)) {
-        *strstr(end,"' expected")=0;
-        snprintf(r->message,sizeof(r->message),"Пропущен знак %s",end+1);
-    } else snprintf(r->message,sizeof(r->message),"%s",end);
+    char name[LINE];
+    const char *reason;
+    int line=d2_build_line(msg,name,&reason);
+    if (!line || strcasecmp(path,name)) return;
+    d2_build_message(r->message,sizeof(r->message),reason);
     r->line=line;
 }
 
-int build_file(const char *name,d2_build *r,void (*log)(const char *)) {
+int build_project(const char *name,const char *target,d2_build *r,void (*log)(const char *)) {
     memset(r,0,sizeof(*r));
     char path[LINE],args[LINE],line[2*LINE];
-    if (!d2_source(name) || strchr(name,'"')) return FS_INVALID;
+    const char *suffix=strrchr(name,'.');
+    int make=!strcasecmp(name,"Makefile") || (suffix && !strcasecmp(suffix,".mk"));
+    const char *command=make?"make":d2_compiler(name);
+    if (!command || strchr(name,'"')) return FS_INVALID;
     if (strlen(name)>=LINE-2) return FS_LONG;
     strcpy(path,name);
     for (char *s=path;*s;s++) if (*s=='\\') *s='/';
-    int lua=!strcasecmp(strrchr(path,'.'),".lua");
-    const char *tool=lua?"C:/APPS/DEV/BIN/LUA.D2":"C:/APPS/DEV/BIN/CC.D2";
-    strcpy(r->output,path);
-    strcpy(strrchr(r->output,'.'),".d2");
-    if (snprintf(args,LINE,"\"%s\" -o \"%s\"",path,r->output)>=LINE) return FS_LONG;
-    snprintf(line,sizeof(line),"%s %s\n",lua?"lua":"cc",args);
+    char tool[64];
+    snprintf(tool,sizeof(tool),"C:/apps/dev/bin/%s.d2",command);
+    if (make) {
+        if (!*target || *target=='-' || strchr(target,'"') || strchr(target,'=') ||
+            strchr(target,'\n') || strchr(target,'\r')) return FS_INVALID;
+        if (snprintf(args,LINE,"-f \"%s\" \"%s\"",path,target)>=LINE) return FS_LONG;
+        strcpy(r->output,target);
+    } else {
+        strcpy(r->output,path);
+        strcpy(strrchr(r->output,'.'),".d2");
+        const char *flags=*target && strcmp(command,"lua")?" --symbols":"";
+        if (snprintf(args,LINE,"\"%s\" -o \"%s\"%s",path,r->output,flags)>=LINE) return FS_LONG;
+    }
+    snprintf(line,sizeof(line),"%s %s\n",command,args);
     log(line);
     char *buf=malloc(D2_CALL_MAX+1);
     if (!buf) return -12;
@@ -72,4 +64,8 @@ int build_file(const char *name,d2_build *r,void (*log)(const char *)) {
         snprintf(r->message,sizeof(r->message),"Собрано   %s",r->output);
     } else if (!*r->message) strcpy(r->message,n<0?problem(n):"Ошибка сборки");
     return n;
+}
+
+int build_file(const char *name,d2_build *r,void (*log)(const char *)) {
+    return build_project(name,"",r,log);
 }

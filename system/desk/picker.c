@@ -4,29 +4,33 @@
 /* Share sorting, icons and media checks with the file manager. */
 static Folder picker;
 static char pick_types[LINE];
-static int pick_list;
+static int pick_list,folders;
 static const char *pick_error;
 enum { PICK_ROWS=7 };
+static int resolve(Field *field,int program,int descend);
 
 static void pick_dir(const char *path) {
     if (path!=picker.path) strcpy(picker.path,path);
     picker.first=0;
     picker.chosen=-1;
     pick_error=NULL;
+    if (folders) pick_list=0;
     for (int i=0;i<VOLUMES;i++) picker.media[i]=d2_media_generation(i);
     read_dir(&picker);
 }
 
 void picker_begin(Field *field,const char *types) {
     char dir[LINE],title[LINE];
+    folders=!strcmp(types,"/");
     strcpy(pick_types,types);
     picker.types=*pick_types?pick_types:NULL;
     const char *path=field->value,*name=leaf(path);
+    if (folders && *path && path[1]==':') name=path+strlen(path);
     if (*path && path[1]==':' && name>path+2) {
         memcpy(dir,path,name-path);
         dir[name-path]=0;
         int n=strlen(dir);
-        if (n>3) dir[n-1]=0;
+        if (n>3 && (dir[n-1]=='/' || dir[n-1]=='\\')) dir[n-1]=0;
     } else if (d2_getcwd(dir,sizeof(dir))) strcpy(dir,system_drive?"C:/":"A:/");
     for (char *p=dir;*p;p++) if (*p=='\\') *p='/';
     if (d2_drive_index(*dir)>=0) dir[0]=d2_drive_letter(d2_drive_index(*dir));
@@ -57,7 +61,8 @@ void picker_draw(int x,int y,Field *field) {
     button(x+338,y+32,66,"Вверх",0);
     box(x+12,y+60,392,144,CANVAS,pick_list?SEA:EDGE);
     if (f->error || !f->count)
-        middle(x+208,y+120,f->error?problem(f->error):picker.types?"Нет подходящих файлов":"Папка пуста",SLATE,370);
+        middle(x+208,y+120,f->error?problem(f->error):folders?"Нет вложенных папок":
+               picker.types?"Нет подходящих файлов":"Папка пуста",SLATE,370);
     for (int i=0;i<PICK_ROWS && f->first+i<f->count;i++) {
         Item *e=f->items+f->first+i;
         int selected=f->first+i==f->chosen,row=y+62+20*i;
@@ -70,11 +75,12 @@ void picker_draw(int x,int y,Field *field) {
         label(x+295,row+2,e->file.type==FS_DIR?"Папка":size,fg==LIGHT?LIGHT:SLATE,96,0);
     }
     scrollbar(x+395,y+63,138,f->count,PICK_ROWS,f->first);
-    label(x+13,y+216,"Имя файла",INK,94,0);
+    label(x+13,y+216,folders?"Папка":"Имя файла",INK,94,0);
     box(x+102,y+213,302,22,CANVAS,pick_list?EDGE:SEA);
     if (!pick_list) input_draw(field,x+107,y+216,292,INK,CANVAS);
     else mono(x+107,y+216,field->value,INK,292,0);
     if (pick_error) label(x+13,y+250,pick_error,22,162,0);
+    else if (folders) label(x+13,y+250,"→  Открыть папку",SLATE,162,0);
     else if (*pick_types) button(x+12,y+248,164,picker.types?pick_types:"Все файлы",0);
 }
 
@@ -92,13 +98,14 @@ static void pick_select(Field *field,int row) {
     if (picker.chosen<picker.first) picker.first=picker.chosen;
     if (picker.chosen>=picker.first+PICK_ROWS) picker.first=picker.chosen-PICK_ROWS+1;
     Item *item=picker.items+picker.chosen;
-    if (item->file.type==FS_FILE) input_set(field,item->file.name);
+    if (folders || item->file.type==FS_FILE) input_set(field,item->file.name);
 }
 
 void picker_key(Field *field,int key) {
     pick_error=NULL;
     int i=picker.chosen;
-    if (key==6 && *pick_types) {
+    if (pick_list && folders && key==D2_RIGHT_ARROW) resolve(field,0,1);
+    else if (key==6 && *pick_types && !folders) {
         picker.types=picker.types?NULL:pick_types;
         pick_dir(picker.path);
         pick_list=0;
@@ -108,8 +115,10 @@ void picker_key(Field *field,int key) {
     } else if (key==D2_UP_ARROW || key==D2_DOWN_ARROW) pick_select(field,i+(key==D2_UP_ARROW?-1:1));
     else if (key==D2_PAGE_UP || key==D2_PAGE_DOWN) pick_select(field,i+(key==D2_PAGE_UP?-PICK_ROWS:PICK_ROWS));
     else if (key==D2_F5) pick_dir(picker.path);
-    else if (pick_list && key==8) pick_parent();
-    else if (pick_list && (key==D2_HOME || key==D2_END)) pick_select(field,key==D2_HOME?0:picker.count-1);
+    else if (pick_list && key==8) {
+        pick_parent();
+        if (folders) input_set(field,"");
+    } else if (pick_list && (key==D2_HOME || key==D2_END)) pick_select(field,key==D2_HOME?0:picker.count-1);
     else {
         pick_list=0;
         picker.chosen=-1;
@@ -134,13 +143,16 @@ int picker_press(Field *field,int x,int y,int twice) {
         if (inside(x,y,left,32,36,21)) {
             char disk[]={d2_drive_letter(i),':','/',0};
             pick_dir(disk);
+            if (folders) input_set(field,"");
             return 0;
         }
         left+=40;
     }
-    if (*pick_types && inside(x,y,12,248,164,21)) picker_key(field,6);
-    else if (inside(x,y,338,32,66,21)) pick_parent();
-    else if (inside(x,y,102,213,302,22)) {
+    if (*pick_types && !folders && inside(x,y,12,248,164,21)) picker_key(field,6);
+    else if (inside(x,y,338,32,66,21)) {
+        pick_parent();
+        if (folders) input_set(field,"");
+    } else if (inside(x,y,102,213,302,22)) {
         pick_list=0;
         field->selected=0;
         field->at=byte_at(field->value,(x-103)/8);
@@ -149,15 +161,17 @@ int picker_press(Field *field,int x,int y,int twice) {
         if (i>=picker.count) return 0;
         int again=twice && pick_list && picker.chosen==i;
         pick_select(field,i);
-        if (again) return 1;
+        if (again && folders) resolve(field,0,1);
+        else if (again) return 1;
     }
     return 0;
 }
 
-int picker_result(Field *field,int program) {
+static int resolve(Field *field,int program,int descend) {
     char full[LINE];
     const char *name=field->value;
     if (pick_list && picker.chosen>=0) name=picker.items[picker.chosen].file.name;
+    if (!*name && folders) name=picker.path;
     if (!*name) { pick_error="Введите имя"; return 0; }
     int explicit=*name=='/' || *name=='\\' || name[1]==':';
     if (name[1]==':') strcpy(full,name);
@@ -182,10 +196,14 @@ int picker_result(Field *field,int program) {
         int rc=d2_getcwd(dest,LINE);
         if (change_dir(cwd)) change_dir(system_drive?"C:/":"A:/");
         if (rc) { pick_error="Длинный путь"; return 0; }
+        if (folders && !descend) { strcpy(field->value,dest); return 1; }
         pick_dir(dest);
         if (!pick_list) input_set(field,"");
         return 0;
     }
+    if (folders) { pick_error="Проверьте папку"; return 0; }
     strcpy(field->value,full);
     return 1;
 }
+
+int picker_result(Field *field,int program) { return resolve(field,program,0); }

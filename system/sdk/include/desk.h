@@ -55,6 +55,8 @@ typedef struct {
     char title[128],initial[256],second[256];
 } desk_question;
 typedef struct { desk_event event; char text[256],second[256]; } desk_response;
+/* A nonempty second field requests the log with a DESK_BUILD or DESK_RUN reply. */
+typedef struct { desk_response result; char log[8192]; } desk_build_result;
 
 _Static_assert(offsetof(desk_view,items)+14*sizeof(desk_item)<=D2_PACKET,"desk_view");
 _Static_assert(sizeof(desk_canvas)<=D2_CALL_MAX,"desk_canvas");
@@ -111,8 +113,7 @@ static inline int desk_control(desk_view *v,int kind,int id,int x,int y,int widt
     return rc;
 }
 
-/* A non-visual item declares the accepted extensions for this view.
- * Separate extensions with spaces. An empty list accepts any file. */
+/* Separate extensions with spaces. Prefix exact names with '='. An empty list accepts any file. */
 static inline int desk_accept(desk_view *v,const char *types,unsigned limit) {
     if (!limit || limit>DESK_DROP_MAX) return -22;
     return desk_control(v,DESK_ACCEPT,0,0,0,1,types,limit);
@@ -197,23 +198,29 @@ static inline int desk_bitmap(desk_canvas *c,const unsigned char *pixels) {
     return 0;
 }
 
-/* Copy the path before the next poll. The event carries the one-based
- * index in value, batch size in x and media generation in y. */
 typedef struct {
     union { desk_drop drop; desk_event list[DESK_EVENTS]; } data;
-    int pending,ack;
+    int pending,ack,at,total;
 } desk_input;
+
+/* Dialogs and polling must share one queue across translation units. */
 static inline desk_input *desk_packet(void) {
+#ifdef DESK_SHARED_INPUT
+    extern desk_input DESK_SHARED_INPUT;
+    return &DESK_SHARED_INPUT;
+#else
     static desk_input packet;
     return &packet;
+#endif
 }
 
+/* Copy the path before polling again. DESK_DROP carries the one-based index
+ * in value, the batch size in x and the media generation in y. */
 static inline const char *desk_drop_path(void) { return desk_packet()->data.drop.path; }
 
 static inline desk_event *desk_events(int *remaining) {
-    static int at,total;
     desk_input *packet=desk_packet();
-    if (!remaining) { total=at=0; return NULL; }
+    if (!remaining) { packet->total=packet->at=0; return NULL; }
     /* Polling again releases the current path. A dialog opened by its
      * handler must not consume the next file in the batch. */
     if (packet->ack) {
@@ -221,7 +228,7 @@ static inline desk_event *desk_events(int *remaining) {
         if (rc) { *remaining=rc==-16?0:rc; return NULL; }
         packet->ack=0;
     }
-    if (at==total) {
+    if (packet->at==packet->total) {
         int n=packet->pending?(int)sizeof(desk_drop):d2_receive(0,&packet->data,sizeof(packet->data));
         packet->pending=0;
         if (n<=0) { *remaining=n; return NULL; }
@@ -233,11 +240,11 @@ static inline desk_event *desk_events(int *remaining) {
             return &drop->event;
         }
         if (n%sizeof(desk_event)) { *remaining=-22; return NULL; }
-        total=n/sizeof(desk_event);
-        at=0;
+        packet->total=n/sizeof(desk_event);
+        packet->at=0;
     }
-    *remaining=total-at;
-    return packet->data.list+at++;
+    *remaining=packet->total-packet->at;
+    return packet->data.list+packet->at++;
 }
 
 /* Nonblocking. Returns 1 for an event and 0 for an empty queue. */
@@ -249,52 +256,56 @@ static inline int desk_poll(desk_event *e) {
     return 1;
 }
 
+static inline int desk_exchange(const desk_question *q,void *reply,unsigned capacity) {
+    desk_response *answer=reply;
+    if (capacity<sizeof(*answer)) return -22;
+    int rc=desk_send(q,sizeof(*q));
+    if (rc<0) return rc;
+    desk_events(NULL);
+    for (;;) {
+        int n=d2_receive(0,reply,capacity);
+        if (n<0) return n;
+        if (!n) { d2_sleep_ms(12); continue; }
+        if (n==sizeof(desk_drop) && answer->event.kind==DESK_DROP) {
+            desk_input *packet=desk_packet();
+            memcpy(&packet->data.drop,answer,n);
+            packet->pending=1;
+            continue;
+        }
+        if (n<(int)sizeof(*answer) || answer->event.kind!=DESK_RESULT) continue;
+        answer->text[255]=answer->second[255]=0;
+        return answer->event.value;
+    }
+}
+
 /* Up to 255 bytes. Only the requesting application waits for the dialog. */
-static inline int desk_form(unsigned kind,const char *title,const char *initial,char *out,char *second) {
+static inline int desk_form(unsigned kind,const char *title,const char *value,char *out,char *second) {
     desk_question q={.magic=DESK_QUESTION,.kind=kind};
-    if (strlen(title)>=sizeof(q.title) || (initial && strlen(initial)>=sizeof(q.initial))) return -36;
+    if (strlen(title)>=sizeof(q.title) || (value && strlen(value)>=sizeof(q.initial))) return -36;
     strcpy(q.title,title);
-    if (initial) strcpy(q.initial,initial);
+    if (value) strcpy(q.initial,value);
     if (second) {
         if (strlen(second)>=sizeof(q.second)) return -36;
         strcpy(q.second,second);
     }
-    int rc=desk_send(&q,sizeof(q));
+    desk_response answer;
+    int rc=desk_exchange(&q,&answer,sizeof(answer));
     if (rc<0) return rc;
-    desk_events(NULL);
-    for (;;) {
-        desk_response answer;
-        int n=d2_receive(0,&answer,sizeof(answer));
-        if (n<0) return n;
-        if (!n) { d2_sleep_ms(12); continue; }
-        if (n==sizeof(desk_drop) && answer.event.kind==DESK_DROP) {
-            desk_input *packet=desk_packet();
-            memcpy(&packet->data.drop,&answer,n);
-            packet->pending=1;
-            continue;
-        }
-        if (n!=sizeof(answer) || answer.event.kind!=DESK_RESULT) continue;
-        if (out) {
-            answer.text[255]=0;
-            strcpy(out,answer.text);
-        }
-        if (second) {
-            answer.second[255]=0;
-            strcpy(second,answer.second);
-        }
-        return answer.event.value;
-    }
+    if (out) strcpy(out,answer.text);
+    if (second) strcpy(second,answer.second);
+    return rc;
 }
 
-static inline int desk_ask(unsigned kind,const char *title,const char *initial,char *out) {
-    return desk_form(kind,title,initial,out,NULL);
+static inline int desk_ask(unsigned kind,const char *title,const char *value,char *out) {
+    return desk_form(kind,title,value,out,NULL);
 }
 
-static inline int desk_choose(const char *title,const char *initial,const char *types,char *out) {
+/* Use "/" for directories, or the same filter as desk_accept for files. */
+static inline int desk_choose(const char *title,const char *path,const char *types,char *out) {
     char filter[256];
     if (strlen(types)>=sizeof(filter)) return -36;
     strcpy(filter,types);
-    return desk_form(DESK_OPEN,title,initial,out,filter);
+    return desk_form(DESK_OPEN,title,path,out,filter);
 }
 
 /* Notify Desk only after a document has been read or saved successfully. */

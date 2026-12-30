@@ -15,6 +15,7 @@ typedef struct {
     int sampled;
     int answering,editor,gesture;
     desk_response response;
+    desk_build_result *build;
 } Client;
 
 int app_icon(unsigned id) {
@@ -79,7 +80,15 @@ static int valid(const desk_canvas *c,unsigned n) {
 
 static void drain(Window *v,Client *c) {
     if (c->answering) {
-        if (d2_post(v->pid,&c->response,sizeof(c->response))) return;
+        if (c->build) {
+            c->build->result=c->response;
+            unsigned bytes=sizeof(c->response)+strlen(c->build->log)+1;
+            int rc=d2_post(v->pid,c->build,bytes);
+            if (rc==FS_BUSY) return;
+            free(c->build);
+            c->build=NULL;
+            if (rc && d2_post(v->pid,&c->response,sizeof(c->response))) return;
+        } else if (d2_post(v->pid,&c->response,sizeof(c->response))) return;
         c->answering=0;
     }
     if (c->paths) {
@@ -196,7 +205,7 @@ static void update(Window *v,Client *c) {
     int n=d2_receive(v->pid,&next,sizeof(next));
     check_busy(v,c,n!=0);
     if (!n) {
-        if (c->canvas || now-c->started<5000) return;
+        if (c->canvas || ((now-c->started)&0x7fffffffu)<5000) return;
         message("Приложение не открыло окно");
     } else if (n==sizeof(next.ack) && c->waiting && next.ack.kind==DESK_DROP &&
                next.ack.value==c->sent && next.ack.x==c->files && (unsigned)next.ack.y==c->media) {
@@ -226,8 +235,13 @@ static void update(Window *v,Client *c) {
             }
             if (v->used && v->state==c) client_answer(v,accept?"":NULL);
         } else if (next.q.kind==DESK_BUILD || next.q.kind==DESK_RUN) {
-            if (c->editor && v==front() && c->canvas) build_document(v,next.q.initial,next.q.kind==DESK_RUN);
-            else client_answer(v,NULL);
+            if (!c->editor || v!=front() || !c->canvas) client_answer(v,NULL);
+            else {
+                if (*next.q.second) c->build=calloc(1,sizeof(*c->build));
+                if (*next.q.second && !c->build) client_form(v,0,"Мало памяти",NULL);
+                else build_document(v,next.q.initial,next.q.second,next.q.kind==DESK_RUN,
+                                    c->build?c->build->log:NULL,c->build?sizeof(c->build->log):0);
+            }
         } else prompt_client(v,next.q.kind,next.q.title,next.q.initial,next.q.second);
         return;
     } else if (n>0 && valid(&next.page,n)) {
@@ -510,7 +524,10 @@ void client(Window *v,int op,int a,int b) {
     Client *c=v->state;
     if (op==CLOSE) {
         if (v->pid) d2_request(D2_STOP,v->pid,0,D2_LINK,NULL,0,0);
-        if (c) { free(c->image); free(c->pending); free(c->paths); free(c->queue); free(c->canvas); free(c); }
+        if (c) {
+            free(c->image); free(c->pending); free(c->paths); free(c->queue);
+            free(c->canvas); free(c->build); free(c);
+        }
         v->state=NULL;
         folder_changed();
         return;
@@ -566,7 +583,9 @@ void client(Window *v,int op,int a,int b) {
             dirty=1;
         }
     } else if (op==MOTION) post(v,c,DESK_MOVE,0,a,b);
-    else if (op==WHEEL) post(v,c,DESK_WHEEL,a,0,0);
+    else if (op==WHEEL) post(v,c,DESK_WHEEL,a,
+        view_coord(hover_x-(native?0:v->x)-x,w,area.w),
+        view_coord(hover_y-(native?0:v->y)-y,h,area.h));
     else if ((op==TRACK || op==RELEASE) && (p->features&DESK_TRACK))
         post(v,c,op==TRACK?DESK_DRAG:DESK_RELEASE,0,a,b);
     else if ((op==PRESS || op==DOUBLE) && inside(a,b,0,0,w,h)) {

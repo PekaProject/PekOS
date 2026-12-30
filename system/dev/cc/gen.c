@@ -23,14 +23,8 @@ const char *symbol(VarInfo *v) {
 }
 
 static void section(const char *name,int flags,unsigned size) {
-    addstr(object,name);
-    byte(object,flags);
-    number(object,size);
-    number(object,body.n);
-    number(object,refs);
-    put(object,body.p,body.n);
-    put(object,fix.p,fix.n);
-    body.n=fix.n=refs=0;
+    write_section(object,name,flags,size,&body,&fix,refs);
+    refs=0;
 }
 
 static void reference(unsigned off,const char *name) {

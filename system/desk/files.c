@@ -22,14 +22,14 @@ enum { CREATE_TEXT=0x120000,OPEN_WITH,TOGGLE_LIST,SORT_NAME,SORT_SIZE,SORT_TYPE,
 
 int file_matches(const char *path,const char *types) {
     if (!*types) return 1;
-    const char *dot=strrchr(leaf(path),'.');
-    if (!dot || !dot[1]) return 0;
-    int size=strlen(++dot);
+    const char *name=leaf(path),*dot=strrchr(name,'.');
     while (*types) {
         while (*types==' ') types++;
         const char *end=types;
         while (*end && *end!=' ') end++;
-        if (end-types==size && !strncasecmp(types,dot,size)) return 1;
+        const char *s=*types=='='?name:dot?dot+1:NULL;
+        if (*types=='=') types++;
+        if (s && *s && end-types==(int)strlen(s) && !strncasecmp(types,s,end-types)) return 1;
         types=end;
     }
     return 0;
@@ -956,6 +956,7 @@ static void context(Window *v,int x,int y) {
             if (f->marked<=1 && f->items[f->chosen].file.type==FS_FILE && selected_path(f,operation)) {
                 if (d2_lua_path(operation)) item("Запустить","",RUN_LUA);
                 if (!has_extension(operation,"D2")) item("Открыть с помощью","",OPEN_WITH);
+                else if (system_drive && !access("C:/apps/dev/code.d2",F_OK)) item("Дизассемблер","Ctrl+E",5);
                 if (!desk && can_preview(f->items+f->chosen)) item("Просмотр","Пробел",' ');
             }
             item("Копировать","Ctrl+C",3);

@@ -85,17 +85,71 @@ make
 @bare"""
 
 
+def assembly_cases(temp):
+    files = []
+    commands = ["asm a:/hello.asm -o greet.d2 --symbols", "@ok"]
+    cases = (
+        ("badreg", "add r1, r1, r3", "Регистр r3 не объявлен"),
+        ("badtype", "itod r2, r1", "Нужен регистр типа d"),
+        ("badjmp", "jmp nowhere", "Нет метки nowhere"),
+        ("missing", "call r1, unknown, r1", "Нет определения unknown"),
+        ("port", "sys r1, 65536, r2", "Номер устройства"),
+        ("overflow", "iconst r1, 0x100000000", "Число вне диапазона"),
+        ("badcall", "call r1, sum, r2", "Неверные регистры аргументов sum"),
+    )
+    for name, instruction, message in cases:
+        source = temp / (name + ".asm")
+        source.write_text(
+            f".func main() -> i\n.regs i, i\n{instruction}\nret r1\n.end\n",
+            encoding="utf-8",
+        )
+        files.append((source.name, source))
+        commands += [
+            "cls",
+            f"asm a:/{source.name} ex/mixed/sum.asm -nostdlib -o greet.d2 --symbols",
+            f"?{source.name}(3): {message}",
+        ]
+    commands += ["cls", "greet", "?Привет, PekOS!", "cls"]
+    return files, "\n".join(commands)
+
+
+def check_editor(temp):
+    disk = temp / "ide.img"
+    assembly = get(disk, "home/documents/d2ir/main.asm", temp / "main.asm")
+    edited = b"\n    iconst r2, 0\n    CALL r2, puts, r1 ; call r2, puts, r1\n"
+    if edited not in assembly:
+        raise SystemExit("Проверьте подсказку ASM, переход к исходнику и копирование")
+    project = "home/documents/hello/"
+    sample = get(disk, project + "sample.c", temp / "sample.c")
+    if sample != b"int main(void) {\n    return 0;\n}":
+        raise SystemExit("Автоотступ или парная скобка изменили текст")
+    rules = get(disk, project + "Makefile", temp / "Makefile")
+    if b"\n\t $(LD) " not in rules:
+        raise SystemExit("Редактор не сохранил табуляцию перед командой MAKE")
+    symbols = get(disk, project + "hello.map", temp / "hello.map")
+    if not symbols.startswith(b"# D2IR ") or b" sum\n" not in symbols:
+        raise SystemExit("В карте нет функции второго модуля")
+    user_map = get(disk, "peer.map", temp / "peer.map")
+    if user_map != (ROOT / "system/tests/dev/document.lua").read_bytes():
+        raise SystemExit("Сборка заменила пользовательский файл .map")
+
+
 def quick(guest):
     with tempfile.TemporaryDirectory(dir=OUT) as folder:
         temp = Path(folder)
         blank = temp / "bad.img"
         blank.write_bytes(bytes(2880 * 512))
         # Files saved by an external editor on Windows
-        for src in ("system/examples/dev/counter.lua", "system/tests/dev/peer.c"):
+        for src in (
+            "system/examples/dev/counter.lua",
+            "system/tests/dev/peer.c",
+            "system/examples/dev/asm/hello.asm",
+        ):
             text = (ROOT / src).read_text(encoding="utf-8")
             (temp / Path(src).name).write_bytes(
                 text.replace("\n", "\r\n").encode("utf-8-sig")
             )
+        asm_files, asm_commands = assembly_cases(temp)
         volume(
             temp / "extra.img",
             medium="data",
@@ -104,6 +158,8 @@ def quick(guest):
                 ("document.lua", ROOT / "system/tests/dev/document.lua"),
                 ("peer.c", temp / "peer.c"),
                 ("counter.lua", temp / "counter.lua"),
+                ("hello.asm", temp / "hello.asm"),
+                *asm_files,
                 ("bad.img", blank),
             ],
         )
@@ -123,10 +179,13 @@ lua a:/language.lua
 copy a:/bad.img bad.img
 copy a:/counter.lua counter.lua
 @ok
+{asm_commands}
 lua a:/language.lua
 ?LUA OK
 cls
-cc a:/peer.c -o peer.d2
+copy a:/document.lua peer.map
+@ok
+cc a:/peer.c --symbols -o peer.d2
 @ok
 copy a:/document.lua ex/document.lua
 @ok
@@ -151,6 +210,19 @@ lua counter.lua -o counter.d2
 @window
 @restart
 @desk
+@restart
+@assembly
+@restart
+home/documents/d2ir/main.d2
+?Привет, PekOS!
+cd ex/mixed
+make
+?Собрано целей   3
+mixed
+?C + D2IR = 42
+cd C:/
+@ide
+@save {temp.name}/ide.img
 @restart
 ex/hello.d2
 ?Привет из PekOS!
@@ -205,6 +277,7 @@ a:/sum 20
 @ok
 @receiveapp"""
         result = guest("blank", commands, SYSTEM, log="quick.log")
+        check_editor(temp)
     screenshot(
         "window", "clicked", "source", "error", "output", "properties", "programs"
     )
@@ -222,8 +295,37 @@ a:/sum 20
         f"Lua, сумма 1..60000 с запуском, бюджет гостя {slow} → {fast}, в {slow / fast:.2f} раза меньше"
     )
     print(
-        "Оба редактора, C, Lua, зависимости, окно, FM и диск для второго ПК проверены"
+        "Оба редактора, C, ASM, Lua, зависимости, окно, FM и диск для второго ПК проверены"
     )
+
+
+def decode(temp, names):
+    import os
+    import subprocess
+    from dev_sources import CODE
+    from toolchain import CLANG
+
+    program = temp / ("decoder.exe" if os.name == "nt" else "decoder")
+    subprocess.run(
+        [
+            CLANG,
+            "-std=c11",
+            "-DD2_NATIVE",
+            "-I",
+            CODE,
+            "-I",
+            OUT,
+            CODE / "image.c",
+            ROOT / "system/tests/dev/decoder.c",
+            "-o",
+            program,
+        ],
+        check=True,
+    )
+    images = [f"{compiler}-{name}.d2" for name in names for compiler in ("cc", "llvm")]
+    images.append("instructions.d2")
+    with (temp / "decoded.txt").open("wb") as stream:
+        subprocess.run([program, *images], cwd=temp, stdout=stream, check=True)
 
 
 def compare(guest):
@@ -252,12 +354,18 @@ def compare(guest):
     with tempfile.TemporaryDirectory(dir=OUT) as folder:
         temp = Path(folder)
         files = [(name + ".c", CASES / (name + ".c")) for name in names]
+        files.append(("instructions.asm", ROOT / "system/tests/dev/instructions.asm"))
         volume(temp / "cases.img", medium="data", files=files)
         lines = ["@insert:tools.img", "@setup", "@insert:" + temp.name + "/cases.img"]
         for name in names:
             lines += [f"cc a:/{name}.c --ram 1048576 -o {name}.d2", "@ok"]
-        lines += ["@save " + temp.name + "/result.img"]
+        lines += [
+            "asm a:/instructions.asm -nostdlib -o instructions.d2",
+            "@ok",
+            "@save " + temp.name + "/result.img",
+        ]
         guest("blank", "\n".join(lines), SYSTEM)
+        get(temp.name + "/result.img", "instructions.d2", temp / "instructions.d2")
         expected = []
         compiler = build_compiler()
         for name in names:
@@ -283,6 +391,7 @@ def compare(guest):
                 else native_values(source)
             )
             expected.append(" ".join([name, *map(str, values)]))
+        decode(temp, names)
         exe = shutil.which(os.getenv("LUAJIT", "luajit"))
         proc = subprocess.run(
             [exe, "system/tests/dev/compare.lua", temp.relative_to(ROOT).as_posix()],

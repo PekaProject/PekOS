@@ -7,7 +7,7 @@
 
 enum { ARROW, IBEAM, DIAGONAL, CROSS, MOVE, POINTER_COUNT };
 enum { WINDOWS=10, MAX_W=1024, MAX_H=640 };
-extern int W,H,pointer_speed;
+extern int W,H,pointer_speed,hover_x,hover_y;
 #define BAR (H-29)
 void set_screen(int width,int height,int speed);
 enum { FILES, TERM, SETTINGS, APPS, JOBS, CLIENT, ABOUT, LOGOUT, POWER, PIN1, PIN2, RECENT };
@@ -101,8 +101,8 @@ void message(const char *s);
 void confirm(const char *title,const char *ok,void (*done)(const char *));
 void query(const char *title,const char *value,void (*done)(const char *));
 void edit_name(int x,int y,int width,const char *name,void (*done)(const char *));
-void choose_program(const char *title,const char *initial,void (*done)(const char *));
-void choose_file(const char *title,const char *initial,void (*done)(const char *));
+void choose_program(const char *title,const char *path,void (*done)(const char *));
+void choose_file(const char *title,const char *path,void (*done)(const char *));
 void picker_begin(Field *field,const char *types);
 void picker_end(void);
 void picker_draw(int x,int y,Field *field);
@@ -114,7 +114,7 @@ int picker_result(Field *field,int program);
 void desktop_input(void);
 void refresh_desktop(void);
 void error_box(int code);
-void build_document(Window *v,const char *path,int run);
+void build_document(Window *v,const char *path,const char *target,int run,char *log,int size);
 int execute(const char *name,const char *args,int background,int terminal);
 int change_dir(const char *name);
 void folder_changed(void);
@@ -154,7 +154,7 @@ const char *client_hint(Window *win,int x,int y);
 int client_accepts(Window *win,const char *file,int count);
 void client_drop(Window *win,char (*paths)[LINE],int count,unsigned media);
 int modal(void);
-void prompt_client(Window *win,int kind,const char *title,const char *initial,const char *second);
+void prompt_client(Window *win,int kind,const char *title,const char *value,const char *second);
 void client_form(Window *win,int action,const char *text,const char *second);
 void client_answer(Window *win,const char *text);
 int ini_load(const char *path,void (*pair)(const char *,const char *));

@@ -83,9 +83,11 @@ You can let Files write `package.app` for you. Give the executable the same base
 
 In the Open dialog, click the extension list or press Ctrl + F to show all files. Folders stay visible. If the application does not specify a file, Desk looks in Recent for its last available folder.
 
-**Notepad** opens UTF-8 text up to 32 KiB. F2 or Ctrl + S saves the file. F4 lets you change its name. Double-click to select a word. Hold Shift to select with the arrow keys or Ctrl to move by word. Ctrl + F searches for the selection, F3 repeats the search, Ctrl + R opens Replace and Ctrl + G jumps to a line. For C and Lua, [Dev](DEVELOPMENT.md) includes the Code editor.
+**Notepad** opens UTF-8 text up to 32 KiB. F2 or Ctrl + S saves the file. F4 lets you change its name. Double-click to select a word. Hold Shift to select with the arrow keys or Ctrl to move by word. Ctrl + F searches for the selection, F3 repeats the search, Ctrl + R opens Replace and Ctrl + G jumps to a line.
 
 Ctrl + T or Ctrl + N creates a tab. Ctrl + O opens a file and Ctrl + Tab switches documents. One window holds up to six tabs with separate selections, scroll positions and undo histories. Closing the window prompts for each modified document.
+
+**Code** comes with [Peka Dev](DEVELOPMENT.md#a-project-with-several-files). Use it to edit and build C, [D2IR assembly](DEVELOPMENT.md#d2ir-assembler) and Lua projects. In Files, select a `.d2` program and press Ctrl + E to [inspect its instructions](DEVELOPMENT.md#d2ir-disassembler). Double-click to run it.
 
 **Viewer** reads uncompressed 8-, 24- and 32-bit BMPs and non-interlaced PNGs. PNGs can be up to 4096 pixels per side and 4,194,304 pixels in total. Transparent areas appear white. Use Left and Right for adjacent images in the folder. The wheel changes the zoom. Press 1 for actual size, 0 to fit or Ctrl + E to edit.
 
@@ -173,9 +175,12 @@ Copy `A:/APPS/COUNTER.D2` into `C:/APPS` or launch it from the disk. `app:info` 
 - `desk_poll` returns 1 for an event, 0 for an empty queue or a negative error. Call `d2_sleep_ms` while idle. One message holds up to 16 events, including keys, clicks, double clicks, scroll, drag, release, focus, resize and close requests.
 - For `DESK_KEY`, `value` holds the key code. Fields `x` and `y` report Ctrl and Shift. Compare each to 1. In Lua, `desk.poll()` returns the same values after `"key"`.
 - With `DESK_TABS`, the close shortcut sends `DESK_KEY` with value 23. The title bar close button closes the whole window. Combine this flag with `DESK_ON_CLOSE` to check all tabs.
+- For `DESK_WHEEL`, `value` holds the wheel delta and `x` and `y` give the pointer position in view coordinates. Use them to pick which list to scroll.
 - `desk_hint(v,x,y,w,h,text)` defines a tooltip. A `DESK_ICON` uses its `text` field instead. For lists, use `desk_track`, `desk_scrollbar` and `desk_scrolling` with `DESK_TRACK`. See [Guide](../system/desk/apps/guide.c).
 - `desk_accept(v,"BMP PNG",1)` allows a single image to be dropped. Set a limit up to 32 for groups. Each `DESK_DROP` carries a one-based index in `value`, batch size in `x` and media generation in `y`. Copy `desk_drop_path()` before polling again. Each hint or extension list takes one view item.
 - `desk_choose(title,initial,"BMP PNG",out)` opens a filtered picker. After a successful open or save, pass the full path to `desk_document(path)`. Lua offers `desk.hint`, `desk.accept("BMP PNG",1)`, `desk.ask(desk.OPEN,title,initial,"BMP PNG")` and `desk.document`. For `"drop"`, `desk.poll()` returns the path as its fifth value.
+- The filter `"C H =Makefile"` accepts C sources, headers and the file named Makefile. Call `desk_choose(title,path,"/",out)` to pick a folder. Confirm with the field empty to select the current folder.
+- If event polling and dialogs live in separate C files, put `#define DESK_SHARED_INPUT input_queue` before including `desk.h` in each file. Define `desk_input input_queue;` in one file to share the input queue across the window.
 - `DESK_ON_CLOSE` lets the client decide when to close. `DESK_DIRTY` marks an unsaved document. `desk_ask` displays an alert, confirmation, text prompt, open or save dialog. `desk_changes` asks what to do with unsaved changes. [Notepad](../system/desk/apps/notepad.c) and [Paint](../system/desk/apps/paint.c) use the same calls.
 - The [window manager](../system/desk/client.c) validates sizes and bounds and keeps the last view until it changes. Static windows need no timer redraws. A client can access files and the [kernel channel](OS.md#process-communication). The desktop owns input and display. For playback, acquire the sound card with `d2_audio_acquire()` and return it with `d2_audio_release()`.
 - In response to a user action in the active window, `desk_open(path)` opens a file, `desk_launch(path,args)` starts a program and `desk_terminal(command)` fills in a terminal command. The user reviews it and presses Enter. One action allows one request.

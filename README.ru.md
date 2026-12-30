@@ -2,7 +2,7 @@
 
 <p align="center"><a href="README.md">English</a> · Русский</p>
 
-PekOS - операционная система для [платы M1](https://github.com/PekaProject/Peka-Computer/blob/main/README.ru.md). Загрузитесь с дискеты, откройте терминал и напишите первую программу на Lua. В Dev есть редактор кода и компилятор C. С их помощью можно собрать PekOS прямо в PekOS.
+PekOS - операционная система для [платы M1](https://github.com/PekaProject/Peka-Computer/blob/main/README.ru.md). Загрузитесь с дискеты, откройте терминал и напишите первую программу на Lua. В Dev можно писать программы на C и ассемблере D2IR, а также пересобирать саму PekOS.
 
 [Скачать образы дисков](https://pekaproject.github.io/PekOS/pekos/PekOS.zip) · [Руководство](docs/ru/OS.md) · [Dev](docs/ru/DEVELOPMENT.md) · [SDK](docs/ru/SDK.md)
 

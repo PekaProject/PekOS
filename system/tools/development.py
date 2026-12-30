@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 import system
-from dev_sources import Sources, save
+from dev_sources import CODE, EDIT, Sources, code_editor, save
 from archives import archive_files
 from paths import ROOT, BUILD
 from volume import volume, driver
@@ -27,13 +27,31 @@ def opcodes():
         f"    OP_{name.upper()}={i}" for i, (name, _) in enumerate(ops, 1)
     )
     inputs = ",\n".join(f'    "{schema}"' for _, schema in ops)
+    labels = ",".join(f'"{name}"' for name, _ in ops)
+    widths = dict(i=1, d=1, r=1, k=4, n=8, p=2, f=2)
+    sizes = ",".join(str(1 + sum(widths[c] for c in form)) for _, form in ops)
     out = OUT / "ops.h"
-    text = (
-        f"/* Generated from core/vm/isa.lua */\nenum {{\n#ifdef D2_LUA_ENCODER\n"
-        f"{names.replace('OP_', 'IR_')},\n#else\n{names},\n#endif\n"
-        f"    LAST_V2={limits['lastV2']},LAST_V3={limits['lastV3']}\n}};\n"
-        f'#ifdef D2_ENCODER\nstatic const char *forms[]={{"",\n{inputs}\n}};\n#endif\n'
-    )
+    text = f"""/* Generated from core/vm/isa.lua */
+enum {{
+#ifdef D2_LUA_ENCODER
+{names.replace("OP_", "IR_")},
+#else
+{names},
+#endif
+    LAST_V2={limits["lastV2"]},LAST_V3={limits["lastV3"]}
+}};
+#if defined(D2_ENCODER) || defined(D2_DECODER)
+static const char *forms[]={{"",
+{inputs}
+}};
+#endif
+#ifdef D2_DECODER
+static const char *mnemonics[]={{"",{labels}}};
+#endif
+#if defined(D2_DECODER) || defined(D2_LINKER)
+static const unsigned char sizes[]={{0,{sizes}}};
+#endif
+"""
     out.parent.mkdir(exist_ok=True, parents=True)
     if not out.exists() or out.read_bytes() != text.encode():
         out.write_bytes(text.encode())
@@ -45,6 +63,10 @@ XCC = CC / "xcc"
 SDK = tuple(ROOT / folder / "sdk" for folder in ("core", "computer", "system"))
 EXAMPLES = (
     "hello.c",
+    "asm/hello.asm",
+    "mixed/Makefile",
+    "mixed/main.c",
+    "mixed/sum.asm",
     "sum.lua",
     "counter.lua",
     "icon.c",
@@ -242,19 +264,29 @@ def programs(compile_guest):
         source_files(),
         8388608,
         262144,
-        [ops, *CC.rglob("*.h"), *compat],
+        [ops, DEV / "symbols.h", *CC.rglob("*.h"), *compat],
         [
             *FLAGS,
             *("-I" + str(p.relative_to(ROOT)) for p in INCLUDES),
             "-Isystem/dev/compat",
         ],
     )
+    linker = [DEV / "driver.c", DEV / "object.c", DEV / "ld/link.c"]
     ld = build(
         "ld",
-        [DEV / "driver.c", DEV / "object.c", DEV / "ld/link.c"],
+        linker,
         4194304,
         65536,
-        flags=(*flags, "-DLINK_ONLY"),
+        [ops, DEV / "symbols.h"],
+        flags=(*flags, "-DLINK_ONLY", "-Ibuild/dev"),
+    )
+    assembler = build(
+        "asm",
+        [DEV / "asm.c", *linker],
+        4194304,
+        65536,
+        [ops, DEV / "symbols.h", DEV / "assembly.h"],
+        flags=(*flags, "-DD2_ASSEMBLER", "-Ibuild/dev"),
     )
     lua = build(
         "lua",
@@ -285,7 +317,7 @@ def programs(compile_guest):
         ],
         (*flags, "-DD2_DISK_IMAGE"),
     )
-    return cc, ld, lua, make, disk
+    return cc, ld, assembler, lua, make, disk
 
 
 def disk(name, files):
@@ -325,17 +357,25 @@ def build():
     binaries = programs(compile_guest)
     library = bootstrap(binaries[0], base)
     setup = system.media_setup(compile_guest, developer=True)
-    editor = next(p for p in system.programs() if p.name == "desk-notepad")
+    editor = code_editor()
     code = compile_guest(
-        "dev/code",
+        editor.name,
         *editor.modules,
-        DEV / "highlight.c",
-        headers=list((ROOT / "system/os").glob("*.h")),
-        flags=("-DPEK_CODE",),
-        ram=458752,
+        headers=[
+            *CODE.glob("*.h"),
+            EDIT / "edit.h",
+            DEV / "assembly.h",
+            DEV / "symbols.h",
+            OUT / "ops.h",
+            *(ROOT / "system/os").glob("*.h"),
+            Path(__file__),
+            ROOT / "system/tools/dev_sources.py",
+        ],
+        flags=("-Ibuild/dev",),
+        ram=editor.ram,
         stack=editor.stack,
     )
-    system.describe(code, "Код", "edit", "window")
+    system.describe(code, *editor.meta)
     license_xcc, license_lua = XCC / "LICENSE", LUA / "COPYRIGHT"
     window = save(
         "window.c", b"// @window\n" + (ROOT / "system/examples/desk/counter.c").read_bytes()

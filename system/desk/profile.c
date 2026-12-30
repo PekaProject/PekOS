@@ -80,7 +80,8 @@ static void handler(const char *key,const char *value) {
 }
 
 static const char *suffix(const char *path) {
-    const char *dot=strrchr(leaf(path),'.');
+    const char *name=leaf(path),*dot=strrchr(name,'.');
+    if (!strcasecmp(name,"Makefile")) return name;
     return dot && dot[1]?dot+1:"";
 }
 

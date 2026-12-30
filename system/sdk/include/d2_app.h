@@ -52,7 +52,7 @@ static inline int d2_lua_path(const char *path) {
   return ext && !strcasecmp(ext, ".lua");
 }
 
-// TODO
+/* A single source file can declare its launch mode on the first line. */
 static inline int d2_source_kind(FILE *f) {
   char line[128] = {0};
 
@@ -68,10 +68,12 @@ static inline int d2_source_kind(FILE *f) {
   while (*p == ' ' || *p == '\t')
     p++;
 
-  if (strncmp(p, "//", 2) && strncmp(p, "--", 2))
+  if (*p == ';')
+    p++;
+  else if (!strncmp(p, "//", 2) || !strncmp(p, "--", 2))
+    p += 2;
+  else
     return D2_CONSOLE;
-
-  p += 2;
 
   while (*p == ' ' || *p == '\t')
     p++;

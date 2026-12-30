@@ -2,7 +2,7 @@
 
 <p align="center">English · <a href="README.ru.md">Русский</a></p>
 
-PekOS is an operating system for the [M1](https://github.com/PekaProject/Peka-Computer). Boot from a floppy, open a terminal and write your first Lua program. Install Dev to edit code, compile C and build PekOS from within PekOS.
+PekOS is an operating system for the [M1](https://github.com/PekaProject/Peka-Computer). Boot from a floppy, open a terminal and write your first Lua program. With Dev you can compile C, assemble D2IR and rebuild PekOS from within the system.
 
 [Download disk images](https://pekaproject.github.io/PekOS/pekos/PekOS.zip) · [User guide](docs/OS.md) · [Dev](docs/DEVELOPMENT.md) · [SDK](docs/SDK.md)
 

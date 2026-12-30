@@ -299,19 +299,38 @@ void terminal(Window *v,int op,int a,int b) {
     }
 }
 
+/* Keep the end of long logs, where the failing command and diagnostics are. */
+static char *capture;
+static int capacity,used;
 static void build_output(const char *s) {
     append(s,TERM_INK);
+    if (capture) {
+        int n=strlen(s);
+        if (n>=capacity) {
+            s+=n-capacity+1;
+            n=capacity-1;
+            used=0;
+        }
+        if (used+n>=capacity) {
+            int drop=used+n-capacity+1;
+            while (drop<used && capture[drop-1]!='\n') drop++;
+            memmove(capture,capture+drop,used-drop);
+            used-=drop;
+        }
+        memcpy(capture+used,s,n+1);
+        used+=n;
+    }
     if (((d2_millis()-displayed)&0x7fffffffu)>=70) {
         displayed=d2_millis();
         refresh_desktop();
     }
 }
 
-void build_document(Window *editor,const char *path,int run) {
+void build_document(Window *editor,const char *path,const char *target,int run,char *log,int size) {
     d2_build report={0};
     char answer[LINE],dir[LINE],saved[LINE];
     int len=leaf(path)-path;
-    if (!d2_source(path) || len<3 || len>=LINE || path[1]!=':' || d2_getcwd(saved,LINE)<0) {
+    if (len<3 || len>=LINE || path[1]!=':' || d2_getcwd(saved,LINE)<0) {
         client_answer(editor,NULL);
         return;
     }
@@ -326,13 +345,17 @@ void build_document(Window *editor,const char *path,int run) {
             append("Сборка    Ctrl+C  Прервать\n",ACCENT);
             refresh_desktop();
             d2_input_mode(D2_INPUT_ESCAPE);
-            rc=build_file(leaf(path),&report,build_output);
+            capture=log;
+            capacity=size;
+            used=0;
+            rc=build_project(leaf(path),target,&report,build_output);
+            capture=NULL;
             desktop_input();
             folder_changed();
             if (!rc) {
                 append(report.message,ACCENT);
                 newline();
-                if (run) rc=execute(report.output,"",0,1);
+                if (run) rc=has_extension(report.output,"d2")?execute(report.output,"",0,1):FS_INVALID;
             }
         }
         if (change_dir(saved)) change_dir("C:/");
@@ -341,5 +364,6 @@ void build_document(Window *editor,const char *path,int run) {
         snprintf(report.message,sizeof(report.message),"%s",rc<0?problem(rc):"Программа завершилась с ошибкой");
     if (rc || !run) activate(editor);
     snprintf(answer,sizeof(answer),"%d %s",report.line,report.message);
-    client_answer(editor,answer);
+    if (log) client_form(editor,!rc,answer,report.output);
+    else client_answer(editor,answer);
 }

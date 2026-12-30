@@ -14,7 +14,8 @@ static Window *order[WINDOWS];
 static int count,menu,selected=-1,desktop=-1,desktop_focus,shortcuts,quitting;
 static int buttons,last_x,last_y,offset_x,offset_y,resizing,moved;
 static unsigned last_click,last_motion;
-static int hover_x,hover_y,hint_visible;
+int hover_x,hover_y;
+static int hint_visible;
 static unsigned hover_start;
 static int immersive;
 static Window *drag,*tracking;
@@ -123,20 +124,20 @@ void ask_password(const char *title,void (*done)(const char *)) {
     strcpy(dialog.ok,"Подключить");
 }
 
-static void choose(const char *title,const char *initial,const char *types,void (*done)(const char *)) {
-    query(title,initial,done);
+static void choose(const char *title,const char *path,const char *types,void (*done)(const char *)) {
+    query(title,path,done);
     dialog.program=0;
     dialog.input=2;
     strcpy(dialog.ok,"Открыть");
     picker_begin(&dialog.field,types);
 }
 
-void choose_file(const char *title,const char *initial,void (*done)(const char *)) {
-    choose(title,initial,"",done);
+void choose_file(const char *title,const char *path,void (*done)(const char *)) {
+    choose(title,path,"",done);
 }
 
-void choose_program(const char *title,const char *initial,void (*done)(const char *)) {
-    choose_file(title,initial,done);
+void choose_program(const char *title,const char *path,void (*done)(const char *)) {
+    choose_file(title,path,done);
     dialog.program=1;
 }
 
@@ -144,21 +145,24 @@ int modal(void) { return dialog.text[0] || copying() || file_dialog() || preview
 
 static void accepted(const char *s) { (void)s; }
 
-void prompt_client(Window *v,int kind,const char *title,const char *initial,const char *second) {
+void prompt_client(Window *v,int kind,const char *title,const char *value,const char *second) {
     activate(v);
     if (kind==DESK_ALERT) { leaving=0; closing=NULL; message(title); }
     else if (kind==DESK_CHANGES) {
         choose_action(title,"Сохранить","Не сохранять","Отмена",changed_answer);
         dialog.chosen=0;
     }
-    else if (kind==DESK_CONFIRM) confirm(title,*initial?initial:"ОК",accepted);
+    else if (kind==DESK_CONFIRM) confirm(title,*value?value:"ОК",accepted);
     else {
         if (kind==DESK_OPEN || kind==DESK_SAVE) {
             char path[LINE];
-            last_folder(v->key,initial,path);
+            int folder=kind==DESK_OPEN && !strcmp(second,"/");
+            if (folder) strcpy(path,value);
+            else last_folder(v->key,value,path);
             choose(title,path,kind==DESK_OPEN?second:"",accepted);
+            if (folder) strcpy(dialog.ok,"Выбрать");
         }
-        else query(title,initial,accepted);
+        else query(title,value,accepted);
         if (kind==DESK_SAVE) strcpy(dialog.ok,"Сохранить");
         if (kind==DESK_REPLACE) {
             dialog.input=4;
@@ -273,13 +277,13 @@ static void answer(int ok) {
     }
     if (dialog.choice) {
         void (*result)(int)=dialog.choice;
-        int selected=ok?dialog.chosen+1:0;
-        if (result==changed_answer && selected==3) selected=0;
+        int choice=ok?dialog.chosen+1:0;
+        if (result==changed_answer && choice==3) choice=0;
         dialog.text[0]=0;
         dialog.choice=NULL;
         power_box=0;
         dirty=1;
-        result(selected);
+        result(choice);
         if (result==changed_answer) dialog.owner=NULL;
         return;
     }
@@ -1083,6 +1087,8 @@ int main(void) {
     int args=d2_arguments(cmd,sizeof(cmd));
     if (args>0 && !strcmp(cmd,"/start")) splash();
     desktop_input();
+    /* A client launched from the command line starts before the first desktop tick. */
+    now=d2_millis();
     if (args>0 && !strcmp(cmd,"/start")) run_startup();
     else if (args>0) {
         char *arg=strchr(cmd,'\n');

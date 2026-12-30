@@ -11,10 +11,15 @@ enum { OBJ_CODE=1, OBJ_LOCAL=2, OBJ_SCREEN=4, OBJ_V3=8, OBJ_V4=16, OBJ_WEAK=32 }
 #define MAX_FILE (4u*1024*1024)
 typedef unsigned char Byte;
 typedef struct { Byte *p; unsigned n,cap; } Buffer;
-typedef struct { const char *path; Byte *p; unsigned len; } Input;
+typedef struct {
+    const char *path;
+    Byte *p; /* read_input also supplies a trailing NUL for text inputs. */
+    unsigned len;
+    const Byte *lines; /* Optional little-endian source line per relocation. */
+} Input;
 typedef struct {
     unsigned ram,stack;
-    int kind,icon;
+    int kind,icon,symbols;
     const char *title,*map;
 } Options;
 
@@ -24,6 +29,8 @@ void *zero(size_t bytes);
 void reserve(Buffer *b,unsigned n);
 void put(Buffer *b,const void *data,unsigned len);
 void addstr(Buffer *b,const char *s);
+void write_section(Buffer *object,const char *name,int flags,unsigned size,
+                   Buffer *body,Buffer *fix,unsigned refs);
 void byte(Buffer *b,unsigned x);
 void word(Buffer *b,unsigned x);
 void number(Buffer *b,unsigned x);

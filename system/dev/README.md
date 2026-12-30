@@ -2,7 +2,9 @@
 
 English · [Русский](README.ru.md)
 
-The [Dev tools](../../docs/DEVELOPMENT.md) run inside PekOS. You can use the compiler, linker and Lua on a computer without Clang.
+The [Dev tools](../../docs/DEVELOPMENT.md) run inside PekOS. You can use the compiler, assembler, linker and Lua on a computer without Clang.
+
+[Code](code/code.c) and Notepad share the [document editor](../desk/edit/pages.c). The [disassembler](../../docs/DEVELOPMENT.md#d2ir-disassembler) uses the same instruction table as CC and ASM. It indexes function boundaries and keeps instruction offsets for the selected function.
 
 `cc.d2` uses the XCC preprocessor and C parser. The backend writes D2O1 objects and `ld.d2` links them into a D2IR program. Preparing the SRC disk generates the instruction table from [isa.lua](https://github.com/PekaProject/D2/blob/main/core/vm/isa.lua).
 
@@ -12,7 +14,7 @@ For builds on the host, use [d2cc](https://github.com/PekaProject/D2/blob/main/d
 
 Run `task dev:build` from the repository root. You'll need the [d2cc dependencies](../../README.md), Python, LuaJIT and a host C compiler for the volume tool. Once `task deps` has fetched the pinned sources, the build can run offline. [development.py](../tools/development.py) builds the first CC with d2cc. This CC runs under PekOS and creates `LIBC.A` from the [SDK sources](https://github.com/PekaProject/D2/tree/main/core/sdk/libc). The remaining bootstrap tools are built by d2cc.
 
-[dev_sources.py](../tools/dev_sources.py) prepares projects for the SRC disk. Host and guest builds share target definitions in [system.py](../tools/system.py). Files larger than the editor limit split at line boundaries. You can edit resource sources as text in the guest. Pass a list to LD as `@name.lst`. Programs read arguments through PekOS without invoking a host shell.
+[dev_sources.py](../tools/dev_sources.py) prepares projects for the SRC disk. Host and guest builds share target definitions in [system.py](../tools/system.py). To fit the editor, large C files split between functions outside conditional blocks. You can edit resource sources as text in the guest. Pass a list to LD as `@name.lst`. Programs read arguments through PekOS without invoking a host shell.
 
 The compiler and linker write a temporary file on the same volume as the output. When the write succeeds, a single [D2FS](../../docs/D2FS.md) operation replaces the directory entry. A failed build leaves the previous result intact. Power loss and command cancellation have separate checks.
 
@@ -21,10 +23,15 @@ The compiler and linker write a temporary file on the same volume as the output.
 [front.c](cc/front.c) sets up ILP32, headers and built-ins. The preprocessor runs in memory. [gen.c](cc/gen.c) walks the syntax tree, [emit.c](cc/emit.c) manages registers and frames, and [invoke.c](cc/invoke.c) prepares calls. Local scalars can stay in registers when no code takes their address. Addressable data and temporary copies go on the checked stack. The translation unit keeps its memory arena until process exit.
 
 - `cc -E` prints preprocessed output. `-I` adds a search path, `-D` defines a macro and `-U` undefines it. Installed headers live in `C:/apps/dev/include`.
+- `--symbols` writes a `.map` next to the executable. It only replaces maps with a generated header. Code verifies the image size and checksum before using the names. An explicit `--map file` takes precedence and writes a map without a header.
 - `cc -c` compiles one C file. Without `-c`, you can add objects or libraries. `ld -r` combines modules into an archive. The default library is `C:/apps/dev/lib/LIBC.A`. Use `--lib` for your own or `-nostdlib` to omit the standard library.
-- `--ram` and `--stack` take bytes. `--map` writes a symbol map. `--kind`, `--title` and `--icon` set the D2AP record. For a single source, start with `// @window` or `// @fullscreen`. An explicit `--kind` takes precedence.
+- `--ram` and `--stack` take bytes. `--kind`, `--title` and `--icon` set the D2AP record. For a single C file, start with `// @window` or `// @fullscreen`. An explicit `--kind` takes precedence.
 - The entry point is `int main(void)`. Read arguments with `d2_arguments`. The [ABI](https://github.com/PekaProject/Peka-Computer/blob/main/docs/ABI.md) describes the stack and memory. A 64-bit integer travels as low and high words. A hidden first argument carries the destination for a 64-bit or structure result. Variadic functions receive the address of packed extra arguments. Indirect calls use the `calli` signature.
 - CC accepts a subset of C. Don't assume full C11, variable-length arrays or Clang extensions. Complex expressions can exhaust 64 registers. Split functions larger than 4096 instructions. Headers that rely on compiler details differ between CC and Clang.
+
+### D2IR assembler
+
+[ASM](asm.c) reads [`.asm` files](../../docs/DEVELOPMENT.md#d2ir-assembler) twice. The first pass collects function signatures, register types and labels. The second emits D2O1 sections through the [writer](object.c) shared with CC. [LD](ld/link.c) checks calls across modules. When ASM links directly, it keeps line numbers in memory for diagnostics.
 
 ### D2O1 format
 

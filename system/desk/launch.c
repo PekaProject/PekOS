@@ -126,7 +126,7 @@ static int resolve_icon(const char *path,int type,char *caption) {
         int fallback=d2_app_info(path,&meta)?app_icon(meta.icon):ICON_PROGRAM;
         return program_icon(path,fallback,caption);
     }
-    if (has_extension(name,"C") || has_extension(name,"H") || has_extension(name,"LUA")) return ICON_CODE;
+    if (file_matches(name,"C H INC LUA ASM MK =MAKEFILE")) return ICON_CODE;
     if (has_extension(name,"BAT")) return ICON_TERM;
     if (has_extension(name,"BMP") || has_extension(name,"PNG")) return ICON_IMAGE;
     if (has_extension(name,"MPG") || has_extension(name,"MPEG")) return ICON_IMAGE;
@@ -232,14 +232,14 @@ static void load_icons(void) {
             if (!items) break;
             icons=items;
         }
-        char full[LINE];
-        if (join_path(full,desk,e.name)) continue;
+        char path[LINE];
+        if (join_path(path,desk,e.name)) continue;
         Shortcut *s=icons+count++;
         strcpy(s->name,e.name);
         strcpy(s->caption,e.name);
         if (e.type==FS_FILE && has_extension(e.name,"LNK")) s->caption[strlen(e.name)-4]=0;
         s->type=e.type;
-        s->icon=resolve_icon(full,e.type,s->caption);
+        s->icon=resolve_icon(path,e.type,s->caption);
     }
 }
 

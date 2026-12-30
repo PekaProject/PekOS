@@ -9,6 +9,20 @@ from paths import ROOT, BUILD
 
 OUT = BUILD / "dev" / "src"
 EDITABLE = 28 * 1024
+CODE = ROOT / "system/dev/code"
+EDIT = ROOT / "system/desk/edit"
+
+
+def code_editor():
+    return system.Program(
+        "CODE.D2",
+        "dev/code",
+        (*sorted(CODE.glob("*.c")), *system.EDITOR_MODULES),
+        1024 * 1024,
+        65536,
+        (),
+        ("Код", "edit", "window"),
+    )
 
 
 def save(name, data):
@@ -31,6 +45,22 @@ def local(path):
     return rel.as_posix()
 
 
+def source_boundary(data, include):
+    # A preprocessor conditional cannot span an include boundary.
+    boundary = None
+    offset = depth = 0
+    for line in data.splitlines(keepends=True):
+        offset += len(line)
+        if offset + len(include) > EDITABLE:
+            break
+        directive = re.match(rb"^\s*#\s*(if|ifdef|ifndef|endif)\b", line)
+        if directive:
+            depth += -1 if directive[1] == b"endif" else 1
+        if depth == 0 and line.rstrip() == b"}" and len(data) - offset <= EDITABLE:
+            boundary = offset
+    return boundary
+
+
 class Sources:
     def __init__(self, headers):
         self.items = {}
@@ -42,17 +72,15 @@ class Sources:
 
     def add(self, path):
         name = local(path)
-        # Editors transfer at most 32 KiB per document. Split XCC at function boundaries but keep
-        # one translation unit.
         if path.suffix == ".c" and path.stat().st_size > EDITABLE:
             data = path.read_bytes()
-            at = data.rfind(b"\n}\n", max(0, len(data) - EDITABLE), EDITABLE - 128)
-            if at < 0:
-                raise ValueError(f"Нет границы функций в {path}")
-            at += 3
             tail = path.with_suffix(".inc")
+            include = f'\n#include "{tail.name}"\n'.encode()
+            at = source_boundary(data, include)
+            if at is None:
+                raise ValueError(f"Нет границы функций вне #if в {path}")
             self.items[local(tail)] = save(local(tail), data[at:])
-            path = save(name, data[:at] + f'\n#include "{tail.name}"\n'.encode())
+            path = save(name, data[:at] + include)
         self.items[name] = path
 
     def prerequisites(self, name, folders):
@@ -180,6 +208,7 @@ class Sources:
             ROOT / "system/dev/cc/xcc/LICENSE",
             ROOT / "system/dev/args.h",
             ROOT / "system/dev/object.h",
+            ROOT / "system/dev/symbols.h",
             ROOT / "system/dev/libc.c",
             *sorted((ROOT / "core/sdk/libc").glob("*")),
             *sorted((ROOT / "system/sdk/libc").glob("*")),
@@ -217,19 +246,27 @@ class Sources:
 
     def tools(self):
         for path in (
+            ROOT / "system/dev/asm.c",
+            ROOT / "system/dev/assembly.h",
             ROOT / "system/dev/make.c",
             ROOT / "system/dev/mkdisk.c",
-            ROOT / "system/dev/highlight.c",
         ):
             self.add(path)
         flags = ("-DD2_GUEST", "-Idev")
         shared = self.obj(ROOT / "system/dev/object.c", "tools_object", flags)
+        linker = [self.obj(ROOT / "system/dev/ld/link.c", "ld_link", flags), shared]
         ld = [
             self.obj(
                 ROOT / "system/dev/driver.c", "ld_driver", (*flags, "-DLINK_ONLY")
             ),
-            self.obj(ROOT / "system/dev/ld/link.c", "ld_link", flags),
-            shared,
+            *linker,
+        ]
+        assembler = [
+            self.obj(
+                ROOT / "system/dev/driver.c", "asm_driver", (*flags, "-DD2_ASSEMBLER")
+            ),
+            self.obj(ROOT / "system/dev/asm.c", flags=flags),
+            *linker,
         ]
         disk = [
             self.obj(ROOT / "system/dev/mkdisk.c", flags=flags),
@@ -237,18 +274,16 @@ class Sources:
             self.obj(ROOT / "system/os/bundle.c"),
             self.obj(ROOT / "system/os/fs.c", "disk_fs", ("-DD2_DISK_IMAGE",)),
         ]
-        editor = next(p for p in system.programs() if p.name == "desk-notepad")
-        for p in [*editor.modules, *sorted((ROOT / "system/os").glob("*.h"))]:
+        editor = code_editor()
+        for p in [*editor.modules, *sorted(CODE.glob("*.h")), EDIT / "edit.h"]:
             self.add(p)
-        code = [self.obj(p, "code_" + p.stem, ("-DPEK_CODE",)) for p in editor.modules]
-        code.append(self.obj(ROOT / "system/dev/highlight.c"))
+        code = [self.obj(p, "code_" + p.stem, ("-Idev",)) for p in editor.modules]
         self.rule(
             "tools",
             [
-                self.link(
-                    "code", code, 458752, editor.stack, ("Код", "edit", "window")
-                ),
+                self.link("code", code, editor.ram, editor.stack, editor.meta),
                 self.link("ld", ld, 4194304, 65536),
+                self.link("asm", assembler, 4194304, 65536),
                 self.link(
                     "make",
                     [self.obj(ROOT / "system/dev/make.c", flags=flags), shared],
