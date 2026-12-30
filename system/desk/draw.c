@@ -75,11 +75,14 @@ static void letter(int x,int y,int index,int color) {
             if (bits&128) dot(x+i,y+r,color);
 }
 
-static void foreign(int x,int y,const d2_glyph *g,int color,int cols) {
+static void glyph(int x,int y,const unsigned char *data,int stride,int color,int cols,int scale) {
     for (int j=0;j<16;j++) {
-        unsigned mask=(g->mask[j][0]<<8)|(cols==2?g->mask[j][1]:0);
-        for (int i=0;mask;i++,mask=(mask<<1)&65535)
-            if (mask&32768) dot(x+i,y+j,color);
+        unsigned mask=(data[0]<<8)|(cols==2?data[1]:0);
+        data+=stride;
+        for (int i=0;mask;i++,mask=(mask<<1)&65535) if (mask&32768) {
+            if (scale==1) dot(x+i,y+j,color);
+            else rect(x+i*2,y+j*2,2,2,color);
+        }
     }
 }
 
@@ -117,22 +120,26 @@ void short_name(char *dst,const char *name,int width) {
 }
 
 
-static void draw_text(int x,int y,const char *s,int color,int width,int fixed) {
+void draw_string(int x,int y,const char *s,int color,int width,int fixed,int scale) {
     int end=min(right,x+width),prev=x;
     while (*s && *s!='\n') {
         int ch=utf8_get(&s),index=local_glyph(ch);
         if (index<0) {
             int n;
             const d2_glyph *g=lookup_glyph(ch,&n);
-            if (x+8*n>end) break;
-            foreign(n?x:prev,y,g,color,n?n:max(1,(x-prev)/8));
+            if (x+8*n*scale>end) break;
+            glyph(n?x:prev,y,(const unsigned char *)g->mask,2,color,n?n:max(1,(x-prev)/(8*scale)),scale);
             if (!n) continue;
             prev=x;
-            x+=n*8;
+            x+=n*8*scale;
         } else {
-            int m=metrics[index],w=fixed?8:(m&15);
+            int m=metrics[index],w=scale*(fixed?8:(m&15));
             if (x+w>end) break;
-            if (index) letter(x-(fixed?0:m>>4),y,index,color);
+            if (index) {
+                int start=x-(fixed?0:scale*(m>>4));
+                if (scale==1) letter(start,y,index,color);
+                else glyph(start,y,font[index],1,color,1,scale);
+            }
             prev=x;
             x+=w;
         }
@@ -141,12 +148,12 @@ static void draw_text(int x,int y,const char *s,int color,int width,int fixed) {
 
 void label(int x,int y,const char *s,int color,int width,int bold) {
     (void)bold;
-    draw_text(x,y,s,color,width,0);
+    draw_string(x,y,s,color,width,0,1);
 }
 
 void mono(int x,int y,const char *s,int color,int width,int bold) {
     (void)bold;
-    draw_text(x,y,s,color,width,1);
+    draw_string(x,y,s,color,width,1,1);
 }
 
 void middle(int cx,int y,const char *s,int color,int width) {
@@ -169,14 +176,36 @@ void panel(int x,int y,int w,int h,int color) {
     tile(x+1,y+1,w-2,h-2,color,3);
 }
 
+void sized_button(int x,int y,int w,int h,const char *s,int down) {
+    tile(x,y,w,h,down?RIM:EDGE,2);
+    tile(x+1,y+1,w-2,h-2,down?ACCENT:FACE,1);
+    int ink=down?CAPTION:INK;
+    if (h>=48 && 2*text_width(s)<=w-6)
+        draw_string(x+w/2-text_width(s),y+(h-32)/2,s,ink,w-4,0,2);
+    else middle(x+w/2,y+(h-16)/2,s,ink,w-4);
+}
+
 void button(int x,int y,int w,const char *s,int down) {
-    tile(x,y,w,21,down?RIM:EDGE,2);
-    tile(x+1,y+1,w-2,19,down?ACCENT:FACE,1);
-    middle(x+w/2,y+2,s,down?CAPTION:INK,w-4);
+    sized_button(x,y,w,21,s,down);
 }
 
 /* The installer needs only the window surface, text and buttons. */
 #ifndef PEK_INSTALLER
+/* Prefer complete path components when only the tail fits. */
+void path_label(int x,int y,int width,const char *path) {
+    int size=text_width(path);
+    if (size>width) {
+        int dots=text_width("...");
+        width-=dots;
+        while (*path && size>width) size-=advance(utf8_get(&path));
+        const char *slash=strchr(path,'/');
+        if (slash && slash[1]) path=slash;
+        label(x,y,"...",SLATE,dots,0);
+        x+=dots;
+    }
+    label(x,y,path,INK,width,0);
+}
+
 Viewport fit_view(int width,int height,int w,int h) {
     int a=width,b=height;
     if (width*h>height*w) a=height*w/h;
@@ -476,7 +505,8 @@ void frame(Window *v,int active) {
     if (v->type==ABOUT) { heading(x,y,w,v->title); return; }
     int ink=title_bar(x,y,w,active,3,v->hot,v->maximized);
     icon(x+8,y+5,v->icon,1);
-    label(x+31,y+5,v->title,ink,w-100,0);
+    label(x+31,y+5,v->title,ink,w-100-(v->busy?60:0),0);
+    if (v->busy) label(x+w-125,y+5,"Занято",ink,56,0);
 }
 
 int byte_at(const char *s,int col) {

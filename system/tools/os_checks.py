@@ -65,7 +65,7 @@ def main():
     parser = checks.arguments()
     parser.add_argument("--upgrade-from", type=Path)
     parser.add_argument("--section", choices=(
-        "core", "files", "apps", "audio", "guide", "demo", "graphics", "web", "profile"
+        "core", "files", "workspace", "apps", "audio", "guide", "demo", "graphics", "web", "profile"
     ))
     args = parser.parse_args()
     args.settings = {"PEK_VERSION": system.version()}

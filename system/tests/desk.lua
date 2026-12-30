@@ -74,7 +74,7 @@ local function check(lab,section)
         frame()
     end
     local function editor() menu(3) end
-    local function settings() menu(6) end
+    local function settings() menu(7) end
 
     boot()
     advance(2,function(pc,state)
@@ -100,10 +100,10 @@ local function check(lab,section)
     assert(sleeps>0 and sleeps<18,"Ядро не ждёт ближайший таймер")
     assert(machine.frames==idle,"Рабочий стол обновляется при простое")
     lab.record("PekOS","Загрузка D2IR с HDD, графика 640x400, без кадров в простое")
-    menu(9)
+    menu(10)
     lab.write("desk-power.bin",machine.frame)
     key(27)
-    menu(7)
+    menu(8)
     lab.write("desk-info.bin",machine.frame)
     key(27)
     key(0x11000b)
@@ -164,6 +164,15 @@ local function check(lab,section)
     key(13)
     go("A:/test.d2")
     advance(.18)
+    local function caption()
+        return machine.frame:sub(144*640*4+1,169*640*4)
+    end
+    local ready=caption()
+    machine:input("s")
+    advance(.89)
+    assert(caption()~=ready,"Долгая операция не отмечена в заголовке")
+    advance(.73)
+    assert(caption()==ready,"Окно осталось занятым после возврата к опросу")
     machine:input("h")
     advance(.1)
     key(23)
@@ -730,6 +739,8 @@ local function check(lab,section)
             edit(22)
             answer(19,116,"C:/TEMP/WORD.TXT")
             edit(23)
+            assert(machine.system.slots[4],"Закрытие вкладки закрыло Блокнот")
+            edit(23)
             assert(not machine.system.slots[4],"Закрытие документа на широком столе")
             settings()
         end
@@ -858,7 +869,7 @@ end
 return function(lab)
     local section=os.getenv("D2_DESKTOP_SECTION") or ""
     if section~="" then return check(lab,section) end
-    for _,name in ipairs({"files","apps","audio","guide","demo","graphics","web","profile","core"}) do
+    for _,name in ipairs({"files","workspace","apps","audio","guide","demo","graphics","web","profile","core"}) do
         check(lab,name)
     end
 end

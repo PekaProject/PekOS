@@ -4,10 +4,11 @@
 #include <d2_document.h>
 unsigned cells_in(const char *text);
 
-enum { WIDTH=572, HEIGHT=258, SIDE=164, FIRST=100 };
+enum { WIDTH=572, HEIGHT=258, FIRST=100 };
+static int width=WIDTH,height=HEIGHT,side=164,rows=9;
 static desk_view view;
 
-enum { MAX_TOPICS=64, LINES=9, LIST=9, SEARCH=1, CLEAR, UP, DOWN, BACK, NEXT, ACTION };
+enum { MAX_TOPICS=64, LINES=9, SEARCH=1, CLEAR, UP, DOWN, BACK, NEXT, ACTION };
 typedef struct {
     char *id,*name,*title,*label,*action,*line[LINES];
     int lines;
@@ -113,7 +114,7 @@ static void filter(const char *id) {
     collect(id,0,1);
     collect(id,common,total);
     collect(id,1,common);
-    if (current>=LIST) top=current-LIST+1;
+    if (current>=rows) top=current-rows+1;
 }
 
 static void select_topic(int i) {
@@ -122,39 +123,64 @@ static void select_topic(int i) {
     if (i>=matches) i=matches-1;
     current=i;
     if (current<top) top=current;
-    if (current>=top+LIST) top=current-LIST+1;
+    if (current>=top+rows) top=current-rows+1;
 }
+
+static int first_topic(void) {
+    if (matches<=rows) return 0;
+    return top+rows>matches?matches-rows:top;
+}
+
+static desk_scroll contents(void) {
+    return desk_track(side-10,32,rows*22-1,matches,rows,first_topic());
+}
+
+/* A book line is at most 47 cells wide, and a page has at most nine lines. */
+static int large_page(void) { return width>=944 && height>=480; }
 
 static int show(void) {
     desk_view *v=&view;
-    desk_begin(v,"Гайд",WIDTH,HEIGHT);
-    desk_add(v,DESK_BACKDROP,0,SIDE,0,WIDTH-SIDE,HEIGHT,"",DESK_PAPER);
-    desk_rect(v,SIDE-1,0,1,HEIGHT,DESK_EDGE);
-    desk_control(v,DESK_FIELD,SEARCH,6,6,SIDE-14,*query || typing?query:"Поиск",typing?(int)cells_in(query)+1:0);
-    if (*query) desk_add(v,DESK_LABEL,CLEAR,SIDE-26,8,14,16,"×",DESK_SLATE);
-    for (int i=0;i<LIST && top+i<matches;i++)
-        desk_control(v,DESK_MENU,FIRST+i,5,32+i*22,SIDE-11,topics[order[top+i]].name,top+i==current);
+    desk_begin(v,"Гайд",width,height);
+    desk_resize(v,WIDTH,HEIGHT);
+    v->features|=DESK_TRACK;
+    desk_add(v,DESK_BACKDROP,0,side,0,width-side,height,"",DESK_PAPER);
+    desk_rect(v,side-1,0,1,height,DESK_EDGE);
+    desk_control(v,DESK_FIELD,SEARCH,6,6,side-14,*query || typing?query:"Поиск",typing?(int)cells_in(query)+1:0);
+    if (*query) desk_add(v,DESK_LABEL,CLEAR,side-26,8,14,16,"×",DESK_SLATE);
+    int first=first_topic();
+    for (int i=0;i<rows && first+i<matches;i++)
+        desk_control(v,DESK_MENU,FIRST+i,5,32+i*22,side-18,topics[order[first+i]].name,first+i==current);
+    desk_scrollbar(v,contents());
     char count[28];
     snprintf(count,sizeof(count),"%d / %d",matches?current+1:0,matches);
-    desk_label(v,11,HEIGHT-25,count,DESK_SLATE);
-    if (top) desk_button(v,UP,98,HEIGHT-28,25,"↑");
-    if (top+LIST<matches) desk_button(v,DOWN,128,HEIGHT-28,25,"↓");
+    desk_label(v,11,height-25,count,DESK_SLATE);
+    if (first) {
+        desk_button(v,UP,side-66,height-28,25,"↑");
+        desk_hint(v,side-66,height-28,25,21,"Страница вверх");
+    }
+    if (first+rows<matches) {
+        desk_button(v,DOWN,side-36,height-28,25,"↓");
+        desk_hint(v,side-36,height-28,25,21,"Страница вниз");
+    }
     Topic *t=matches?topics+order[current]:NULL;
-    desk_add(v,DESK_CAPTION,0,SIDE+14,10,378,16,t?t->title:total?"Совпадений нет":"Не удалось открыть книгу",DESK_INK);
+    int large=t && large_page(),size=large?32:16;
+    const char *title=t?t->title:total?"Совпадений нет":"Не удалось открыть книгу";
+    desk_add(v,DESK_CAPTION,0,side+14,10,width-side-28,size,title,DESK_INK);
     if (t) {
+        int start=large?62:38,step=large?42:height>=310?22:18;
         for (int i=0;i<t->lines;i++) {
             char *line=t->line[i];
             int code=*line=='>';
-            if (*line) desk_add(v,code?DESK_MONO:DESK_LABEL,0,SIDE+14,38+i*18,380,16,
+            if (*line) desk_add(v,code?DESK_MONO:DESK_LABEL,0,side+14,start+i*step,width-side-28,size,
                                 line+code,code?DESK_NAVY:DESK_INK);
         }
-        if (t->action) desk_button(v,ACTION,SIDE+14,HEIGHT-35,201,t->label);
-        if (current) desk_button(v,BACK,WIDTH-172,HEIGHT-35,76,"Назад");
-        if (current+1<matches) desk_button(v,NEXT,WIDTH-89,HEIGHT-35,76,"Дальше");
-        desk_rect(v,SIDE+14,HEIGHT-46,380,1,DESK_FAINT);
+        if (t->action) desk_button(v,ACTION,side+14,height-35,201,t->label);
+        if (current) desk_button(v,BACK,width-172,height-35,76,"Назад");
+        if (current+1<matches) desk_button(v,NEXT,width-89,height-35,76,"Дальше");
+        desk_rect(v,side+14,height-46,width-side-28,1,DESK_FAINT);
     } else {
-        desk_label(v,SIDE+14,38,total?"Попробуйте другое слово.":"Рядом с программой нужен файл book.txt.",DESK_SLATE);
-        if (total) desk_button(v,CLEAR,SIDE+14,72,153,"К оглавлению");
+        desk_label(v,side+14,38,total?"Попробуйте другое слово.":"Рядом с программой нужен файл book.txt.",DESK_SLATE);
+        if (total) desk_button(v,CLEAR,side+14,72,153,"К оглавлению");
     }
     return desk_show(v);
 }
@@ -170,12 +196,27 @@ static void run(void) {
 }
 
 static int input(desk_event *e) {
+    static int grip;
     int k=e->value;
-    if (e->kind==DESK_CLICK) {
+    if (desk_scrolling(contents(),e,&grip,&top)) return 1;
+    if (e->kind==DESK_SIZE) {
+        int visible=current>=first_topic() && current<first_topic()+rows;
+        width=e->x;
+        height=e->y;
+        rows=(height-60)/22;
+        side=164+(width-WIDTH)/6;
+        if (large_page() && side>width-780) side=width-780;
+        if (visible && (current<first_topic() || current>=first_topic()+rows)) select_topic(current);
+    } else if (e->kind==DESK_CLICK || e->kind==DESK_DOUBLE) {
         typing=k==SEARCH;
         if (k==CLEAR) { *query=0; filter(NULL); }
-        if (k==UP || k==DOWN) select_topic(current+(k==UP?-LIST:LIST));
-        if (k>=FIRST) select_topic(top+k-FIRST);
+        if (k==UP || k==DOWN) {
+            top=first_topic()+(k==UP?-rows:rows);
+            if (top<0) top=0;
+            top=first_topic();
+            select_topic(top);
+        }
+        if (k>=FIRST) select_topic(first_topic()+k-FIRST);
         if (k==ACTION) run();
         if (k==NEXT || k==BACK) select_topic(current+(k==NEXT?1:-1));
     } else if (e->kind==DESK_WHEEL) {
@@ -189,7 +230,7 @@ static int input(desk_event *e) {
         else if (k==D2_DOWN_ARROW || k==D2_RIGHT_ARROW) select_topic(current+1);
         else if (k==D2_HOME) select_topic(0);
         else if (k==D2_END) select_topic(matches-1);
-        else if (k==D2_PAGE_UP || k==D2_PAGE_DOWN) select_topic(current+(k==D2_PAGE_UP?-LIST:LIST));
+        else if (k==D2_PAGE_UP || k==D2_PAGE_DOWN) select_topic(current+(k==D2_PAGE_UP?-rows:rows));
         else if (k==13) {
             if (typing) typing=0;
             else run();

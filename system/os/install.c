@@ -7,6 +7,7 @@
 #include "netio.h"
 
 void shell_stream_output(const char *text,unsigned n) { fwrite(text,1,n,stdout); }
+int shell_stdin(char *data) { (void)data; return 0; }
 
 int shell_read(int event,const char *prefix,char *line) {
     (void)prefix;

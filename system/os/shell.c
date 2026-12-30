@@ -43,7 +43,8 @@ static int read_line(char *line,const char *cwd) {
         if (result<0) return result;
         strcpy(line,data);
         if (result<D2_COMPLETE || result==D2_POWER_PRESSED) return result;
-        cursor=shell_complete(line,result-D2_COMPLETE);
+        int list=result>=D2_COMPLETE_LIST;
+        cursor=shell_complete(line,result-(list?D2_COMPLETE_LIST:D2_COMPLETE),list);
     }
 }
 

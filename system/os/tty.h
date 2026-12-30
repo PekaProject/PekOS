@@ -18,4 +18,13 @@ void term_write(Terminal *t,const char *s,unsigned size,int fg,int bg);
 void term_reset(Terminal *t);
 void term_next(Terminal *t);
 void term_put(d2_cell *line,int x,int width,unsigned ch,int n,unsigned fg,unsigned bg);
+
+enum { HISTORY=12 };
+typedef struct {
+    char items[HISTORY][LINE],draft[LINE],query[LINE];
+    int total,offset,searching,cursor;
+} History;
+void history_add(History *h,const char *line);
+int history_key(History *h,int key,char *line,int *cursor);
+void history_prompt(History *h,char *text,int width);
 #endif

@@ -73,7 +73,7 @@ int origin(const char *path,char *out) {
     return 0;
 }
 
-int trash_put(const char *path) {
+int trash_put(const char *path,int remember) {
     if (strncasecmp(path,"C:/",3) || under(path,trash) || under(trash,path)) return FS_INVALID;
     int rc=ensure_dir(info,1);
     if (rc) return rc;
@@ -93,6 +93,7 @@ int trash_put(const char *path) {
     if (rc) return rc;
     rc=move_file(path,target,0);
     if (rc) unlink(note);
+    else remember_file(path,remember?target:NULL);
     return rc;
 }
 

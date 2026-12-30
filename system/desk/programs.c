@@ -18,11 +18,9 @@ static void folder(char *dst,int id) {
 
 void programs_changed(void) { stale=1; }
 
-static int lower(int ch);
-
 static int compare(const char *a,const char *b) {
     while (*a && *b) {
-        int diff=lower(utf8_get(&a))-lower(utf8_get(&b));
+        int diff=text_lower(utf8_get(&a))-text_lower(utf8_get(&b));
         if (diff) return diff;
     }
     return !!*a-!!*b;
@@ -99,7 +97,7 @@ static void uninstall(const char *unused) {
     (void)unused;
     d2_drive disk;
     int rc=d2_disk_info(C,&disk);
-    if (!rc) rc=disk.generation==generation?trash_put(removing):FS_CHANGED;
+    if (!rc) rc=disk.generation==generation?trash_put(removing,0):FS_CHANGED;
     if (rc) error_box(rc);
     folder_changed();
 }
@@ -120,20 +118,15 @@ static void shortcut(void) {
     if (rc) error_box(rc);
 }
 
-static int lower(int ch) {
-    if ((ch>='A' && ch<='Z') || (ch>=0x410 && ch<=0x42f)) return ch+32;
-    return ch==0x401?0x451:ch;
-}
-
 static int starts_with(const char *text) {
-    for (int i=0;i<letters;i++) if (!*text || lower(utf8_get(&text))!=prefix[i]) return 0;
+    for (int i=0;i<letters;i++) if (!*text || text_lower(utf8_get(&text))!=prefix[i]) return 0;
     return 1;
 }
 
 static void type_name(int key) {
     if (now-last_key>900 || letters==56) letters=0;
     last_key=now;
-    prefix[letters++]=lower(key);
+    prefix[letters++]=text_lower(key);
     for (;;) {
         int start=letters==1?index_app+1:index_app;
         for (int i=0;i<count;i++) {
@@ -144,7 +137,7 @@ static void type_name(int key) {
             }
         }
         if (letters==1) return;
-        prefix[0]=lower(key);
+        prefix[0]=text_lower(key);
         letters=1;
     }
 }
@@ -165,13 +158,6 @@ static int scroll(int index,int rows,int offset) {
     return offset;
 }
 
-static void bar(int x,int y,int h,int total,int rows,int first) {
-    if (total<=rows) return;
-    int size=max(8,h*rows/total);
-    rect(x,y,4,h,3);
-    rect(x,y+(h-size)*first/(total-rows),4,size,SHADE);
-}
-
 void programs(Window *v,int op,int a,int b) {
     int w=v->w,h=v->h,x=v->x,y=v->y,cols=(w-154)/98,rows=(h-110)/69;
     int cell=(w-156)/cols,left=145;
@@ -179,6 +165,7 @@ void programs(Window *v,int op,int a,int b) {
     if (op==CLOSE) { free(catalog); catalog=NULL; count=index_app=offset=capacity=letters=0; }
     if (op==PRESS || op==FOCUS || (op==KEY && (a<=32 || a>0x10ffff))) letters=0;
     if (program_center(v,op,a,b)) return;
+    if (scroll_input(v,op,a,b,w-8,65,h-120,(count+cols-1)/cols,rows,&offset)) return;
     if (op==DRAW) {
         char text[LINE];
         snprintf(text,sizeof(text),"Установлено   %d",count);
@@ -192,7 +179,7 @@ void programs(Window *v,int op,int a,int b) {
             middle(cx+cell/2,cy+43,text,INK,cell-3);
         }
         if (!count) middle(x+135+(w-135)/2,y+h/2,"В каталоге пока пусто",SLATE,w-155);
-        bar(x+w-8,y+65,h-120,(count+cols-1)/cols,rows,offset);
+        scrollbar(x+w-8,y+65,h-120,(count+cols-1)/cols,rows,offset);
         rect(x+149,y+h-47,w-164,1,FAINT);
         if (count) {
             button(x+149,y+h-34,96,"На стол",0);
@@ -314,6 +301,7 @@ static void inspect(int force) {
 
 void jobs(Window *v,int op,int a,int b) {
     int w=v->w,h=v->h,x=v->x,y=v->y,rows=max(1,(h-143)/24);
+    if (scroll_input(v,op,a,b,w-16,57,rows*24,total,rows,&first)) return;
     if (op==OPEN) {
         first=selection=total=0;
         d2_device d;
@@ -340,7 +328,7 @@ void jobs(Window *v,int op,int a,int b) {
             else snprintf(s,sizeof(s),"%u КиБ",j->ram/1024);
             label(x+w-94,t+4,s,INK,81,0);
         }
-        bar(x+w-14,y+57,rows*24,total,rows,first);
+        scrollbar(x+w-16,y+57,rows*24,total,rows,first);
         snprintf(s,sizeof(s),"Свободно %u из %u МиБ",available/1024,memory/1024);
         label(x+15,y+h-81,s,SLATE,191,0);
         tile(x+210,y+h-77,w-224,8,FAINT,3);

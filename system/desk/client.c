@@ -7,8 +7,12 @@ typedef struct {
     unsigned char *image,*pending;
     unsigned received,expected,last_chunk;
     desk_event *queue;
+    char (*paths)[LINE];
+    int files,sent,waiting;
+    unsigned media;
     int count,capacity,focus;
-    unsigned started;
+    unsigned started,watch,polls;
+    int sampled;
     int answering,editor,gesture;
     desk_response response;
 } Client;
@@ -19,10 +23,19 @@ int app_icon(unsigned id) {
     return id<D2_APP_ICONS?icons[id]:ICON_PROGRAM;
 }
 
+static int valid_height(const desk_item *e) {
+    switch (e->kind) {
+    case DESK_LABEL: case DESK_CAPTION: case DESK_MONO: return e->h==16 || e->h==32;
+    case DESK_BUTTON: return e->h>=21;
+    case DESK_RECT: case DESK_ICON: case DESK_BACKDROP: case DESK_HINT: return e->h>0;
+    default: return e->h==21;
+    }
+}
+
 static int valid(const desk_canvas *c,unsigned n) {
     const desk_view *v=&c->view;
     if (n<offsetof(desk_view,items) || v->version!=DESK_VERSION || v->count>DESK_ITEMS ||
-        v->features>=128 || v->minw<160 || v->minw>628 || v->minh<48 || v->minh>338 ||
+        v->features>=256 || v->minw<160 || v->minw>628 || v->minh<48 || v->minh>338 ||
         v->w<v->minw || v->h<v->minh || v->w>MAX_W-12 || v->h>MAX_H-62 ||
         !v->title[0] || !memchr(v->title,0,sizeof(v->title))) return 0;
     if ((v->features&DESK_FULLSCREEN) &&
@@ -53,14 +66,13 @@ static int valid(const desk_canvas *c,unsigned n) {
     }
     for (unsigned i=0;i<v->count;i++) {
         const desk_item *e=v->items+i;
-        if (e->kind<DESK_LABEL || e->kind>DESK_CAPTION || !e->w || !e->h ||
+        if (e->kind<DESK_LABEL || e->kind>DESK_HINT || !e->w || !valid_height(e) ||
+            (e->kind==DESK_HINT && e->id) ||
+            (e->kind==DESK_ACCEPT && (e->id || !e->value || e->value>DESK_DROP_MAX)) ||
             (e->kind==DESK_ICON && (e->color<DESK_DISK || e->color>DESK_PICKER || e->w<16 || e->h<16)) ||
             (unsigned)(e->x+e->w)>v->w || (unsigned)(e->y+e->h)>v->h ||
             (e->color>=48 && !(e->kind==DESK_RECT && e->color>=64 && e->color<=243)) ||
-            !memchr(e->text,0,sizeof(e->text)) ||
-            ((e->kind==DESK_LABEL || e->kind==DESK_CAPTION || e->kind==DESK_MONO) && e->h!=16) ||
-            (e->kind!=DESK_LABEL && e->kind!=DESK_CAPTION && e->kind!=DESK_MONO && e->kind!=DESK_RECT && e->kind!=DESK_ICON &&
-             e->kind!=DESK_BACKDROP && e->h!=21)) return 0;
+            !memchr(e->text,0,sizeof(e->text))) return 0;
     }
     return 1;
 }
@@ -69,6 +81,18 @@ static void drain(Window *v,Client *c) {
     if (c->answering) {
         if (d2_post(v->pid,&c->response,sizeof(c->response))) return;
         c->answering=0;
+    }
+    if (c->paths) {
+        if (c->waiting) return;
+        const char *path=c->paths[c->sent];
+        if (d2_media_generation(d2_drive_index(*path))==c->media) {
+            desk_drop drop={.event={DESK_DROP,c->sent+1,c->files,(int)c->media}};
+            strcpy(drop.path,path);
+            if (d2_post(v->pid,&drop,sizeof(drop))) return;
+            if (++c->sent<c->files) { c->waiting=1; return; }
+        }
+        free(c->paths);
+        c->paths=NULL;
     }
     if (c->count) {
         int n=min(c->count,DESK_EVENTS);
@@ -79,8 +103,31 @@ static void drain(Window *v,Client *c) {
     }
 }
 
+int client_accepts(Window *v,const char *file,int count) {
+    Client *c=v->state;
+    if (!c || !c->canvas || c->paths) return 0;
+    desk_view *p=&c->canvas->view;
+    for (unsigned i=0;i<p->count;i++) {
+        desk_item *e=p->items+i;
+        if (e->kind==DESK_ACCEPT && count<=e->value && file_matches(file,e->text)) return 1;
+    }
+    return 0;
+}
+
+void client_drop(Window *v,char (*paths)[LINE],int count,unsigned media) {
+    Client *c=v->state;
+    activate(v);
+    c->paths=paths;
+    c->files=count;
+    c->media=media;
+    c->sent=0;
+    if (!c->watch) c->watch=now;
+    drain(v,c);
+}
+
 static void post(Window *v,Client *c,int kind,int value,int x,int y) {
     if (kind==DESK_CLICK || kind==DESK_DOUBLE || kind==DESK_KEY) c->gesture=1;
+    if (!c->watch && kind!=DESK_MOVE && kind!=DESK_FOCUS) c->watch=now;
     if (kind==DESK_FOCUS) x=DESK_FULLSCREEN;
     if (kind==DESK_FOCUS && !value) c->gesture=0;
     if (kind==DESK_KEY) {
@@ -110,6 +157,7 @@ void client_form(Window *v,int action,const char *text,const char *second) {
     strcpy(c->response.text,text?text:"");
     strcpy(c->response.second,second?second:"");
     c->answering=1;
+    if (!c->watch) c->watch=now;
     drain(v,c);
 }
 
@@ -122,18 +170,47 @@ int client_streaming(Window *v) {
     return c && (c->pending || c->image) && ((now-c->last_chunk)&0x7fffffffu)<64;
 }
 
+/* A command may finish without changing the view. Sample only after input,
+ * and stop as soon as the application polls its channel again. */
+static void check_busy(Window *v,Client *c,int replied) {
+    if (!c->watch) return;
+    if (!replied) {
+        if (((now-c->watch)&0x7fffffffu)<350) return;
+        d2_job job;
+        if (!d2_job_info(v->pid,&job) && (!c->sampled || job.polls==c->polls)) {
+            if (c->sampled && !v->busy) v->busy=dirty=1;
+            c->watch=now;
+            c->polls=job.polls;
+            c->sampled=1;
+            return;
+        }
+    }
+    c->watch=c->sampled=0;
+    if (v->busy) { v->busy=0; dirty=1; }
+}
+
 static void update(Window *v,Client *c) {
     drain(v,c);
     if (modal()) return;
-    union { desk_canvas page; desk_question q; } next;
+    union { desk_canvas page; desk_question q; desk_event ack; } next;
     int n=d2_receive(v->pid,&next,sizeof(next));
+    check_busy(v,c,n!=0);
     if (!n) {
         if (c->canvas || now-c->started<5000) return;
         message("Приложение не открыло окно");
+    } else if (n==sizeof(next.ack) && c->waiting && next.ack.kind==DESK_DROP &&
+               next.ack.value==c->sent && next.ack.x==c->files && (unsigned)next.ack.y==c->media) {
+        c->waiting=0;
+        drain(v,c);
+        return;
     } else if (n==(int)sizeof(next.q) && next.q.magic==DESK_QUESTION &&
-        next.q.kind>=DESK_ALERT && next.q.kind<=DESK_LAUNCH && !next.q.second[255] &&
+        next.q.kind>=DESK_ALERT && next.q.kind<=DESK_DOCUMENT && !next.q.second[255] &&
         next.q.title[0] && memchr(next.q.title,0,sizeof(next.q.title)) &&
         memchr(next.q.initial,0,sizeof(next.q.initial))) {
+        if (next.q.kind==DESK_DOCUMENT) {
+            recent_document(v->key,next.q.initial);
+            return;
+        }
         c->started=now;
         c->count=0;
         if (next.q.kind>=DESK_OPEN_EDITOR) {
@@ -260,6 +337,11 @@ int client_close(Window *v) {
     return 1;
 }
 
+int client_tabs(Window *v) {
+    Client *c=v->state;
+    return c && c->canvas && (c->canvas->view.features&DESK_TABS);
+}
+
 int client_dirty(Window *v) {
     Client *c=v->state;
     return c && c->canvas && (c->canvas->view.features&DESK_DIRTY);
@@ -280,6 +362,22 @@ static Viewport viewport(Window *v,desk_view *p) {
     return area;
 }
 
+const char *client_hint(Window *v,int x,int y) {
+    Client *c=v->state;
+    if (!c || !c->canvas) return NULL;
+    desk_view *p=&c->canvas->view;
+    Viewport area=viewport(v,p);
+    x=view_coord(x-area.x,p->w,area.w);
+    y=view_coord(y-area.y,p->h,area.h);
+    for (int i=(int)p->count-1;i>=0;i--) {
+        desk_item *e=p->items+i;
+        if (!inside(x,y,e->x,e->y,e->w,e->h)) continue;
+        if (e->kind==DESK_HINT || e->kind==DESK_ICON) return *e->text?e->text:NULL;
+        if (e->id) break;
+    }
+    return NULL;
+}
+
 int client_cursor(Window *v,int x,int y) {
     Client *c=v->state;
     if (!c || !c->canvas) return ARROW;
@@ -287,6 +385,8 @@ int client_cursor(Window *v,int x,int y) {
     Viewport area=viewport(v,&f->view);
     x=view_coord(x-area.x,f->view.w,area.w);
     y=view_coord(y-area.y,f->view.h,area.h);
+    if ((f->view.content==DESK_TEXT || f->view.content==DESK_CODE) &&
+        f->total>(unsigned)f->rows && x>=f->x+f->w-11) return ARROW;
     if (f->view.content && inside(x,y,f->x,f->y,f->w,f->h))
         return f->view.content==DESK_BITMAP?(f->view.features&DESK_ILLUSTRATION?ARROW:CROSS):IBEAM;
     for (unsigned i=0;i<f->view.count;i++) {
@@ -342,20 +442,15 @@ static void draw_text(desk_canvas *f,int x,int y,int active) {
     }
     if (active && f->caret_y>=0 && f->caret_y<f->rows && f->caret_x>=0 && f->caret_x<f->cols)
         rect(sx+f->caret_x*8,sy+f->caret_y*17,1,16,INK);
-    if (f->total>(unsigned)f->rows) {
-        int h=f->h-6,thumb=max(8,h*f->rows/f->total);
-        int start=(h-thumb)*f->scroll/(f->total-f->rows);
-        rect(x+f->w-9,y+3,6,h,FACE);
-        rect(x+f->w-9,y+3+start,6,thumb,SHADE);
-    }
+    scrollbar(x+f->w-9,y+3,f->h-6,f->total,f->rows,f->scroll);
 }
 
 static void draw_item(desk_item *e,int x,int y) {
     x+=e->x; y+=e->y;
     int w=e->w,t=e->value;
-    if (e->kind==DESK_LABEL || e->kind==DESK_CAPTION) label(x,y,e->text,e->color,w,e->kind==DESK_CAPTION);
-    else if (e->kind==DESK_MONO) mono(x,y,e->text,e->color,w,0);
-    else if (e->kind==DESK_BUTTON) button(x,y,w,e->text,t);
+    if (e->kind==DESK_LABEL || e->kind==DESK_CAPTION || e->kind==DESK_MONO)
+        draw_string(x,y,e->text,e->color,w,e->kind==DESK_MONO,e->h/16);
+    else if (e->kind==DESK_BUTTON) sized_button(x,y,w,e->h,e->text,t);
     else if (e->kind==DESK_ICON) {
         static const int symbols[]={0,ICON_DISK,ICON_PAINT,ICON_ERASE};
         tile(x,y,w,e->h,t?ACCENT:CANVAS,2);
@@ -415,7 +510,7 @@ void client(Window *v,int op,int a,int b) {
     Client *c=v->state;
     if (op==CLOSE) {
         if (v->pid) d2_request(D2_STOP,v->pid,0,D2_LINK,NULL,0,0);
-        if (c) { free(c->image); free(c->pending); free(c->queue); free(c->canvas); free(c); }
+        if (c) { free(c->image); free(c->pending); free(c->paths); free(c->queue); free(c->canvas); free(c); }
         v->state=NULL;
         folder_changed();
         return;
@@ -462,7 +557,7 @@ void client(Window *v,int op,int a,int b) {
         else if (p->content==DESK_BITMAP)
             bitmap(x+canvas->x,y+canvas->y,canvas->w,canvas->h,c->image?c->image:canvas->data,canvas->cols,canvas->rows);
         for (unsigned i=0;i<p->count;i++)
-            if (p->items[i].kind!=DESK_BACKDROP) draw_item(p->items+i,x,y);
+            if (p->items[i].kind!=DESK_BACKDROP && p->items[i].kind<DESK_ACCEPT) draw_item(p->items+i,x,y);
         enlarge(x,y,w,h,area);
     } else if (op==KEY) {
         post(v,c,DESK_KEY,a,0,0);

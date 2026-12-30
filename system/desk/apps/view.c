@@ -104,6 +104,7 @@ static int load(const char *name) {
     }
     cache=decoded;
     strcpy(path,target);
+    desk_document(path);
     serial=id;
     region=r;
     cx=r.original_w/2;
@@ -119,6 +120,7 @@ static int show(void) {
     snprintf(s,sizeof(s),"%s  -  Просмотр",leaf(path));
     desk_begin(v,s,width,height);
     desk_resize(v,422,181);
+    desk_accept(v,"BMP PNG",1);
     v->features|=DESK_TRACK;
     int w=region.original_w,h=region.original_h,rw=width-18,rh=height-78;
     ratio=zoom?zoom:max(1,min(100,min(rw*100/w,rh*100/h)));
@@ -165,6 +167,11 @@ static int show(void) {
     desk_button(v,FIT,198,4,78,"Вписать");
     desk_button(v,ACTUAL,282,4,49,"1:1");
     desk_button(v,EDIT,width-93,4,88,"Рисовать");
+    desk_hint(v,5,4,28,21,"Предыдущий рисунок");
+    desk_hint(v,38,4,28,21,"Следующий рисунок");
+    desk_hint(v,80,4,26,21,"Уменьшить");
+    desk_hint(v,164,4,26,21,"Увеличить");
+    desk_hint(v,282,4,49,21,"Исходный размер");
     snprintf(s,sizeof(s),"%d x %d    %s",w,h,is_png(path)?"PNG":"BMP");
     desk_label(v,5,height-16,s,DESK_SLATE);
     if (total>0) {
@@ -192,7 +199,7 @@ static void action(int k) {
         else desk_ask(DESK_OPEN_EDITOR,"Рисование",path,NULL);
     } else if (k==OPEN) {
         char file[256];
-        if (desk_ask(DESK_OPEN,"Открыть рисунок",path,file)==1 && *file) load(file);
+        if (desk_choose("Открыть рисунок",path,"BMP PNG",file)==1 && *file) load(file);
     }
 }
 
@@ -204,7 +211,7 @@ int main(void) {
         name[n-1]=0;
         memmove(name,name+1,n-1);
     }
-    if (!*name && desk_ask(DESK_OPEN,"Открыть рисунок","C:/home/pictures/",name)!=1) return 0;
+    if (!*name && desk_choose("Открыть рисунок","C:/home/pictures/","BMP PNG",name)!=1) return 0;
     if (!load(name)) return 0;
     for (;;) {
         /* Wait for the drag to finish before decoding a large PNG again. */
@@ -218,6 +225,7 @@ int main(void) {
         if (rc<0) return 1;
         do {
             int k=e.value;
+            if (e.kind==DESK_DROP) load(desk_drop_path());
             if (e.kind==DESK_SIZE) { width=e.x; height=e.y; }
             if (e.kind==DESK_WHEEL) action(k>0?LARGER:SMALLER);
             if (e.kind==DESK_KEY) {

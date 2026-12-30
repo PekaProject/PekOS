@@ -67,12 +67,7 @@ static void panel(desk_view *v) {
         if (gain) {
             desk_rect(v,223,mid-2,2,6,WHITE);
             desk_rect(v,227,mid-4,2,10,WHITE);
-        } else {
-            for (int i=0;i<5;i++) {
-                desk_rect(v,223+i,mid-2+i,1,1,DESK_ACCENT);
-                desk_rect(v,223+i,mid+2-i,1,1,DESK_ACCENT);
-            }
-        }
+        } else desk_label(v,222,mid-7,"×",DESK_ACCENT);
         slider(v,236,mid-1,42,42*gain/100,GREEN);
     }
     if (available) {
@@ -82,6 +77,14 @@ static void panel(desk_view *v) {
             desk_rect(v,x+(sx<0?-4:0),cy,6,2,WHITE);
             desk_rect(v,x,cy+(sy<0?-4:0),2,6,WHITE);
         }
+    }
+    if (!full) {
+        desk_hint(v,0,y+16,37,24,"Открыть видео  Ctrl+O");
+        desk_hint(v,37,y+16,31,24,"Назад на 5 секунд");
+        desk_hint(v,68,y+16,31,24,"Воспроизведение / пауза");
+        desk_hint(v,99,y+16,27,24,"Вперёд на 5 секунд");
+        if (player.audio) desk_hint(v,206,y+16,26,24,"Включить / выключить звук  M");
+        if (available) desk_hint(v,286,y+16,34,24,"Полный экран  F");
     }
 }
 
@@ -128,6 +131,7 @@ int present(const uint8_t *frame) {
     desk_view *v=&canvas.view;
     char s[80];
     if (frame) {
+        if (!loaded) desk_document(path);
         memcpy(pixels,frame,sizeof(pixels));
         loading=0;
         loaded=1;
@@ -136,6 +140,7 @@ int present(const uint8_t *frame) {
     if (loaded) snprintf(s,sizeof(s),"%s  -  Видео",pek_leaf(path));
     desk_begin(v,s,WIDTH,full?HEIGHT:HEIGHT+PANEL);
     v->features=DESK_TRACK|DESK_ILLUSTRATION|DESK_ON_CLOSE|DESK_ON_FOCUS;
+    desk_accept(v,"MPG MPEG",1);
     if (full) v->features|=DESK_FULLSCREEN;
     if (!loaded) {
         desk_rect(v,0,0,WIDTH,HEIGHT,NIGHT);
@@ -208,7 +213,10 @@ static void input(desk_event e) {
         available=(e.x&DESK_FULLSCREEN)!=0;
         if (!k) click_time=0;
     }
-    if (e.kind==DESK_CLOSE) player.stop=1;
+    if (e.kind==DESK_DROP) {
+        strcpy(path,desk_drop_path());
+        replace=player.stop=1;
+    } else if (e.kind==DESK_CLOSE) player.stop=1;
     else if (e.kind==DESK_KEY && k==27) {
         if (full) toggle_screen();
         else player.stop=1;
@@ -244,7 +252,7 @@ void controls(void) {
     if (opening) {
         char name[256];
         opening=0;
-        if (desk_ask(DESK_OPEN,"Открыть видео",path,name)==1 && *name) {
+        if (desk_choose("Открыть видео",path,"MPG MPEG",name)==1 && *name) {
             strcpy(path,name);
             replace=player.stop=1;
         } else player.paused=was_paused;

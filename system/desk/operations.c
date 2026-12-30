@@ -19,9 +19,53 @@ static char dest[LINE],target[LINE];
 static unsigned target_generation,revision,shown;
 static int index_file,completed,skipped,conflict,chosen,progress,merge;
 static int place_x,place_y;
+static d2_tree expected;
+static struct {
+    char before[LINE],after[LINE];
+    d2_tree seen;
+} undo;
 void group_place(int x,int y) { place_x=x; place_y=y; }
 
 static int drive(const char *s) { return d2_drive_index(*s); }
+
+/* A local mkdir, rename or copy batch publishes one revision. Capture the
+ * baseline before the change so a later writer cannot become our undo target. */
+void expect_change(const char *path) {
+    d2_drive d;
+    expected.generation=0;
+    if (!shared_drive(drive(path)) && !d2_disk_info(drive(path),&d) && d.mounted)
+        expected=(d2_tree){d.generation,d.revision+1,0,0};
+}
+
+void remember_file(const char *before,const char *after) {
+    undo.after[0]=0;
+    if (!after || !expected.generation || (before && in_trash(before))) return;
+    undo.seen=expected;
+    strcpy(undo.before,before?before:"");
+    strcpy(undo.after,after);
+}
+
+static int rename_exact(const char *from,const char *to,int replace,unsigned generation,unsigned revision) {
+    char pair[2*LINE];
+    strcpy(pair,from);
+    int n=strlen(from)+1;
+    strcpy(pair+n,to);
+    return d2_request(D2_RENAME,generation,revision,replace?D2_RENAME_REPLACE:D2_RENAME_EXACT,
+                      pair,n+strlen(to)+1,0);
+}
+
+void undo_file(void) {
+    if (!*undo.after) return;
+    int rc;
+    if (*undo.before) {
+        rc=rename_exact(undo.after,undo.before,0,undo.seen.generation,undo.seen.revision);
+        if (!rc) forget_origin(undo.after);
+    } else rc=d2_tree_remove(undo.after,&undo.seen,0);
+    undo.after[0]=0;
+    if (rc==FS_CHANGED || rc==FS_MISSING) message("Диск изменился. Отмена недоступна.");
+    else if (rc) error_box(rc);
+    folder_changed();
+}
 
 static void clear_group(Group *g) {
     for (int i=0;i<g->count;i++) free(g->items[i].path);
@@ -63,6 +107,8 @@ static void finish(int err) {
     if (progress>0) d2_copy_step(1);
     int total=group->count;
     if (group==&dragged && place_x>=0 && completed==1 && !err) place_icon(leaf(target),place_x,place_y);
+    if (completed) remember_file(group->cut?group->items[0].path:NULL,
+                                total==1 && !err?target:NULL);
     if (group==&dragged || group->cut || err==FS_CHANGED) clear_group(group);
     group=NULL;
     conflict=progress=0;
@@ -76,11 +122,9 @@ static void finish(int err) {
 }
 
 int move_file(const char *from,const char *to,int replace) {
-    char pair[2*LINE];
-    strcpy(pair,from);
-    int n=strlen(from)+1;
-    strcpy(pair+n,to);
-    return d2_request(D2_RENAME,0,0,replace?D2_RENAME_REPLACE:D2_RENAME_EXACT,pair,n+strlen(to)+1,0);
+    if (replace) expected.generation=0;
+    else expect_change(to);
+    return rename_exact(from,to,replace,expected.generation,expected.generation?expected.revision-1:0);
 }
 
 int unique_name(char *target,const char *dest,const char *name,int folder) {
@@ -101,6 +145,7 @@ int unique_name(char *target,const char *dest,const char *name,int folder) {
 }
 
 static int begin(int choice) {
+    expected.generation=0;
     Member *item=group->items+index_file;
     const char *src=item->path;
     if (item->folder) {
@@ -135,6 +180,7 @@ static int begin(int choice) {
         if (!rc) forget_origin(src);
         return rc;
     }
+    if (choice!=3 && !to.shared) expected=(d2_tree){to.generation,to.revision+1,0,0};
     return begin_copy(src,target,item->folder,choice==3,from.generation,to.generation);
 }
 

@@ -87,24 +87,47 @@ static int tree(char *path,int depth) {
 }
 #elif defined(TOOL_MORE) || defined(TOOL_FIND)
 static int show(char *file,const char *pattern) {
-    FILE *f=fopen(file,"r");
+    FILE *f=*file?fopen(file,"r"):stdin;
     if (!f) return -errno;
-    char line[512],cache[BUFSIZ];
-    setbuf(f,cache);
-    int row=0;
-    while (fgets(line,sizeof(line),f)) {
-        if (pattern && !strstr(line,pattern)) continue;
-        fputs(line,stdout);
-        if (!pattern && ++row==19) {
-            puts("Пробел - дальше   Esc - выйти");
-            int k=d2_request(D2_TTY,D2_MORE,0,0,NULL,0,0);
-            if (k==27 || k==3) break;
-            row=0;
-        }
+    char cache[BUFSIZ],*line=NULL;
+    int row=0,rc=0,stop=0,found=0;
+    unsigned used=0,capacity=0;
+    while (!stop) {
+        unsigned n=fread(cache,1,sizeof(cache),f);
+        if (!n && !used) break;
+        unsigned pos=0;
+        do {
+            char *end=memchr(cache+pos,'\n',n-pos);
+            unsigned len=end?(unsigned)(end-cache-pos)+1:n-pos;
+            if (used+len+1>capacity) {
+                unsigned size=2*(used+len+1);
+                char *next=realloc(line,size);
+                if (!next) { rc=-12; stop=1; break; }
+                line=next;
+                capacity=size;
+            }
+            memcpy(line+used,cache+pos,len);
+            pos+=len;
+            used+=len;
+            if (!end && n) break;
+            line[used]=0;
+            used=0;
+            if (pattern && !strstr(line,pattern)) continue;
+            fputs(line,stdout);
+            found=1;
+            if (!pattern && ++row==19) {
+                puts("Пробел - дальше   Esc - выйти");
+                int k=d2_request(D2_TTY,D2_MORE,0,0,NULL,0,0);
+                if (k==27 || k==3) { stop=1; break; }
+                row=0;
+            }
+        } while (pos<n);
+        if (!n) break;
     }
-    int err=ferror(f);
-    fclose(f);
-    return err?FS_IO:0;
+    free(line);
+    if (ferror(f)) rc=FS_IO;
+    if (f!=stdin) fclose(f);
+    return rc?rc:pattern && !found;
 }
 #endif
 
@@ -144,16 +167,16 @@ int main(void) {
         err=*rest?FS_INVALID:tree(path,0);
     }
 #elif defined(TOOL_MORE)
-    if (help || !*args) puts("MORE файл   Постраничный просмотр текста");
+    if (help) puts("MORE [файл]   Постраничный просмотр текста");
     else {
         char *rest=args,*file=shell_token(&rest);
         err=*rest?FS_INVALID:show(file,NULL);
     }
 #elif defined(TOOL_FIND)
     char *rest=args,*pattern=shell_token(&rest),*file=shell_token(&rest);
-    if (help || !*file) puts("FIND \"текст\" файл   Строки с указанным текстом");
+    if (help || !*pattern) puts("FIND \"текст\" [файл]   Строки с указанным текстом");
     else err=*rest?FS_INVALID:show(file,pattern);
 #endif
     if (err<0) { puts(problem(err)); return 1; }
-    return 0;
+    return err;
 }

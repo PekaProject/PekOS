@@ -1,6 +1,74 @@
 /* Both terminals consume the same UTF-8 and ANSI stream. A write can end anywhere. */
 #include "tty.h"
 
+void history_add(History *h,const char *line) {
+    if (*line && (!h->total || strcmp(h->items[(h->total-1)%HISTORY],line)))
+        strcpy(h->items[h->total++%HISTORY],line);
+    h->offset=h->searching=0;
+}
+
+void history_prompt(History *h,char *text,int width) {
+    const char *q=h->query;
+    while (*q && (int)cells_in(q)>width-9) utf8_get(&q);
+    snprintf(text,LINE,"%s [%s]",h->offset?"Поиск":"Нет",q);
+}
+
+int history_key(History *h,int key,char *line,int *cursor) {
+    int limit=h->total<HISTORY?h->total:HISTORY;
+    if (key==18 || h->searching) {
+        int next=1;
+        if (!h->searching) {
+            strcpy(h->draft,line);
+            h->cursor=*cursor;
+            h->searching=1;
+            h->query[0]=0;
+        } else if (key==18) next=h->offset+1;
+        else if (key==8) {
+            int n=strlen(h->query);
+            if (n) {
+                do n--; while (n && (h->query[n]&192)==128);
+                h->query[n]=0;
+            }
+        } else if (key>=32 && key<=0x10ffff) {
+            char bytes[4];
+            int n=strlen(h->query),len=utf8_put(bytes,key);
+            if (n+len>=LINE) return 1;
+            memcpy(h->query+n,bytes,len);
+            h->query[n+len]=0;
+        } else {
+            int cancel=!h->offset || key==27 || key==3;
+            if (cancel) {
+                strcpy(line,h->draft);
+                *cursor=h->cursor;
+            }
+            h->offset=h->searching=0;
+            return key==13 || cancel;
+        }
+        h->offset=0;
+        for (int i=0;i<limit;i++) {
+            int offset=1+(next-1+i)%limit;
+            if (text_contains(h->items[(h->total-offset)%HISTORY],h->query)) {
+                h->offset=offset;
+                break;
+            }
+        }
+        if (!h->offset) { *line=0; *cursor=0; return 1; }
+    } else if (key==D2_UP_ARROW || key==D2_DOWN_ARROW) {
+        if (!h->offset) {
+            strcpy(h->draft,line);
+            h->cursor=*cursor;
+        }
+        if (key==D2_UP_ARROW && h->offset<limit) h->offset++;
+        if (key==D2_DOWN_ARROW && h->offset) h->offset--;
+    } else {
+        h->offset=0;
+        return 0;
+    }
+    strcpy(line,h->offset?h->items[(h->total-h->offset)%HISTORY]:h->draft);
+    *cursor=h->offset?(int)strlen(line):h->cursor;
+    return 1;
+}
+
 enum { TEXT, ESC, CSI, SKIP_CSI, STRING, STRING_ESC, CHARSET };
 enum { REVERSE=1, CONCEAL=2, DEFAULT_COLOR=0xffffffffu };
 

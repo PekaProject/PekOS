@@ -63,6 +63,7 @@ static int load(const char *name) {
         length=n;
         generation=serial;
         strcpy(file,path);
+        desk_document(file);
         image=next;
     }
     depth=step=redo=selw=moving=0;
@@ -92,6 +93,7 @@ static void save(int ask) {
     int rc=n<0?n:d2_request(D2_SAVE,0,0,0,buffer,n,0);
     if (rc<0) { alert(problem(rc)); return; }
     strcpy(file,target);
+    desk_document(file);
     generation=serial;
     length=n;
     memcpy(saved,buffer,n);
@@ -143,6 +145,7 @@ static int show(void) {
     snprintf(title,sizeof(title),"%s%s  -  Рисование",changed?"* ":"",*file?leaf:"Без имени");
     desk_begin(v,title,width,height);
     desk_resize(v,458,284);
+    desk_accept(v,"BMP PNG",1);
     v->features|=DESK_TRACK|DESK_ON_CLOSE|DESK_ON_FOCUS|(changed?DESK_DIRTY:0);
     v->content=DESK_BITMAP;
     int bgw=width-77,bgh=height-82;
@@ -166,7 +169,7 @@ static int show(void) {
     desk_add(v,DESK_BACKDROP,0,66,25,bgw,bgh,"",DESK_EDGE);
     desk_add(v,DESK_BACKDROP,0,67,26,bgw-2,bgh-2,"",DESK_FAINT);
     for (int i=0;i<8;i++) {
-        desk_add(v,DESK_ICON,BRUSH+i,7+i%2*30,33+i/2*30,27,27,"",DESK_BRUSH+i);
+        desk_add(v,DESK_ICON,BRUSH+i,7+i%2*30,33+i/2*30,27,27,names[i],DESK_BRUSH+i);
         v->items[v->count-1].value=tool==BRUSH+i;
     }
     for (int i=0;i<3;i++) {
@@ -343,7 +346,7 @@ static void action(int k) {
     if (k==NEW && discard()) load("");
     else if (k==OPEN) {
         char path[256];
-        if (discard() && desk_ask(DESK_OPEN,"Открыть рисунок",file,path)==1 && *path) load(path);
+        if (discard() && desk_choose("Открыть рисунок",file,"BMP PNG",path)==1 && *path) load(path);
     } else if (k==SAVE || k==D2_F4) save(k==D2_F4);
     else if (k==UNDO || k==REDO) restore(k==REDO);
     else if (k>=CROP && k<=TURN) transform(k);
@@ -406,6 +409,13 @@ static void motion(int x,int y,int release) {
 static int handle(desk_event *e) {
     int k=e->value;
     if (e->kind==DESK_CLOSE) return discard();
+    if (e->kind==DESK_DROP) {
+        char path[256];
+        strcpy(path,desk_drop_path());
+        menu=0;
+        if (discard()) load(path);
+        return 0;
+    }
     if (e->kind==DESK_SIZE) { width=e->x; height=e->y; }
     if (e->kind==DESK_FOCUS && !k) menu=0;
     if (e->kind==DESK_KEY || e->kind==DESK_SIZE || e->kind==DESK_FOCUS) {

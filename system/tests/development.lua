@@ -393,7 +393,8 @@ for line in io.lines() do
         desktop("ver\r","version")
         -- These packages use the guest CC too. Check resource access after installation.
         desktop(23)
-        desktop(0x110009)
+        desktop(5)
+        gotoFolder("C:/apps/guide/guide.d2")
         assert(pc.system.slots[4],"Гайд не запустился в собранной системе")
         desktop(13)
         assert(pc.system.slots[5],"Из первой статьи не открылась галерея")

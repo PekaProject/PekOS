@@ -15,6 +15,7 @@ int main(void) {
         if (e.kind==DESK_CLOSE) return 0;
         if (e.kind!=DESK_KEY) continue;
         if (e.value=='!') __builtin_trap();
+        if (e.value=='s') d2_sleep_ms(1100);
         if (e.value=='h') d2_sleep_ms(60000);
     }
 }

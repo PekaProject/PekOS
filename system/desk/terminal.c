@@ -4,14 +4,15 @@
 #include "../os/tty.h"
 #include <d2_build.h>
 
-enum { SAVED=96, MARKS=SAVED+1, HISTORY=12, CAPACITY=5120, VISIBLE=256 };
+enum { SAVED=96, MARKS=SAVED+1, CAPACITY=5120, VISIBLE=256 };
 static Terminal tty;
 static d2_cell current[MAX_W/8],archive[CAPACITY];
 static int start[MARKS],tail;
 static struct Span { int pos,len; } lines[VISIBLE];
 static int columns,count;
-static char history[HISTORY][LINE],cwd[LINE];
-static int first,row,skip,total,recall;
+static History history;
+static char cwd[LINE];
+static int first,row,skip,tab;
 static Field command;
 static int reading,running;
 static unsigned displayed;
@@ -106,6 +107,7 @@ int execute(const char *name,const char *args,int background,int term) {
     }
     d2_app info;
     if (d2_app_info(name,&info) && info.kind==D2_WINDOW) {
+        if (shell_redirected()) return FS_INVALID;
         int rc=start_app(name,args,app_icon(info.icon));
         if (rc<0 && !term) error_box(rc);
         return rc;
@@ -175,9 +177,47 @@ int terminal_prefill(const char *text) {
         return 0;
     }
     input_set(&command,text);
-    command.selected=skip=recall=0;
+    command.selected=skip=tab=history.offset=history.searching=0;
     dirty=1;
     return 1;
+}
+
+void terminal_here(const char *path) {
+    if (!open_window(TERM)) return;
+    if (command.value[0] || history.searching) {
+        message("В терминале осталась незаконченная команда");
+        return;
+    }
+    int rc=change_dir(path);
+    if (rc) error_box(rc);
+    skip=tab=history.offset=0;
+}
+
+/* Preserve the rest of the line and quote the path for the shell parser.
+ * The user still presses Enter to run the command. */
+void terminal_insert(const char *path) {
+    if (reading || running || history.searching) return;
+    char arg[2*LINE+4];
+    int at=command.selected?0:command.at,n=0,quoted=0;
+    const char *rest=command.selected?"":command.value+at;
+    for (int i=0;i<at;i++) if (command.value[i]=='"') quoted=!quoted;
+    if (!quoted) {
+        if (at && command.value[at-1]!=' ') arg[n++]=' ';
+        arg[n++]='"';
+    }
+    for (;*path;path++) {
+        if (*path=='"' || (unsigned char)*path<32 || *path==127) { error_box(FS_INVALID); return; }
+        if (*path=='%') arg[n++]='%';
+        arg[n++]=*path;
+    }
+    if (!quoted || !strchr(rest,'"')) arg[n++]='"';
+    if (!quoted && *rest && *rest!=' ') arg[n++]=' ';
+    if (at+n+strlen(rest)>=LINE) { error_box(FS_LONG); return; }
+    memmove(command.value+at+n,rest,strlen(rest)+1);
+    memcpy(command.value+at,arg,n);
+    command.at=at+n;
+    command.selected=skip=tab=history.offset=0;
+    activate(find_window(TERM));
 }
 
 static void submit(Window *v) {
@@ -188,12 +228,8 @@ static void submit(Window *v) {
     append("> ",ACCENT);
     append(text,TERM_INK);
     newline();
-    if (*text && (!total || strcmp(text,history[(total-1)%HISTORY]))) {
-        strcpy(history[total%HISTORY],text);
-        total++;
-    }
+    history_add(&history,text);
     input_set(&command,"");
-    recall=0;
     if (!shell_command(text,cwd)) close_window(v);
     else if (tty.end) newline();
     term_reset(&tty);
@@ -225,6 +261,11 @@ static void draw_terminal(Window *v,int active) {
         else if (tty.end) draw_cells(x,y,current,min(tty.end,tty.width));
     } else {
         const char *name=prompt_name();
+        char search[LINE];
+        if (history.searching) {
+            history_prompt(&history,search,tty.width/2);
+            name=search;
+        }
         int n=cells_in(name)*8;
         mono(x,y,name,ACCENT,width,0);
         mono(x+n,y,">",ACCENT,8,0);
@@ -237,7 +278,8 @@ void terminal(Window *v,int op,int a,int b) {
     (void)b;
     if (op==OPEN) {
         clear_buffer((v->w-24)/8);
-        total=recall=0;
+        memset(&history,0,sizeof(history));
+        tab=0;
         input_set(&command,"");
     } else if (op==DRAW) draw_terminal(v,a);
     else if (op==WHEEL || (op==KEY && (a==D2_PAGE_UP || a==D2_PAGE_DOWN))) {
@@ -245,16 +287,15 @@ void terminal(Window *v,int op,int a,int b) {
         skip=clamp(skip+delta,0,max(0,min(count,VISIBLE)-rows(v)));
     } else if (op==KEY) {
         skip=0;
-        if (a==13) submit(v);
+        int again=tab;
+        tab=a==9;
+        if (history_key(&history,a,command.value,&command.at)) command.selected=0;
+        else if (a==13) submit(v);
         else if (a==9) {
-            command.at=shell_complete(command.value,command.at);
+            command.at=shell_complete(command.value,command.at,again);
             command.selected=0;
-        } else if (a==27 || a==3) { input_set(&command,""); recall=0; }
-        else if (a==D2_UP_ARROW || a==D2_DOWN_ARROW) {
-            recall=clamp(recall+(a==D2_UP_ARROW?1:-1),0,min(HISTORY,total));
-            input_set(&command,recall?history[(total-recall)%HISTORY]:"");
-            command.selected=0;
-        } else input_key(&command,a);
+        } else if (a==27 || a==3) input_set(&command,"");
+        else input_key(&command,a);
     }
 }
 

@@ -8,18 +8,76 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+/* Only one child owns the terminal. Keep small pipelines in RAM and spill
+ * longer output to an exclusively created file between stages. */
+typedef struct {
+    char data[2048],path[40];
+    unsigned size,at;
+    FILE *file;
+} Pipe;
+
+static Pipe *source,*target;
 static FILE *sink;
 static int io_error,last,depth,echo_on=1,leave;
 
-int shell_redirected(void) { return sink!=NULL; }
+int shell_redirected(void) { return sink || target || source; }
+
+static int pipe_write(Pipe *p,const char *text,unsigned n) {
+    if (!p->file && n<=sizeof(p->data)-p->size) {
+        memcpy(p->data+p->size,text,n);
+        p->size+=n;
+        return 0;
+    }
+    if (!p->file) {
+        unsigned id=d2_millis();
+        for (int i=0;i<32;i++) {
+            snprintf(p->path,sizeof(p->path),"C:/.pipe%u.tmp",id+i);
+            p->file=fopen(p->path,"w+x");
+            if (p->file || errno!=-FS_EXISTS) break;
+        }
+        if (!p->file) return -errno;
+        if (fwrite(p->data,1,p->size,p->file)!=p->size) return FS_IO;
+    }
+    return fwrite(text,1,n,p->file)==n?0:errno?-errno:FS_IO;
+}
+
+static int pipe_close(Pipe *p) {
+    int err=0;
+    if (p && p->file) {
+        if (fclose(p->file)) err=FS_IO;
+        if (remove(p->path)) err=-errno;
+    }
+    free(p);
+    return err;
+}
+
+int shell_stdin(char *data) {
+    if (!source) {
+        if (shell_read(D2_STDIN,"",data)<0) return 0;
+        int n=strlen(data);
+        data[n++]='\n';
+        return n;
+    }
+    if (source->file) {
+        int n=fread(data,1,LINE,source->file);
+        if (ferror(source->file)) io_error=FS_IO;
+        return n;
+    }
+    unsigned n=source->size-source->at;
+    if (n>LINE) n=LINE;
+    memcpy(data,source->data+source->at,n);
+    source->at+=n;
+    return n;
+}
 
 void shell_stream_output(const char *text,unsigned n) {
-    if (!sink) shell_tty(D2_OUTPUT,text,PAPER);
+    if (target) { if (!io_error) io_error=pipe_write(target,text,n); }
+    else if (!sink) shell_tty(D2_OUTPUT,text,PAPER);
     else if (!io_error && fwrite(text,1,n,sink)!=n) io_error=errno?-errno:FS_IO;
 }
 
 void output(const char *text,int color) {
-    if (sink) shell_stream_output(text,strlen(text));
+    if (sink || target) shell_stream_output(text,strlen(text));
     else shell_tty(D2_OUTPUT,text,color);
 }
 
@@ -63,7 +121,8 @@ static const char *const topics[][2]={
     {"cls","cls   Очистить экран"},{"ver","ver   Версия системы"},
     {"set","set [имя[=значение]]   set name=Анна   echo %name%"},
     {"path","path [папки]   Пример   path C:/bin;C:/tools"},
-    {"echo","echo текст   Вывод. Знаки > и >> заменяют и дополняют файл"},
+    {"echo","echo текст   > и >> пишут в файл, | передаёт вывод следующей команде,\n"
+            "&& выполняет следующую команду при успехе. Пример   dir | find .d2"},
     {"start","start имя [аргументы]   Запустить программу в фоне"},
     {"run","run имя [аргументы]   Запуск программы. Можно просто ввести имя"},
     {"bat","Файл .bat содержит команды. %1..%9, %*, if exist, if errorlevel,\ncall, goto, rem, exit /B. При загрузке читается C:/autoexec.bat"},
@@ -144,13 +203,17 @@ int shell_lookup(char *path,const char *name) {
 typedef struct {
     const char *prefix;
     char common[LINE];
-    int count;
+    int count,list;
 } Matches;
 
 static void match(Matches *m,const char *name) {
     if (strncasecmp(name,m->prefix,strlen(m->prefix))) return;
     if (!m->count) strcpy(m->common,name);
     else {
+        if (m->list) {
+            if (m->count==1) print("%s",m->common);
+            print("  %s",name);
+        }
         int n=0;
         while (m->common[n] && tolower((unsigned char)m->common[n])==tolower((unsigned char)name[n])) n++;
         while (n && (m->common[n]&192)==128) n--;
@@ -172,23 +235,26 @@ static void complete_dir(Matches *m,const char *dir,int programs) {
     }
 }
 
-int shell_complete(char *line,int cursor) {
+int shell_complete(char *line,int cursor,int list) {
     char text[LINE],dir[LINE];
     memcpy(text,line,cursor);
     text[cursor]=0;
-    char *part=text;
+    char *part=text,*command=text;
     int quoted=0;
     for (char *p=text;*p;p++) {
         if (*p=='"') { quoted=!quoted; part=p+1; }
-        if (!quoted && (*p==' ' || *p=='\t' || *p=='>')) part=p+1;
+        if (!quoted && (*p=='|' || (*p=='&' && p[1]=='&'))) {
+            if (*p=='&') p++;
+            command=part=p+1;
+        } else if (!quoted && (*p==' ' || *p=='\t' || *p=='>')) part=p+1;
     }
     const char *name=base(part);
     int len=name-part;
     memcpy(dir,part,len);
     dir[len]=0;
-    Matches m={.prefix=name};
+    Matches m={.prefix=name,.list=list};
     complete_dir(&m,*dir?dir:".",0);
-    if (part==text && !len) {
+    if (part==shell_skip(command) && !len) {
         for (unsigned i=0;i<sizeof(topics)/sizeof(*topics);i++) match(&m,topics[i][0]);
         const char *search=command_path();
         while (search && *search) {
@@ -197,6 +263,7 @@ int shell_complete(char *line,int cursor) {
         }
     }
     if (!m.count) return cursor;
+    if (list && m.count>1) print("\n");
     int start=name-text,n=strlen(m.common);
     if (n<(int)strlen(name) || start+n+strlen(line+cursor)>=LINE) return cursor;
     memmove(line+start+n,line+cursor,strlen(line+cursor)+1);
@@ -300,7 +367,7 @@ static int single_file(const char *cmd,const char *src,const char *dst) {
         }
         int err=ferror(f);
         fclose(f);
-        if (last_char && last_char!='\n' && !sink) print("\n");
+        if (last_char && last_char!='\n' && !sink && !target) print("\n");
         return err?FS_IO:0;
     }
     unsigned op=equal(cmd,"cd")?D2_CHDIR:equal(cmd,"md")?D2_MKDIR:
@@ -321,7 +388,7 @@ static int file_command(const char *cmd,const char *src,const char *dst) {
     if (!*src) return FS_INVALID;
     if (!strchr(src,'?') && !strchr(src,'*')) return single_file(cmd,src,dst);
     if (equal(cmd,"del")) {
-        if (sink) return FS_INVALID;
+        if (shell_redirected()) return FS_INVALID;
         print("Удалить все файлы по маске %s?   Y / Esc\n",src);
         int c=shell_read(D2_ASK_KEY,"",NULL);
         if (!d2_yes(c)) return 0;
@@ -362,6 +429,7 @@ static int environment(const char *s) {
 }
 
 static int launch(const char *name,const char *args,int background) {
+    if (background && shell_redirected()) return FS_INVALID;
     char path[LINE];
     int rc=shell_lookup(path,name);
     if (rc) {
@@ -439,15 +507,73 @@ static int redirect(char *line,const char *cwd) {
     int end=strlen(line);
     while (end && isspace((unsigned char)line[end-1])) line[--end]=0;
     FILE *old=sink;
+    Pipe *saved=target;
     int previous=io_error;
     sink=fopen(name,append?"a":"w");
     if (!sink) { sink=old; return -errno; }
+    target=NULL;
     io_error=0;
     int code=run(line,cwd);
     if (fclose(sink) && !io_error) io_error=errno?-errno:FS_IO;
     if (io_error) code=io_error;
     io_error=previous;
     sink=old;
+    target=saved;
+    return code;
+}
+
+/* Validate the whole command before running anything. Quoted paths and
+ * literal operators inside quotes stay intact for the argument parser. */
+static int sequence(char *line,const char *cwd) {
+    unsigned char ends[LINE/2];
+    int count=0,quoted=0,redirected=0;
+    char *part=line;
+    for (char *p=line;*p;p++) {
+        if (*p=='"') quoted=!quoted;
+        if (quoted) continue;
+        if (*p=='>') redirected=1;
+        if (*p!='|' && !(*p=='&' && p[1]=='&')) continue;
+        if (shell_skip(part)==p || (redirected && *p=='|')) return FS_INVALID;
+        ends[count++]=p-line;
+        if (*p=='&') p++;
+        part=p+1;
+        redirected=0;
+    }
+    if (quoted || (count && !*shell_skip(part))) return FS_INVALID;
+    if (!count) return redirect(line,cwd);
+    Pipe *input=source,*output=target;
+    int previous=io_error,code=0;
+    char dir[LINE],*s=line;
+    for (int i=0;i<=count;i++) {
+        char *next=NULL;
+        int pipe=0;
+        if (i<count) {
+            char *end=line+ends[i];
+            pipe=*end=='|';
+            next=end+(pipe?1:2);
+            while (end>s && isspace((unsigned char)end[-1])) end--;
+            *end=0;
+        }
+        target=pipe?calloc(1,sizeof(Pipe)):output;
+        io_error=0;
+        if (pipe && !target) code=-12;
+        else {
+            if (d2_getcwd(dir,LINE)) strcpy(dir,"?");
+            code=redirect(s,dir);
+            if (io_error) code=io_error;
+        }
+        if (source!=input && pipe_close(source) && !code) code=FS_IO;
+        if (pipe && target && target->file && fseek(target->file,0,SEEK_SET)) code=FS_IO;
+        if (code || leave || !next) {
+            if (pipe) pipe_close(target);
+            break;
+        }
+        source=pipe?target:input;
+        s=next;
+    }
+    source=input;
+    target=output;
+    io_error=previous;
     return code;
 }
 
@@ -583,7 +709,7 @@ int shell_file(const char *path,const char *args) {
         }
         if (d2_getcwd(cwd,LINE)) strcpy(cwd,"?");
         if (!quiet && echo_on) print("%s>%s\n",cwd,s);
-        code=redirect(s,cwd);
+        code=sequence(s,cwd);
         last=code<0?1:code;
         if (code<0) {
             if (code==-4 || code==-40) break;
@@ -601,7 +727,7 @@ int shell_command(char *line,const char *cwd) {
     char text[LINE];
     leave=0;
     int rc=expand(text,line,"",NULL);
-    if (!rc) rc=redirect(text,cwd);
+    if (!rc) rc=sequence(text,cwd);
     status(rc);
     last=rc<0?1:rc;
     return !leave;

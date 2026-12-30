@@ -37,7 +37,8 @@ static inline int d2_audio_release(void) { return d2_request(D2_AUDIO,0,0,D2_AUD
 static inline int d2_audio_caps(void) { return d2_request(D2_AUDIO,0,0,D2_AUDIO_QUERY,0,0,0); }
 static inline int d2_volume(int level) { return d2_request(D2_AUDIO,level,0,D2_AUDIO_MASTER,0,0,0); }
 
-/* Commit a staged file on the same volume. */
+/* For an exact rename, nonzero fd and pos guard the source against
+ * changes to the generation and revision returned by d2_tree_info. */
 enum { D2_RENAME_REPLACE=1, D2_RENAME_EXACT=2 };
 /* Compare paths within one operation only. Media replacement or deletion invalidates the ID. */
 enum { D2_STAT_ID=1, D2_STAT_TREE=2, D2_UNLINK_TREE=4, D2_UNLINK_CHILDREN=5 };
@@ -95,7 +96,7 @@ static inline char d2_drive_letter(unsigned index) {
     return index<D2_DRIVES?"ACSTD"[index]:'?';
 }
 
-enum { D2_ENV_SET=1, D2_ENV_LIST=2, D2_ENV_MAX=24, D2_COMPLETE=256, D2_POWER_PRESSED=0x110100 };
+enum { D2_ENV_SET=1, D2_ENV_LIST=2, D2_ENV_MAX=24, D2_COMPLETE=256, D2_COMPLETE_LIST=512, D2_POWER_PRESSED=0x110100 };
 static inline int d2_environment(char *buffer,unsigned op,unsigned index) {
     unsigned n=0;
     if (op!=D2_ENV_LIST) {

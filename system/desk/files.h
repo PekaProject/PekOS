@@ -14,6 +14,7 @@ enum { VISITS=12 };
 typedef struct Folder {
     struct Folder *prev,*next;
     Item *items;
+    const char *types;
     int count,allocated,chosen,first,list,disks,error,stale;
     int sort,descending,anchor,marked;
     unsigned capacity,generation,free_entries,revision,checked,media[VOLUMES];
@@ -31,7 +32,16 @@ static inline int plus_x(const Window *v) { return v->w-(((Folder *)v->state)->b
 Folder *first_tab(Folder *f);
 void activate_tab(Window *v,Folder *f);
 void free_folder(Folder *f);
+void release_items(Folder *f);
+void read_dir(Folder *f);
 void new_tab(Window *v,const char *path);
+int can_reopen(void);
+void reopen_tab(Window *v);
+enum { PLACES=8 };
+const char *place_path(int recent,int i);
+int favorite(const char *path);
+void toggle_favorite(const char *path);
+void clear_recent(void);
 void draw_tabs(Window *v);
 void press_tab(Window *v,int x);
 int can_preview(const Item *item);

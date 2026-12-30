@@ -8,16 +8,16 @@
 
 enum {
     DESK_VERSION=4, DESK_ITEMS=56, DESK_EVENTS=16, DESK_LABEL=1, DESK_BUTTON, DESK_RECT, DESK_FIELD,
-    DESK_CHECK, DESK_MENU, DESK_PROGRESS, DESK_MONO, DESK_ICON, DESK_BACKDROP, DESK_CAPTION,
+    DESK_CHECK, DESK_MENU, DESK_PROGRESS, DESK_MONO, DESK_ICON, DESK_BACKDROP, DESK_CAPTION, DESK_ACCEPT, DESK_HINT,
     DESK_DISK=1, DESK_BRUSH, DESK_ERASER, DESK_FILL, DESK_LINE, DESK_BOX, DESK_SELECTION, DESK_OVAL, DESK_PICKER,
     DESK_CLICK=1, DESK_KEY, DESK_WHEEL, DESK_FOCUS, DESK_SIZE, DESK_CLOSE,
-    DESK_DRAG, DESK_RELEASE, DESK_DOUBLE, DESK_RESULT, DESK_MOVE,
+    DESK_DRAG, DESK_RELEASE, DESK_DOUBLE, DESK_RESULT, DESK_MOVE, DESK_DROP, DESK_DROP_MAX=32,
     DESK_RESIZABLE=1, DESK_ON_FOCUS=2, DESK_ON_CLOSE=4, DESK_TRACK=8, DESK_DIRTY=16, DESK_ILLUSTRATION=32,
     DESK_INK=1, DESK_LIGHT=2, DESK_FACE=3, DESK_PAPER=4, DESK_EDGE=5, DESK_SLATE=7, DESK_NAVY=8,
     DESK_TEAL=9, DESK_FAINT=11, DESK_MINT=12, DESK_AMBER=19, DESK_RED=22, DESK_ACCENT=23,
     DESK_TEXT=1, DESK_BITMAP, DESK_CODE, DESK_PIXELS=24576, DESK_IMAGE_LIMIT=65536,
     DESK_QUESTION=0x3244514e, DESK_ALERT=1, DESK_CONFIRM, DESK_PROMPT, DESK_OPEN, DESK_SAVE, DESK_BUILD, DESK_RUN,
-    DESK_CHANGES, DESK_REPLACE, DESK_OPEN_EDITOR, DESK_OPEN_PATH, DESK_TERMINAL, DESK_LAUNCH
+    DESK_CHANGES, DESK_REPLACE, DESK_OPEN_EDITOR, DESK_OPEN_PATH, DESK_TERMINAL, DESK_LAUNCH, DESK_DOCUMENT
 };
 
 typedef struct {
@@ -34,9 +34,11 @@ typedef struct {
 /* A focused bitmap client may request the native 320x200 screen after input.
  * DESK_FOCUS advertises support in x. Esc always returns to the desktop. */
 #define DESK_FULLSCREEN 64
+#define DESK_TABS 128
 
 /* DESK_KEY captures Ctrl in x and Shift in y at the time of the key event. */
 typedef struct { int kind,value,x,y; } desk_event;
+typedef struct { desk_event event; char path[256]; } desk_drop;
 
 /* One optional rectangle behind the controls. Text selections use UTF-8 byte offsets.
  * DESK_CODE appends one color index per byte after the NUL terminator. Pixel data uses the
@@ -109,6 +111,60 @@ static inline int desk_control(desk_view *v,int kind,int id,int x,int y,int widt
     return rc;
 }
 
+/* A non-visual item declares the accepted extensions for this view.
+ * Separate extensions with spaces. An empty list accepts any file. */
+static inline int desk_accept(desk_view *v,const char *types,unsigned limit) {
+    if (!limit || limit>DESK_DROP_MAX) return -22;
+    return desk_control(v,DESK_ACCEPT,0,0,0,1,types,limit);
+}
+
+static inline int desk_hint(desk_view *v,int x,int y,int w,int h,const char *text) {
+    return desk_add(v,DESK_HINT,0,x,y,w,h,text,0);
+}
+
+typedef struct { int x,y,h,last,thumb,start; } desk_scroll;
+
+/* Painting and hit testing use the same track. The thumb has a two-pixel
+ * margin on each side for grabbing it, including on narrow screens. */
+static inline desk_scroll desk_track(int x,int y,int h,int total,int rows,int first) {
+    desk_scroll s={.x=x,.y=y,.h=h};
+    if (total<=rows || rows<=0 || h<=8) return s;
+    s.last=total-rows;
+    s.thumb=h*rows/total;
+    if (s.thumb<8) s.thumb=8;
+    if (first<0) first=0;
+    if (first>s.last) first=s.last;
+    s.start=(h-s.thumb)*first/s.last;
+    return s;
+}
+
+static inline void desk_scrollbar(desk_view *v,desk_scroll s) {
+    if (!s.last) return;
+    desk_rect(v,s.x,s.y,6,s.h,DESK_FAINT);
+    desk_rect(v,s.x,s.y+s.start,6,s.thumb,DESK_SLATE);
+}
+
+/* Keep one zero-initialized grip per scrollable control. */
+static inline int desk_scrolling(desk_scroll s,const desk_event *e,int *grip,int *first) {
+    int click=e->kind==DESK_CLICK || e->kind==DESK_DOUBLE;
+    if (click || !s.last || e->kind==DESK_SIZE || e->kind==DESK_KEY ||
+        e->kind==DESK_RELEASE || e->kind==DESK_FOCUS) *grip=0;
+    if (!s.last) return 0;
+    int pos=e->y-s.y;
+    if (click) {
+        if (e->x<s.x-2 || e->x>=s.x+8 || pos<0 || pos>=s.h) return 0;
+        if (pos>=s.start && pos<s.start+s.thumb) {
+            *grip=pos-s.start+1;
+            return 1;
+        }
+        *grip=1+s.thumb/2;
+    } else if (e->kind!=DESK_DRAG || !*grip) return 0;
+    pos-=*grip-1;
+    int span=s.h-s.thumb;
+    *first=pos<=0?0:pos>=span?s.last:(pos*s.last+span/2)/span;
+    return 1;
+}
+
 /* Omit unused items when sending short forms. */
 static inline int desk_send(const void *p,unsigned bytes) {
     int rc;
@@ -141,22 +197,50 @@ static inline int desk_bitmap(desk_canvas *c,const unsigned char *pixels) {
     return 0;
 }
 
-/* Nonblocking. Returns 1 for an event and 0 for an empty queue. */
+/* Copy the path before the next poll. The event carries the one-based
+ * index in value, batch size in x and media generation in y. */
+typedef struct {
+    union { desk_drop drop; desk_event list[DESK_EVENTS]; } data;
+    int pending,ack;
+} desk_input;
+static inline desk_input *desk_packet(void) {
+    static desk_input packet;
+    return &packet;
+}
+
+static inline const char *desk_drop_path(void) { return desk_packet()->data.drop.path; }
+
 static inline desk_event *desk_events(int *remaining) {
-    static desk_event list[DESK_EVENTS];
     static int at,total;
+    desk_input *packet=desk_packet();
     if (!remaining) { total=at=0; return NULL; }
+    /* Polling again releases the current path. A dialog opened by its
+     * handler must not consume the next file in the batch. */
+    if (packet->ack) {
+        int rc=d2_post(0,&packet->data.drop.event,sizeof(desk_event));
+        if (rc) { *remaining=rc==-16?0:rc; return NULL; }
+        packet->ack=0;
+    }
     if (at==total) {
-        int n=d2_receive(0,list,sizeof(list));
+        int n=packet->pending?(int)sizeof(desk_drop):d2_receive(0,&packet->data,sizeof(packet->data));
+        packet->pending=0;
         if (n<=0) { *remaining=n; return NULL; }
+        if (n==sizeof(desk_drop)) {
+            desk_drop *drop=&packet->data.drop;
+            if (drop->event.kind!=DESK_DROP || drop->path[255]) { *remaining=-22; return NULL; }
+            packet->ack=drop->event.value<drop->event.x;
+            *remaining=1;
+            return &drop->event;
+        }
         if (n%sizeof(desk_event)) { *remaining=-22; return NULL; }
         total=n/sizeof(desk_event);
         at=0;
     }
     *remaining=total-at;
-    return list+at++;
+    return packet->data.list+at++;
 }
 
+/* Nonblocking. Returns 1 for an event and 0 for an empty queue. */
 static inline int desk_poll(desk_event *e) {
     int n;
     desk_event *event=desk_events(&n);
@@ -183,6 +267,12 @@ static inline int desk_form(unsigned kind,const char *title,const char *initial,
         int n=d2_receive(0,&answer,sizeof(answer));
         if (n<0) return n;
         if (!n) { d2_sleep_ms(12); continue; }
+        if (n==sizeof(desk_drop) && answer.event.kind==DESK_DROP) {
+            desk_input *packet=desk_packet();
+            memcpy(&packet->data.drop,&answer,n);
+            packet->pending=1;
+            continue;
+        }
         if (n!=sizeof(answer) || answer.event.kind!=DESK_RESULT) continue;
         if (out) {
             answer.text[255]=0;
@@ -198,6 +288,21 @@ static inline int desk_form(unsigned kind,const char *title,const char *initial,
 
 static inline int desk_ask(unsigned kind,const char *title,const char *initial,char *out) {
     return desk_form(kind,title,initial,out,NULL);
+}
+
+static inline int desk_choose(const char *title,const char *initial,const char *types,char *out) {
+    char filter[256];
+    if (strlen(types)>=sizeof(filter)) return -36;
+    strcpy(filter,types);
+    return desk_form(DESK_OPEN,title,initial,out,filter);
+}
+
+/* Notify Desk only after a document has been read or saved successfully. */
+static inline int desk_document(const char *path) {
+    desk_question q={.magic=DESK_QUESTION,.kind=DESK_DOCUMENT,.title="Document"};
+    if (strlen(path)>=sizeof(q.initial)) return -36;
+    strcpy(q.initial,path);
+    return desk_send(&q,sizeof(q));
 }
 
 /* Desktop requests must originate from a key or button event. */

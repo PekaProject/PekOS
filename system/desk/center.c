@@ -15,22 +15,6 @@ static Field search,address;
 static char report[160],selected_id[APP_ID],selected_url[APP_URL];
 static int selected_page;
 
-static int lower(int ch) {
-    if ((ch>='A' && ch<='Z') || (ch>=0x410 && ch<=0x42f)) return ch+32;
-    return ch==0x401?0x451:ch;
-}
-
-static int contains(const char *s,const char *pattern) {
-    while (*s) {
-        const char *a=s,*b=pattern;
-        while (*a && *b && lower(utf8_get(&a))==lower(utf8_get(&b))) {
-            if (!*b) return 1;
-        }
-        utf8_get(&s);
-    }
-    return 0;
-}
-
 static int upgrade(const UpdateInfo *app) {
     return app->installed && bundle_version(app->version)>bundle_version(app->current);
 }
@@ -46,8 +30,8 @@ static void filter(void) {
         UpdateInfo *u=items[i];
         if ((u->stage==UP_SOURCE)!=(page==SOURCES)) continue;
         if (page==UPDATES && !upgrade(u)) continue;
-        if (page==BROWSE && *search.value && !contains(u->title,search.value) &&
-            !contains(u->author,search.value) && !contains(u->id,search.value)) continue;
+        if (page==BROWSE && *search.value && !text_contains(u->title,search.value) &&
+            !text_contains(u->author,search.value) && !text_contains(u->id,search.value)) continue;
         int pos=count++;
         if (page!=SOURCES) {
             while (pos && strcasecmp(u->title,shown[pos-1]->title)<0) {
@@ -388,11 +372,7 @@ static void draw_page(Window *v) {
             label(l+w-69,t+6,size,INK,77,0);
         }
     }
-    if (count>n) {
-        int h=n*step()-2,len=max(8,h*n/count),x=l+w+8;
-        rect(x,y+top(),3,h,FACE);
-        tile(x,y+top()+first*(h-len)/(count-n),3,len,SHADE,1);
-    }
+    scrollbar(l+w+8,y+top(),n*step()-2,count,n,first);
     if (page!=SOURCES) details(shown[chosen],l,b,w);
 }
 
@@ -594,6 +574,7 @@ int program_center(Window *v,int op,int a,int b) {
         return 1;
     }
     int n=rows(v);
+    if (scroll_input(v,op,a,b,w-8,top(),n*step()-2,count,n,&first)) return 1;
     if (op==KEY) {
         if (a==27) {
             if (editing || (page==BROWSE && *search.value)) {

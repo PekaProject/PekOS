@@ -1,6 +1,7 @@
 #include "files.h"
 
 enum { MAX_TABS=6 };
+static Folder *closed;
 
 Folder *first_tab(Folder *f) {
     while (f->prev) f=f->prev;
@@ -11,6 +12,27 @@ static int tab_count(Folder *f) {
     int count=0;
     for (f=first_tab(f);f;f=f->next) count++;
     return count;
+}
+
+static void insert_tab(Window *v,Folder *tab) {
+    Folder *f=v->state;
+    tab->stale=1;
+    tab->prev=f;
+    tab->next=f->next;
+    if (tab->next) tab->next->prev=tab;
+    f->next=tab;
+    activate_tab(v,tab);
+}
+
+int can_reopen(void) { return closed!=NULL; }
+
+void reopen_tab(Window *v) {
+    if (!closed || tab_count(v->state)>=MAX_TABS) return;
+    Folder *tab=closed;
+    closed=NULL;
+    if (!tab->disks && d2_media_generation(d2_drive_index(*tab->path))!=tab->generation)
+        tab->disks=1;
+    insert_tab(v,tab);
 }
 
 void new_tab(Window *v,const char *path) {
@@ -25,12 +47,7 @@ void new_tab(Window *v,const char *path) {
     tab->sort=f->sort;
     tab->descending=f->descending;
     tab->chosen=-1;
-    tab->stale=1;
-    tab->prev=f;
-    tab->next=f->next;
-    if (tab->next) tab->next->prev=tab;
-    f->next=tab;
-    activate_tab(v,tab);
+    insert_tab(v,tab);
 }
 
 static void remove_tab(Window *v,Folder *f) {
@@ -38,7 +55,9 @@ static void remove_tab(Window *v,Folder *f) {
     if (f->prev) f->prev->next=f->next;
     if (f->next) f->next->prev=f->prev;
     if (v->state==f) v->state=next;
-    free_folder(f);
+    free(closed);
+    closed=f;
+    release_items(closed);
     activate_tab(v,v->state);
 }
 

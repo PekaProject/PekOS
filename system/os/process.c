@@ -786,8 +786,11 @@ static int dispatch(Process *p,d2_mailbox *mail,unsigned *reply,Packet **receive
         err=locate(&p->wd,buf+offset,&dest);
         if (err) return err;
         int old=fs_find(dest.v,dest.dir,dest.path);
-        if (op==D2_RENAME && r->flags==D2_RENAME_EXACT)
+        if (op==D2_RENAME && r->flags==D2_RENAME_EXACT) {
+            if (r->fd && (r->fd!=loc.v->disk.generation || r->pos!=loc.v->table.header.revision))
+                return FS_CHANGED;
             return loc.v!=dest.v?FS_INVALID:fs_rename(loc.v,id,dest.dir,dest.path);
+        }
         if (op==D2_RENAME && r->flags==D2_RENAME_REPLACE) {
             if (loc.v!=dest.v || !old) return FS_INVALID;
             if (old<0) return old==FS_MISSING?fs_rename(loc.v,id,dest.dir,dest.path):old;

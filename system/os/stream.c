@@ -16,13 +16,12 @@ int shell_stream(const char *name,const char *args) {
         if (event>0) {
             buf[event]=0;
             shell_stream_output(buf,event);
-        } else if (event==D2_ASK_KEY || event==D2_ASK_LINE || event==D2_STDIN) {
-            char line[LINE+1]={0};
+        } else if (event==D2_STDIN) n=shell_stdin(buf);
+        else if (event==D2_ASK_KEY || event==D2_ASK_LINE) {
+            char line[LINE]={0};
             int k=shell_read(event,event==D2_ASK_LINE?buf:"",line);
             if (event==D2_ASK_KEY) result=k;
-            else if (event==D2_STDIN) {
-                if (k>=0) { n=strlen(line); line[n++]='\n'; }
-            } else {
+            else {
                 if (k<0) result=k;
                 n=strlen(line)+1;
             }

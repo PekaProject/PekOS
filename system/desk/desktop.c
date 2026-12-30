@@ -14,8 +14,11 @@ static Window *order[WINDOWS];
 static int count,menu,selected=-1,desktop=-1,desktop_focus,shortcuts,quitting;
 static int buttons,last_x,last_y,offset_x,offset_y,resizing,moved;
 static unsigned last_click,last_motion;
+static int hover_x,hover_y,hint_visible;
+static unsigned hover_start;
 static int immersive;
 static Window *drag,*tracking;
+static int grip;
 static Window *closing;
 static unsigned close_start;
 static int leaving;
@@ -32,7 +35,7 @@ static const struct {
     {"Приложение",ICON_PROGRAM,204,82,232,194,182,96},
     {"О системе",ICON_PC,116,56,408,273,408,273},
 };
-static int menu_items[9],menu_count;
+static int menu_items[10],menu_count;
 #define MENU_Y (BAR-304+(9-menu_count)*29)
 static int audible;
 
@@ -47,6 +50,7 @@ void refresh_menu(void) {
     menu_items[menu_count++]=TERM;
     for (int i=0;i<2;i++) if (prefs.pin[i].available) menu_items[menu_count++]=PIN1+i;
     menu_items[menu_count++]=APPS;
+    menu_items[menu_count++]=RECENT;
     menu_items[menu_count++]=SETTINGS;
     menu_items[menu_count++]=ABOUT;
     menu_items[menu_count++]=LOGOUT;
@@ -66,7 +70,7 @@ static struct {
     void (*choice)(int);
     const char *names[3];
     int chosen;
-    int input,extra,program;
+    int input,extra,program,x,y,width;
     Window *owner;
 } dialog;
 
@@ -105,18 +109,30 @@ void query(const char *title,const char *value,void (*done)(const char *)) {
     input_set(&dialog.field,value);
 }
 
+void edit_name(int x,int y,int width,const char *name,void (*done)(const char *)) {
+    query("Переименовать",name,done);
+    dialog.input=5;
+    dialog.x=clamp(x,1,W-width-1);
+    dialog.y=clamp(y,1,BAR-23);
+    dialog.width=width;
+}
+
 void ask_password(const char *title,void (*done)(const char *)) {
     query(title,"",done);
     dialog.input=3;
     strcpy(dialog.ok,"Подключить");
 }
 
-void choose_file(const char *title,const char *initial,void (*done)(const char *)) {
+static void choose(const char *title,const char *initial,const char *types,void (*done)(const char *)) {
     query(title,initial,done);
     dialog.program=0;
     dialog.input=2;
     strcpy(dialog.ok,"Открыть");
-    picker_begin(&dialog.field);
+    picker_begin(&dialog.field,types);
+}
+
+void choose_file(const char *title,const char *initial,void (*done)(const char *)) {
+    choose(title,initial,"",done);
 }
 
 void choose_program(const char *title,const char *initial,void (*done)(const char *)) {
@@ -137,7 +153,11 @@ void prompt_client(Window *v,int kind,const char *title,const char *initial,cons
     }
     else if (kind==DESK_CONFIRM) confirm(title,*initial?initial:"ОК",accepted);
     else {
-        if (kind==DESK_OPEN || kind==DESK_SAVE) choose_file(title,initial,accepted);
+        if (kind==DESK_OPEN || kind==DESK_SAVE) {
+            char path[LINE];
+            last_folder(v->key,initial,path);
+            choose(title,path,kind==DESK_OPEN?second:"",accepted);
+        }
         else query(title,initial,accepted);
         if (kind==DESK_SAVE) strcpy(dialog.ok,"Сохранить");
         if (kind==DESK_REPLACE) {
@@ -153,6 +173,7 @@ enum { DW=416 };
 #define DX ((W-DW)/2)
 #define PICKER (dialog.input==2)
 #define REPLACE (dialog.input==4)
+#define RENAME (dialog.input==5)
 #define RX ((W-362)*2/3)
 #define RY (BAR-166)
 #define DY ((H-(PICKER?282:dialog.input?121:95)-dialog.extra)/2)
@@ -166,6 +187,11 @@ static int power_x(void) { return (W-338)/2; }
 static int power_y(void) { return (BAR-148)/2; }
 
 static void draw_dialog(void) {
+    if (RENAME) {
+        box(dialog.x,dialog.y,dialog.width,22,CANVAS,SEA);
+        input_draw(&dialog.field,dialog.x+4,dialog.y+3,dialog.width-8,INK,CANVAS);
+        return;
+    }
     if (REPLACE) {
         int x=RX,y=RY;
         panel(x,y,362,146,CANVAS);
@@ -275,6 +301,17 @@ static void answer(int ok) {
 }
 
 static void dialog_press(int x,int y,int twice) {
+    if (RENAME) {
+        if (!inside(x,y,dialog.x,dialog.y,dialog.width,22)) { answer(1); return; }
+        Field *f=&dialog.field;
+        char tail=f->value[f->at];
+        f->value[f->at]=0;
+        int first=max(0,(int)cells_in(f->value)-(dialog.width-8)/8+1);
+        f->value[f->at]=tail;
+        f->selected=twice;
+        f->at=byte_at(f->value,first+(x-dialog.x)/8);
+        return;
+    }
     if (REPLACE) {
         x-=RX; y-=RY;
         if (inside(x,y,340,4,18,17)) { answer(0); return; }
@@ -319,6 +356,23 @@ static void dialog_press(int x,int y,int twice) {
         f->selected=0;
         f->at=byte_at(f->value,(x-DX-13)/8);
     }
+}
+
+void scrollbar(int x,int y,int h,int total,int rows,int first) {
+    desk_scroll s=desk_track(x,y,h,total,rows,first);
+    if (!s.last) return;
+    rect(x,y,6,h,FAINT);
+    rect(x,y+s.start,6,s.thumb,SLATE);
+}
+
+int scroll_input(Window *v,int op,int a,int b,int x,int y,int h,int total,int rows,int *first) {
+    if (op!=PRESS && op!=DOUBLE && op!=TRACK) return 0;
+    desk_scroll s=desk_track(x,y,h,total,rows,*first);
+    desk_event e={op==TRACK?DESK_DRAG:DESK_CLICK,0,a,b};
+    if (!desk_scrolling(s,&e,&grip,first)) return 0;
+    tracking=v;
+    dirty=1;
+    return 1;
 }
 
 static void dispatch(Window *v,int op,int a,int b) {
@@ -602,6 +656,13 @@ static void taskbar(Window *active) {
         int type=menu_items[i],y=item_y(i);
         if (type==SETTINGS || type==LOGOUT) rect(18,y-5,180,1,EDGE);
         if (selected==i) tile(12,y,192,29,TINT,2);
+        if (type==RECENT) {
+            icon(21,y+6,ICON_CLOCK,1);
+            label(51,y+7,"Недавние",INK,142,0);
+            line(187,y+10,191,y+14,INK);
+            line(187,y+18,191,y+14,INK);
+            continue;
+        }
         if (type==PIN1 || type==PIN2) {
             const Favorite *pin=prefs.pin+(type-PIN1);
             icon(21,y+6,pin->icon,1);
@@ -620,6 +681,45 @@ static void taskbar(Window *active) {
         else icon(21,y+6,type==LOGOUT?ICON_EXIT:kinds[type].icon,1);
         label(51,y+7,type==POWER?"Питание":type==LOGOUT?"В консоль":kinds[type].title,INK,151,0);
     }
+}
+
+static const char *hint_at(int x,int y) {
+    if (buttons || modal() || menu || file_menu || drag || dropping() || immersive) return NULL;
+    if (y>=BAR) {
+        if (prefs.show[SHOW_TIME] && x>=tray(SHOW_TIME)) return "Часы";
+        if (prefs.show[SHOW_SOUND] && x>=tray(SHOW_SOUND)) return "Настройки звука";
+        if (prefs.show[SHOW_NETWORK] && x>=tray(SHOW_NETWORK)) return "Настройки сети";
+        if (x>=89) {
+            int tab=(x-89)/tab_width();
+            for (int i=0;i<WINDOWS;i++) if (windows[i].used && !tab--) return windows[i].title;
+        }
+        return NULL;
+    }
+    Window *v=window_at(x,y);
+    if (!v) return NULL;
+    x-=v->x; y-=v->y;
+    if (inside(x,y,v->w-22,4,19,17)) return "Закрыть окно";
+    if (v->type==ABOUT) return NULL;
+    if (inside(x,y,v->w-43,4,19,17)) return v->maximized?"Восстановить":"Развернуть";
+    if (inside(x,y,v->w-64,4,19,17)) return "Свернуть";
+    if (v->type==FILES) return files_hint(v,x,y);
+    if (v->type==CLIENT && y>=25) return client_hint(v,x,y);
+    return NULL;
+}
+
+static void hide_hint(void) {
+    hover_start=0;
+    if (hint_visible) { hint_visible=0; dirty=1; }
+}
+
+static void draw_hint(void) {
+    const char *text=hint_at(hover_x,hover_y);
+    if (!text) { hint_visible=0; return; }
+    int w=min(text_width(text)+14,W-4);
+    int x=clamp(hover_x-6,2,W-w-2),y=hover_y+19;
+    if (y+23>H) y=hover_y-25;
+    box(x,y,w,22,CANVAS,BORDER);
+    label(x+7,y+3,text,INK,w-14,0);
 }
 
 static void draw(void) {
@@ -645,6 +745,7 @@ static void draw(void) {
     if (file_dialog()) file_dialog_draw();
     if (copying()) copy_draw();
     if (dialog.text[0]) draw_dialog();
+    if (hint_visible) draw_hint();
     dirty=moved=0;
 }
 
@@ -653,10 +754,16 @@ void refresh_desktop(void) {
     flip();
 }
 
-static void menu_select(int i) {
+static void menu_select(int i,int keys) {
     menu=0;
     if (i<0 || i>=menu_count) return;
     if (menu_items[i]==PIN1 || menu_items[i]==PIN2) open_program(prefs.pin[menu_items[i]-PIN1].path);
+    else if (menu_items[i]==RECENT) {
+        menu=1;
+        selected=i;
+        recent_menu(item_y(i));
+        if (keys) file_menu_input(D2_DOWN_ARROW,0,0,0);
+    }
     else if (menu_items[i]==LOGOUT) leaving=LOGOUT;
     else if (menu_items[i]==POWER) {
         choose_action("Питание","Отмена","Перезагрузить","Выключить",power_choice);
@@ -674,7 +781,7 @@ static void press(int x,int y,int twice) {
     if (menu) {
         menu=0;
         int item=menu_row(x,y);
-        if (item>=0) menu_select(item);
+        if (item>=0) menu_select(item,0);
         return;
     }
     if (y>=BAR) {
@@ -726,8 +833,9 @@ static int shape_at(int x,int y) {
     if (dropping()) return MOVE;
     if (copying()) return ARROW;
     if (drag) return resizing?DIAGONAL:MOVE;
-    if (modal() && PICKER) return inside(x,y,DX+102,DY+213,302,22)?IBEAM:ARROW;
-    if (modal() && REPLACE) return inside(x,y,RX+101,RY+38,243,51)?IBEAM:ARROW;
+    if (dialog.text[0] && RENAME) return inside(x,y,dialog.x,dialog.y,dialog.width,22)?IBEAM:ARROW;
+    if (dialog.text[0] && PICKER) return inside(x,y,DX+102,DY+213,302,22)?IBEAM:ARROW;
+    if (dialog.text[0] && REPLACE) return inside(x,y,RX+101,RY+38,243,51)?IBEAM:ARROW;
     if (dialog.text[0]) return dialog.input && inside(x,y,DX+12,DY+54+dialog.extra,DW-24,21)?IBEAM:ARROW;
     if (menu || file_menu) return ARROW;
     for (int i=count-1;i>=0;i--) {
@@ -747,11 +855,16 @@ static Window *fullscreen(void) {
     return v && v->fullscreen && !modal() && !menu && !file_menu && !desktop_focus?v:NULL;
 }
 
-static void mouse(const d2_mouse_event *e) {
+/* Keep input handlers out of the main loop's 4096-instruction D2IR budget. */
+__attribute__((noinline)) static void mouse(const d2_mouse_event *e) {
     int x=e->x,y=e->y,clicked=(e->buttons&65535)&~buttons;
     int released=(buttons&1) && !(e->buttons&1);
     buttons=e->buttons&65535;
+    if (released || (clicked&1)) grip=0;
     modifiers=e->buttons&~65535u;
+    hide_hint();
+    if (!buttons && !released && !e->wheel && (x!=hover_x || y!=hover_y)) hover_start=now;
+    hover_x=x; hover_y=y;
     Window *full=fullscreen();
     if (full) {
         last_motion=now;
@@ -771,6 +884,7 @@ static void mouse(const d2_mouse_event *e) {
         return;
     }
     if (!dialog.text[0] && preview_active()) {
+        if ((clicked&1 || grip) && preview_track(clicked&1?PRESS:TRACK,x,y)) return;
         if (clicked&1) preview_input(0,x,y);
         else if (e->wheel) preview_input(e->wheel>0?D2_UP_ARROW:D2_DOWN_ARROW,0,0);
         return;
@@ -821,9 +935,19 @@ static void mouse(const d2_mouse_event *e) {
     }
     int style=shape_at(x,y);
     if (style!=shape) cursor(style);
-    if (modal() && PICKER && e->wheel) picker_scroll(e->wheel);
+    if (dialog.text[0] && PICKER) {
+        if (e->wheel) picker_scroll(e->wheel);
+        if (((clicked&1) || grip) && picker_track(clicked&1?PRESS:TRACK,x-DX,y-DY)) return;
+    }
     if (file_menu) {
-        file_menu_input(0,x,y,clicked);
+        if (menu && (clicked&1) && menu_row(x,y)>=0) {
+            file_menu=0;
+            menu_select(menu_row(x,y),0);
+            dirty=1;
+        } else {
+            file_menu_input(0,x,y,clicked);
+            if (!file_menu) menu=0;
+        }
         return;
     }
     if ((clicked&2) && !dialog.text[0] && !menu && !drag && y<BAR) {
@@ -871,8 +995,10 @@ static void mouse(const d2_mouse_event *e) {
     }
 }
 
-static void keyboard(int k) {
+__attribute__((noinline)) static void keyboard(int k) {
     dirty=1;
+    grip=0;
+    hide_hint();
     if (dialog.text[0]) {
         if (k==27 || k==13) answer(k==13);
         else if (REPLACE) {
@@ -891,7 +1017,14 @@ static void keyboard(int k) {
     if (file_dialog()) { file_dialog_input(k,0,0,0); return; }
     if (preview_active()) { preview_input(k,0,0); return; }
     if (k==27 && dropping()) { cancel_drag(); return; }
-    if (file_menu) { file_menu_input(k,0,0,0); return; }
+    if (file_menu) {
+        if (menu && (k==27 || k==D2_LEFT_ARROW)) file_menu=0;
+        else {
+            file_menu_input(k,0,0,0);
+            if (!file_menu) menu=0;
+        }
+        return;
+    }
     Window *v=front();
     if (fullscreen() && k!=prefs.key[CLOSE_KEY] && k!=prefs.key[SWITCH_KEY] && k!=prefs.key[MENU_KEY]) {
         dispatch(v,KEY,k,0);
@@ -903,13 +1036,14 @@ static void keyboard(int k) {
         if (k==27) menu=0;
         else if (k==D2_DOWN_ARROW) selected=(selected+1)%menu_count;
         else if (k==D2_UP_ARROW) selected=(selected<=0?menu_count:selected)-1;
-        else if (k==13 && selected>=0) menu_select(selected);
+        else if (selected>=0 && (k==13 || (k==D2_RIGHT_ARROW && menu_items[selected]==RECENT))) menu_select(selected,1);
         return;
     }
     if (k==prefs.key[SWITCH_KEY]) cycle();
     else if (k==prefs.key[HELP_KEY]) open_guide(v?v->type:-1);
     else if (k==prefs.key[CLOSE_KEY] && v) {
-        if (v->type!=FILES || !close_tab(v)) request_close(v);
+        if (v->type==CLIENT && client_tabs(v)) dispatch(v,KEY,23,0);
+        else if (v->type!=FILES || !close_tab(v)) request_close(v);
     }
     else if (k==prefs.key[TERM_KEY]) open_window(TERM);
     else if (k==prefs.key[FILES_KEY] && !(k==5 && v && (v->type==FILES || v->type==CLIENT)))
@@ -918,6 +1052,7 @@ static void keyboard(int k) {
     else if (k==D2_F3 && (desktop_focus || !v)) open_window(JOBS);
     else if (desktop_focus || desktop>=0 || !v) {
         if (k==D2_F5) { load_settings(); folder_changed(); }
+        else if (k==26) undo_file();
         else if (k==22 || k==D2_F7 || k==3 || k==24 || k==D2_F2 || k==D2_DELETE || k==16)
             desktop_action(desktop,k);
         else if (!shortcuts) return;
@@ -929,7 +1064,8 @@ static void keyboard(int k) {
 }
 
 void desktop_input(void) {
-    buttons=0;
+    buttons=grip=0;
+    hide_hint();
     cancel_drag();
     drag=tracking=NULL;
     last_click=0;
@@ -969,6 +1105,10 @@ int main(void) {
         else if (!modal()) run_rules();
         int due=!tick || !((now-tick)&0x40000000u);
         if (due) {
+            if (hover_start && ((now-hover_start)&0x7fffffffu)>=550) {
+                hover_start=0;
+                if (hint_at(hover_x,hover_y)) hint_visible=dirty=1;
+            }
             if (!leaving && !modal() && d2_request(D2_POWER,D2_POWER_BUTTON,0,0,NULL,0,0)==1)
                 leaving=D2_POWER_OFF;
             network_tick();

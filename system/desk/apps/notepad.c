@@ -1,4 +1,4 @@
-/* Each document runs in its own process. Send only the visible text to the window. */
+/* Send only the visible part of the active document to the window. */
 #include <desk_file.h>
 #include <d2_document.h>
 #include <d2_build.h>
@@ -37,19 +37,44 @@ static char diagnostic[LINE];
 #endif
 static int error_line;
 
+enum { PAGES=6, TAB=40, CLOSE_TAB=50, ADD_TAB=60 };
+typedef struct {
+    char name[LINE];
+    char *data;
+    int dirty,len,caret,mark,top,left,bytes,bom,crlf,count,cursor,history,follow,backup;
+    unsigned generation;
+} Page;
+static Page pages[PAGES];
+static int active,page_count=1;
+
 static int min(int a,int b) { return a<b?a:b; }
 static int max(int a,int b) { return a>b?a:b; }
 static int gutter(void) { return CODE?(doc.lines>9999?48:38):0; }
 static int columns(void) { return (width-22-gutter())/8; }
-static int rows(void) { return (height-(hide_status?42:64))/17; }
+static int tab_height(void) { return page_count>1?23:0; }
+static int rows(void) { return (height-tab_height()-(hide_status?42:64))/17; }
 static int start(void) { return min(anchor,doc.caret); }
 static int end(void) { return max(anchor,doc.caret); }
 static void scroll(void) { doc_scroll(&doc,columns(),rows()); }
+static int in_view(void) { return doc.number>=doc.top && doc.number<doc.top+rows(); }
 static void alert(const char *text) { desk_ask(DESK_ALERT,text,"",NULL); }
 static void save(int ask);
+static int show(void);
+
+static const char *page_name(int i,char *name) {
+    const char *path=i==active?file:pages[i].name;
+    if (*path) return pek_leaf(path);
+    if (page_count==1) return "Без имени";
+    snprintf(name,32,"%d. Без имени",i+1);
+    return name;
+}
+
 static int discard(void) {
     if (!doc.dirty) return 1;
-    int action=desk_changes("Сохранить изменения в документе?");
+    char title[128],name[32];
+    if (page_count>1 && show()<0) return 0;
+    snprintf(title,sizeof(title),"Сохранить изменения?\n%s",page_name(active,name));
+    int action=desk_changes(title);
     if (action<=0) return !action;
     save(0);
     return !doc.dirty;
@@ -66,6 +91,7 @@ static int load(const char *name) {
         if (memchr(buffer,0,n)) { alert("Файл содержит двоичные данные"); return 0; }
     }
     strcpy(file,path);
+    if (*file) desk_document(file);
     generation=serial;
     length=n;
     memcpy(original,buffer,n);
@@ -107,6 +133,10 @@ static void save(int ask) {
     unsigned serial=generation;
     int ok=desk_save_target(target,file,SUGGEST,ask,&serial,original,length,buffer);
     if (ok<=0) { if (ok<0) alert(problem(ok)); return; }
+    for (int i=0;i<page_count;i++) if (i!=active && !strcasecmp(target,pages[i].name)) {
+        alert("Этот файл открыт в другой вкладке");
+        return;
+    }
     int n=bom;
     memcpy(buffer,original,bom);
     for (int i=0;i<doc.len;i++) {
@@ -120,10 +150,108 @@ static void save(int ask) {
     retokenize=1;
 #endif
     strcpy(file,target);
+    desk_document(file);
     length=n;
     memcpy(original,buffer,n);
     doc.dirty=0;
     status="Записано";
+}
+
+/* Inactive tabs keep just their used bytes. Rebuild the line index when
+ * switching back instead of duplicating the 64 KiB table for every tab. */
+static int park(void) {
+    int n=0;
+    if (count) {
+        Change *last=changes+count-1;
+        n=last->offset+last->removed+last->inserted;
+    }
+    int backup=length!=doc.len || memcmp(original,doc.text,length)?length:0;
+    char *data=malloc(1+doc.len+backup+count*sizeof(Change)+n);
+    if (!data) { alert("Мало памяти. Сохраните и закройте текущую вкладку."); return 0; }
+    Page *p=pages+active;
+    *p=(Page){.data=data,.dirty=doc.dirty,.len=doc.len,.caret=doc.caret,.mark=anchor,
+              .top=doc.top,.left=doc.left,.bytes=length,.bom=bom,.crlf=crlf,.count=count,
+              .cursor=cursor,.history=n,.generation=generation,.follow=in_view(),.backup=backup};
+    strcpy(p->name,file);
+    memcpy(data,doc.text,doc.len);
+    memcpy(data+doc.len,original,backup);
+    data+=doc.len+backup;
+    memcpy(data,changes,count*sizeof(Change));
+    memcpy(data+count*sizeof(Change),history,n);
+    return 1;
+}
+
+static void resume_page(int index) {
+    Page *p=pages+index;
+    active=index;
+    char *data=p->data;
+    strcpy(file,p->name);
+    doc_init(&doc,data,p->len);
+    doc.caret=p->caret;
+    doc.dirty=p->dirty;
+    doc.top=p->top;
+    doc.left=p->left;
+    anchor=p->mark;
+    length=p->bytes;
+    bom=p->bom;
+    crlf=p->crlf;
+    generation=p->generation;
+    count=p->count;
+    cursor=p->cursor;
+    memcpy(original,data+(p->backup?doc.len:0),length);
+    data+=doc.len+p->backup;
+    memcpy(changes,data,count*sizeof(Change));
+    memcpy(history,data+count*sizeof(Change),p->history);
+    free(p->data);
+    p->data=NULL;
+    tracking=menu=0;
+    status="UTF-8";
+    scroll();
+    if (!p->follow) doc.top=min(p->top,max(0,doc.lines-rows()));
+}
+
+static int switch_page(int index) {
+    if (index==active) return 1;
+    if (index<0 || index>=page_count || !park()) return 0;
+    resume_page(index);
+    return 1;
+}
+
+static void open_page(const char *name) {
+    if (CODE) { if (discard()) load(name); return; }
+    if (*name) {
+        char path[LINE];
+        if (!pek_path(path,name)) {
+            if (!strcasecmp(path,file)) return;
+            for (int i=0;i<page_count;i++) if (i!=active && !strcasecmp(path,pages[i].name)) {
+                switch_page(i);
+                return;
+            }
+        }
+        if (!*file && !doc.dirty && !doc.len) { load(name); return; }
+    }
+    if (page_count==PAGES) { alert("Уже открыто 6 вкладок"); return; }
+    if (!park()) return;
+    if (!load(name)) { free(pages[active].data); pages[active].data=NULL; return; }
+    active=page_count++;
+    tracking=menu=0;
+}
+
+static int close_page(void) {
+    if (!discard()) return 0;
+    if (page_count==1) return 1;
+    page_count--;
+    memmove(pages+active,pages+active+1,(page_count-active)*sizeof(Page));
+    pages[page_count]=(Page){0};
+    resume_page(min(active,page_count-1));
+    return 0;
+}
+
+static int close_all(void) {
+    for (int i=0;i<page_count;i++) if (i==active?doc.dirty:pages[i].dirty) {
+        if (!switch_page(i) || !discard()) return 0;
+    }
+    return 1;
 }
 
 static void apply(int at,int old,const char *src,int bytes,int caret,int mark) {
@@ -205,7 +333,6 @@ static void find(int again) {
     scroll();
 }
 
-static int show(void);
 static void substitute_text(void) {
     char text[LINE];
     selected_text();
@@ -382,12 +509,12 @@ static int action(int k) {
     }
 #endif
     status="UTF-8";
-    if (k==27 || k==23) return discard();
+    if (k==27 || k==23) return close_page();
     if (k==19 || k==D2_F2 || k==D2_F4) save(k==D2_F4);
-    else if (k==14) { if (discard()) load(""); }
+    else if (k==14 || (!CODE && k==20)) open_page("");
     else if (k==15) {
         char name[LINE];
-        if (discard() && desk_ask(DESK_OPEN,"Открыть файл",file,name)==1 && name[0]) load(name);
+        if (desk_choose("Открыть файл",file,CODE?"C H LUA":"TXT INI CFG MD LOG",name)==1 && name[0]) open_page(name);
     } else if (k==6 || k==D2_F3) find(k==D2_F3);
     else if (k==18) substitute_text();
     else if (k==7) go_line();
@@ -452,13 +579,35 @@ static const struct { const char *label; int action; } options[][7]={
 
 static int show(void) {
     desk_view *v=&canvas.view;
-    char title[80],pos[48];
-    const char *leaf=file;
-    for (const char *s=file;*s;s++) if (*s=='/' || *s=='\\') leaf=s+1;
-    snprintf(title,sizeof(title),"%s%s  -  " TITLE,doc.dirty?"* ":"",*file?leaf:"Без имени");
+    char title[80],pos[48],name[32];
+    snprintf(title,sizeof(title),"%s%s  -  " TITLE,doc.dirty?"* ":"",page_name(active,name));
     desk_begin(v,title,width,height);
     desk_resize(v,288,154);
     v->features|=DESK_ON_CLOSE|DESK_ON_FOCUS|DESK_TRACK|(doc.dirty?DESK_DIRTY:0);
+    int room=PAGES-page_count+(!*file && !doc.dirty && !doc.len);
+    if (CODE || room) desk_accept(v,CODE?"C H LUA":"TXT INI CFG APP MD LOG C H LUA BAT",CODE?1:room);
+    if (!CODE) {
+        v->features|=DESK_TABS;
+        int w=min(142,(width-28)/page_count);
+        for (int i=0;page_count>1 && i<page_count;i++) {
+            const char *label=page_name(i,name);
+            int dirty=i==active?doc.dirty:pages[i].dirty;
+            if (dirty) v->features|=DESK_DIRTY;
+            char text[64];
+            if (w<56) snprintf(text,sizeof(text),"%d%s",i+1,dirty?"*":"");
+            else snprintf(text,sizeof(text),"%s%s",dirty?"*":"",label);
+            desk_control(v,DESK_MENU,TAB+i,i*w,22,w-20,text,i==active);
+            const char *path=i==active?file:pages[i].name;
+            desk_hint(v,i*w,22,w-20,21,*path && strlen(path)<sizeof(v->items[0].text)?path:label);
+            desk_control(v,DESK_MENU,CLOSE_TAB+i,(i+1)*w-20,22,20,"×",i==active);
+            desk_hint(v,(i+1)*w-20,22,20,21,"Закрыть вкладку");
+        }
+        if (page_count<PAGES) {
+            int x=page_count>1?w*page_count+2:width-26,y=page_count>1?22:0;
+            desk_button(v,ADD_TAB,x,y,24,"+");
+            desk_hint(v,x,y,24,21,"Новая вкладка  Ctrl+T");
+        }
+    }
     v->content=CODE?DESK_CODE:DESK_TEXT;
 #ifdef PEK_CODE
     const char *ext=strrchr(file,'.');
@@ -469,8 +618,8 @@ static int show(void) {
         desk_control(v,DESK_MENU,22,width-93,0,88,"F7 Сборка",0);
     }
 #endif
-    canvas.x=0; canvas.y=22;
-    canvas.w=width; canvas.h=height-(hide_status?22:42);
+    canvas.x=0; canvas.y=22+tab_height();
+    canvas.w=width; canvas.h=height-canvas.y-(hide_status?0:20);
     canvas.cols=columns(); canvas.rows=rows();
     canvas.caret_x=doc.column-doc.left; canvas.caret_y=doc.number-doc.top;
     canvas.total=doc.lines; canvas.scroll=doc.top;
@@ -536,13 +685,36 @@ static int show(void) {
 }
 
 static int handle(desk_event *e) {
+    static int grip;
     int k=e->value;
-    if (e->kind==DESK_CLOSE) return discard();
-    if (e->kind==DESK_SIZE) { width=e->x; height=e->y; scroll(); }
+    desk_scroll bar=desk_track(width-9,canvas.y+3,canvas.h-6,doc.lines,rows(),doc.top);
+    if (!menu && desk_scrolling(bar,e,&grip,&doc.top)) {
+        tracking=0;
+        return 0;
+    }
+    if (e->kind==DESK_CLOSE) return close_all();
+    if (e->kind==DESK_DROP) {
+        char path[LINE];
+        strcpy(path,desk_drop_path());
+        menu=tracking=0;
+        open_page(path);
+        return 0;
+    }
+    if (e->kind==DESK_SIZE) {
+        int follow=in_view();
+        width=e->x; height=e->y;
+        if (follow) scroll();
+        doc.top=min(doc.top,max(0,doc.lines-rows()));
+    }
     if (e->kind==DESK_FOCUS && !k) menu=tracking=0;
     if (e->kind==DESK_KEY) {
         if (menu && k==27) { menu=0; return 0; }
         menu=0;
+        if (!CODE && e->x && (k==9 || k==D2_PAGE_UP || k==D2_PAGE_DOWN)) {
+            int back=k==D2_PAGE_UP || (k==9 && e->y);
+            switch_page((active+(back?-1:1)+page_count)%page_count);
+            return 0;
+        }
         if (move_cursor(k,e->x,e->y)) return 0;
         return action(k);
     }
@@ -560,10 +732,13 @@ static int handle(desk_event *e) {
                 return action(options[which][k-11].action);
             return 0;
         }
-        if (e->y>=22 && e->y<22+canvas.h) tracking=1;
+        if (k==ADD_TAB) { open_page(""); return 0; }
+        if (k>=TAB && k<TAB+PAGES) { switch_page(k-TAB); return 0; }
+        if (k>=CLOSE_TAB && k<CLOSE_TAB+PAGES && switch_page(k-CLOSE_TAB)) return close_page();
+        if (e->y>=canvas.y && e->y<canvas.y+canvas.h) tracking=1;
     }
     if (tracking && (e->kind==DESK_CLICK || e->kind==DESK_DOUBLE || e->kind==DESK_DRAG)) {
-        int row=doc.top+max(0,(e->y-34)/17),col=doc.left+max(0,(e->x-3-gutter())/8);
+        int row=doc.top+max(0,(e->y-canvas.y-12)/17),col=doc.left+max(0,(e->x-3-gutter())/8);
         doc.caret=doc_position(&doc,row,col);
         if (e->kind!=DESK_DRAG) anchor=doc.caret;
         if (e->kind==DESK_DOUBLE) {

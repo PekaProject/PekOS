@@ -138,7 +138,7 @@ def check_book(path, manual=None):
             rows = 0
             button = False
         elif line.startswith("@"):
-            caption, action = line[1:].split("|")
+            caption, action = line[1:].split("|", 1)
             if (
                 not topics
                 or button
@@ -206,7 +206,7 @@ def programs():
         stack=196608,
     )
     yield guest("init", "init", "SYS/INIT.D2", ram=65536, stack=16384)
-    yield guest("shell", "shell commands errors stream text", ram=131072)
+    yield guest("shell", "shell commands errors stream text", ram=131072, stack=49152)
     runtime = tuple(p for p in lua_sources() if p.name not in ("pack.c", "loop.c"))
     yield Program(
         "BIN/LUA.D2",
@@ -284,7 +284,7 @@ def programs():
         if app.stem == "notepad":
             extra, ram = (
                 [src / f"{m}.c" for m in ("document", "text", "errors")],
-                393216,
+                524288,
             )
         if app.stem in ("paint", "view"):
             extra = [src / "errors.c", src / "png.c"]

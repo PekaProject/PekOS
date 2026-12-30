@@ -66,9 +66,20 @@ edit note.txt
 
 In the editor, F2 saves the file, F4 changes its name, Ctrl + F searches and F3 repeats the search. Esc closes the editor. The `del` command deletes files immediately, bypassing the Trash.
 
-PekOS displays paths with forward slashes and accepts both `/` and `\`. Quote names containing spaces. Press Tab to complete a name, Up and Down for command history and Ctrl + C to interrupt a command.
+PekOS displays paths with forward slashes and accepts both `/` and `\`. Quote names containing spaces. Press Tab to complete a name and Tab again to list matches. Use Up and Down for command history and Ctrl + C to interrupt a command.
+
+Press Ctrl + R and type part of a line to search the last 12 commands. Repeat Ctrl + R to find another match. Enter puts the command on the line for editing. A second Enter runs it. Esc restores your draft.
 
 `dir`, `type`, `copy` and `del` accept `*` and `?` in file names. Try `copy *.txt A:/` to copy several files to a floppy. If a name is taken, `copy` leaves the existing file alone.
+
+`&&` runs the next command only if the previous one succeeded. `|` sends output to the standard input of the next stage. For example, `find` with no filename reads from the pipe and returns 1 when there are no matches.
+
+```bat
+dir C:/bin | find "shell" > programs.txt
+type programs.txt && echo OK
+```
+
+Stages run in sequence. Up to 2 KiB fits in memory. For larger output the shell creates a temporary file on drive C and removes it after reading. An error stops the chain. Use `>` or `>>` on the last stage of a pipe. Inside quotes, `|` and `&&` are literal text.
 
 ### Scripts and startup
 
@@ -117,6 +128,8 @@ PekOS assigns drive letters to Shared USB volumes. Run `dev` to see the letters 
 Each process has its own working directory and file descriptors. Swapping a floppy invalidates its open descriptors. Multiple readers can share a file. A writer needs exclusive access. You can't format a disk if any process has a file open there or uses it as its working directory.
 
 When replacing a file up to 256 KiB, the old contents stay available until `fflush` or close. If the program crashes before then, the new version is lost. The kernel writes larger files in chunks. See [Files in PekOS](LIBC.md#files-in-pekos).
+
+For undo, `D2_RENAME_EXACT` accepts a media generation in `fd` and a volume revision in `pos`. If `fd` is nonzero, the kernel checks both values before renaming and returns `FS_CHANGED` on a mismatch.
 
 ## Process communication
 

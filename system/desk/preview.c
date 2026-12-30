@@ -132,11 +132,14 @@ static void draw_text(int x,int y,int w,int h) {
         text_line(t->data+t->start[i+t->first],line);
         mono(x+14,y+33+i*16,line,INK,w-32,0);
     }
-    if (t->lines>rows()) {
-        int track=h-66,len=max(8,track*rows()/t->lines);
-        rect(x+w-7,y+28,4,track,FACE);
-        tile(x+w-7,y+28+(track-len)*t->first/(t->lines-rows()),4,len,SHADE,1);
-    }
+    scrollbar(x+w-9,y+28,h-66,t->lines,rows(),t->first);
+}
+
+int preview_track(int op,int x,int y) {
+    Text *t=preview.text;
+    if (!t || preview.message) return 0;
+    int w=width(),h=height();
+    return scroll_input(NULL,op,x,y,(W-w)/2+w-9,(BAR-h)/2+28,h-66,t->lines,rows(),&t->first);
 }
 
 void preview_draw(void) {

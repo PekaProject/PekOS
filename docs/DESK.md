@@ -2,13 +2,15 @@
 
 English · [Русский](ru/DESK.md)
 
-Press F10 for the PekOS menu, F6 to switch windows or Ctrl + W to close the current one. If a program stops responding, press F3 on the desktop and look for it in the task list.
+Press F10 for the PekOS menu, F6 to switch windows or Ctrl + W to close the current tab or window. If an action takes a while, Desk shows "Занято" (Busy) in the title bar. Press F3 on the desktop to check the task list.
 
 ## Display and mouse
 
 For larger text, choose 640×400. To fit more windows, open **Settings > Display** and try 800×500 or 960×600. The maximum is 1024×640. The same panel controls pointer speed when PekOS handles mouse movement.
 
 Double-click the title bar to maximize or restore a window. Resizable applications receive the new content dimensions. Desk scales fixed layouts proportionally.
+
+Maximize Calculator, Guide or Player to see more calculations, chapters or tracks. Scroll a list by dragging the thumb or clicking the track. Rest the pointer over an icon to see its tooltip.
 
 **Settings > Appearance** offers Peka, D2, FM and НГ. The default НГ (New Year) theme shows a lit tree in a snowy forest. To replace a custom image with the winter scene, select that theme, click Winter and apply.
 
@@ -20,6 +22,8 @@ Open Computer. The left and right arrows take you through the folders you've vis
 
 Click **+** to open the current folder in a new tab. To open another folder, right-click it and choose **Open in new tab**. Each window holds up to six tabs. The close button in the window title bar closes all its tabs.
 
+The star beside the path opens up to eight favorite folders. Use this menu to add the current folder or press Del to remove the selected favorite. **PekOS > Recent** stores paths to the last eight documents. Clearing the list leaves the files in place.
+
 Select a file and press Space to preview text, BMP or PNG. Use ← and → to browse files and the mouse wheel to scroll text. The preview shows the first 8 KiB of text. Open PNG images over 524,288 pixels in the viewer.
 
 Press Ctrl + L to enter a folder or file path such as `C:/autoexec.bat`. Right-click a file to copy its full path.
@@ -28,14 +32,20 @@ Press Ctrl + L to enter a folder or file path such as `C:/autoexec.bat`. Right-c
 | --- | --- |
 | Ctrl+click, Shift+click, Ctrl+A | Toggle one item, select a range, select all |
 | Ctrl+T, Tab, Ctrl+W | Open a tab, switch to the next tab, close the current tab. Closing the last tab closes the window |
+| Ctrl+Shift+T | Reopen the last closed tab with its navigation history |
 | Space, Enter, Esc | Toggle preview, open the file in its application, leave preview |
 | Ctrl+N, Ctrl+F, Esc | Open a second window here, search subdirectories, leave search. Try a partial name, `*.txt` or `a?.d2` |
-| F2, F5, F7 | Rename, refresh, create a folder |
+| F2, F5, F7 | Edit the name at the icon, refresh, create a folder. Enter applies the name and Esc cancels |
 | Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste. Copy across volumes, move within a volume |
 | Ctrl+P, Ctrl+D, Ctrl+E | Properties, desktop shortcut, edit |
 | Del, Ctrl+R | Move to Trash, restore from Trash |
+| Ctrl+Z | Undo a single operation on a local disk until the next write to that disk |
 
 Dragging moves files on the same drive and copies them across drives. Hold Ctrl to keep a copy in the original folder. If a name is taken, you can keep both files. Esc cancels the rest of the operation. Completed transfers stay in place.
+
+Ctrl + Z restores the previous name or location, including after a move to Trash. It can also remove a newly created folder or a new copy. Replacements, directory merges, group operations and emptying Trash have no undo.
+
+Drop text onto Notepad, an image onto Paint or Viewer, a movie onto Video, or several WAV files onto Player. An outline marks a window that accepts the selection. Drop a file onto Terminal to insert its path. To open a terminal in the current folder, right-click empty space and choose **Terminal here**.
 
 Select a file in the Trash to see its original path at the bottom. Ctrl + R returns the file there if the name is free. Right-click the Trash icon and choose **Empty Trash** to delete everything in it. Files deleted from a floppy or with `del` bypass the Trash.
 
@@ -71,13 +81,19 @@ You can let Files write `package.app` for you. Give the executable the same base
 
 ### Included applications
 
+In the Open dialog, click the extension list or press Ctrl + F to show all files. Folders stay visible. If the application does not specify a file, Desk looks in Recent for its last available folder.
+
 **Notepad** opens UTF-8 text up to 32 KiB. F2 or Ctrl + S saves the file. F4 lets you change its name. Double-click to select a word. Hold Shift to select with the arrow keys or Ctrl to move by word. Ctrl + F searches for the selection, F3 repeats the search, Ctrl + R opens Replace and Ctrl + G jumps to a line. For C and Lua, [Dev](DEVELOPMENT.md) includes the Code editor.
+
+Ctrl + T or Ctrl + N creates a tab. Ctrl + O opens a file and Ctrl + Tab switches documents. One window holds up to six tabs with separate selections, scroll positions and undo histories. Closing the window prompts for each modified document.
 
 **Viewer** reads uncompressed 8-, 24- and 32-bit BMPs and non-interlaced PNGs. PNGs can be up to 4096 pixels per side and 4,194,304 pixels in total. Transparent areas appear white. Use Left and Right for adjacent images in the folder. The wheel changes the zoom. Press 1 for actual size, 0 to fit or Ctrl + E to edit.
 
 **Paint** saves BMPs. When opening a PNG or an oversized image, it offers to save a separate copy. The canvas holds up to 24,576 pixels, with a limit of 192 per side. Keys 1 through 8 select the brush, eraser, fill, line, rectangle, selection, oval and eyedropper. Use the Canvas menu to crop to a selection, resize, flip or rotate. Ctrl + Z undoes and Ctrl + Y redoes.
 
 [Player](../system/desk/apps/player.c) plays 8- and 16-bit PCM WAV files, mono or stereo, from 4 to 48 kHz. Ctrl + O adds a recording. Del or the cross removes it from the queue and leaves the file on disk. Drag the slider or press Left or Right to seek in five-second steps. Space pauses playback and releases the sound card.
+
+S shuffles the queue while the current track keeps playing. R toggles repeat. Ctrl + S saves up to 32 entries in M3U format and Ctrl + L loads a playlist. Relative paths start in the playlist folder. Save the list beside your WAV files to move them together.
 
 [Video](../system/desk/apps/video.c) opens MPG and MPEG files containing an MPEG-1 program stream at 320×200 and 25 fps. Optional MP2 audio can be mono or stereo at 32, 44.1 or 48 kHz. Remove Video in Programs. A regular update preserves that choice.
 
@@ -151,10 +167,15 @@ Copy `A:/APPS/COUNTER.D2` into `C:/APPS` or launch it from the disk. `app:info` 
 [desk.h](../system/sdk/include/desk.h) defines version 4. `desk_begin` sets a title of up to 79 UTF-8 bytes and the content dimensions. A window's minimum size must fit on a 640×400 desktop, with 160×48 to 628×338 pixels of content. `desk_resize` sets a lower bound and enables resize events.
 
 - `desk_label`, `desk_button`, `desk_rect` and `desk_control` add up to 56 items. Choose from labels, monospace text, buttons, fields, checkboxes, menus, progress indicators and rectangles. `DESK_CAPTION` draws a heading. An item's label holds up to 119 UTF-8 bytes.
+- In `desk_add`, set the height of `DESK_LABEL`, `DESK_MONO` and `DESK_CAPTION` to 16 or 32 pixels. `DESK_BUTTON` accepts heights of 21 pixels or more. At 48 pixels or taller, a button uses large text if it fits.
 - `desk_show` sends the used part of the form. `desk_present` adds up to 24,576 bytes of `DESK_TEXT`, `DESK_CODE` with syntax colors or `DESK_BITMAP`. `desk_bitmap` sends palette indices in chunks for images up to 65,536 pixels. `DESK_ILLUSTRATION` hides the crosshair. The receiver changes frames after the final chunk.
 - The `DESK_FULLSCREEN` bit in `DESK_FOCUS.x` indicates fullscreen support. After a key or click in the active window, send a 320×200 view with a 320×200 `DESK_BITMAP` and the `DESK_FULLSCREEN` flag. Desk reports pointer coordinates in `DESK_MOVE`. Clear the flag to return to the window. Esc restores the window immediately. Clear the flag when handling that key as well.
 - `desk_poll` returns 1 for an event, 0 for an empty queue or a negative error. Call `d2_sleep_ms` while idle. One message holds up to 16 events, including keys, clicks, double clicks, scroll, drag, release, focus, resize and close requests.
 - For `DESK_KEY`, `value` holds the key code. Fields `x` and `y` report Ctrl and Shift. Compare each to 1. In Lua, `desk.poll()` returns the same values after `"key"`.
+- With `DESK_TABS`, the close shortcut sends `DESK_KEY` with value 23. The title bar close button closes the whole window. Combine this flag with `DESK_ON_CLOSE` to check all tabs.
+- `desk_hint(v,x,y,w,h,text)` defines a tooltip. A `DESK_ICON` uses its `text` field instead. For lists, use `desk_track`, `desk_scrollbar` and `desk_scrolling` with `DESK_TRACK`. See [Guide](../system/desk/apps/guide.c).
+- `desk_accept(v,"BMP PNG",1)` allows a single image to be dropped. Set a limit up to 32 for groups. Each `DESK_DROP` carries a one-based index in `value`, batch size in `x` and media generation in `y`. Copy `desk_drop_path()` before polling again. Each hint or extension list takes one view item.
+- `desk_choose(title,initial,"BMP PNG",out)` opens a filtered picker. After a successful open or save, pass the full path to `desk_document(path)`. Lua offers `desk.hint`, `desk.accept("BMP PNG",1)`, `desk.ask(desk.OPEN,title,initial,"BMP PNG")` and `desk.document`. For `"drop"`, `desk.poll()` returns the path as its fifth value.
 - `DESK_ON_CLOSE` lets the client decide when to close. `DESK_DIRTY` marks an unsaved document. `desk_ask` displays an alert, confirmation, text prompt, open or save dialog. `desk_changes` asks what to do with unsaved changes. [Notepad](../system/desk/apps/notepad.c) and [Paint](../system/desk/apps/paint.c) use the same calls.
 - The [window manager](../system/desk/client.c) validates sizes and bounds and keeps the last view until it changes. Static windows need no timer redraws. A client can access files and the [kernel channel](OS.md#process-communication). The desktop owns input and display. For playback, acquire the sound card with `d2_audio_acquire()` and return it with `d2_audio_release()`.
 - In response to a user action in the active window, `desk_open(path)` opens a file, `desk_launch(path,args)` starts a program and `desk_terminal(command)` fills in a terminal command. The user reviews it and presses Enter. One action allows one request.

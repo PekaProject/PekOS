@@ -6,8 +6,7 @@
 
 enum
 {
-    GLYPHS = sizeof(font) / 16,
-    HISTORY = 12
+    GLYPHS = sizeof(font) / 16
 };
 static d2_cell screen[ROWS * COLS];
 static const unsigned char palette[16][3] = {
@@ -30,8 +29,7 @@ static const unsigned char palette[16][3] = {
 };
 static Terminal tty;
 static int row, changed;
-static char history[HISTORY][LINE];
-static int total;
+static History history;
 
 void reset_input(void)
 {
@@ -192,14 +190,19 @@ static int after(const char *s, int i)
 
 static int read_line(const char *prefix, char *line, int remember, int cursor, int power)
 {
-    int len = strlen(line), skip = 0, hist = total;
-    char saved[LINE] = {0};
-    int start = cells_in(prefix) + 2;
+    static int tab;
+    int len = strlen(line), skip = 0;
+    history.offset = history.searching = 0;
     term_reset(&tty);
     if (tty.end)
         term_next(&tty);
     for (;;)
     {
+        char search[LINE];
+        if (history.searching)
+            history_prompt(&history, search, COLS / 2);
+        const char *title = history.searching ? search : prefix;
+        int start = cells_in(title) + 2;
         if (skip > cursor)
             skip = cursor;
         char tail = line[cursor];
@@ -213,23 +216,31 @@ static int read_line(const char *prefix, char *line, int remember, int cursor, i
         }
         line[cursor] = tail;
         area(0, row, COLS, 1, ' ', PAPER);
-        at(1, row, prefix, WHITE);
+        at(1, row, title, WHITE);
         at(start, row, line + skip, PAPER);
         if (!d2_key_count())
             present(start + n, row);
         int ch = wait_key(power);
+        int again = tab;
+        tab = ch == 9 && remember == 2;
         if (ch == D2_POWER_PRESSED)
             return ch;
-        if (ch == 9 && remember == 2)
+        if (remember && history_key(&history, ch, line, &cursor))
+        {
+            len = strlen(line);
+            skip = 0;
+            continue;
+        }
+        if (tab)
         {
             area(0, row, COLS, 1, ' ', PAPER);
             tty.x = tty.end = 0;
-            return D2_COMPLETE + cursor;
+            return (again ? D2_COMPLETE_LIST : D2_COMPLETE) + cursor;
         }
         if (ch == 13)
         {
-            if (len && remember && (!total || strcmp(history[(total - 1) % HISTORY], line)))
-                strcpy(history[total++ % HISTORY], line);
+            if (remember)
+                history_add(&history, line);
             term_next(&tty);
             return len;
         }
@@ -254,18 +265,6 @@ static int read_line(const char *prefix, char *line, int remember, int cursor, i
             cursor = len;
         else if (remember && ch == 12)
             clear(PAPER);
-        else if (remember && (ch == D2_UP_ARROW || ch == D2_DOWN_ARROW))
-        {
-            if (hist == total)
-                strcpy(saved, line);
-            if (ch == D2_UP_ARROW && hist > 0 && hist > total - HISTORY)
-                hist--;
-            if (ch == D2_DOWN_ARROW && hist < total)
-                hist++;
-            strcpy(line, hist == total ? saved : history[hist % HISTORY]);
-            cursor = len = strlen(line);
-            skip = 0;
-        }
         else if (ch == 8 || ch == D2_DELETE)
         {
             int a = ch == 8 ? before(line, cursor) : cursor;

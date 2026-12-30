@@ -169,7 +169,7 @@ static int window(lua_State *L) {
   if (!*title || w < 160 || w > 628 || h < 48 || h > 338)
     return luaL_error(L, "Проверьте имя и размер окна");
   unsigned flags = luaL_optint(L, 4, 0);
-  if (flags & ~(DESK_ON_CLOSE | DESK_ON_FOCUS | DESK_TRACK | DESK_DIRTY))
+  if (flags & ~(DESK_ON_CLOSE | DESK_ON_FOCUS | DESK_TRACK | DESK_DIRTY | DESK_TABS))
     return luaL_error(L, "Неизвестный флаг окна");
   desk_begin(&view, title, w, h);
   view.features = flags;
@@ -214,13 +214,25 @@ static int resize(lua_State *L) {
   desk_resize(&view, w, h);
   return 0;
 }
+static int accept(lua_State *L) {
+  return item(L, desk_accept(&view, luaL_checkstring(L, 1), luaL_optint(L, 2, 1)));
+}
+static int hint(lua_State *L) {
+  return item(L, desk_hint(&view, arg(L, 1), arg(L, 2), arg(L, 3), arg(L, 4),
+                           luaL_checkstring(L, 5)));
+}
+static int document(lua_State *L) {
+  return result(L, desk_document(luaL_checkstring(L, 1)));
+}
 static int ask(lua_State *L) {
   int mode = arg(L, 1);
   luaL_argcheck(L, mode >= DESK_ALERT && mode <= DESK_SAVE, 1,
                 "Неизвестный диалог");
   char text[256] = {0};
-  int rc =
-      desk_ask(mode, luaL_checkstring(L, 2), luaL_optstring(L, 3, ""), text);
+  const char *title = luaL_checkstring(L, 2), *initial = luaL_optstring(L, 3, "");
+  int rc = mode == DESK_OPEN
+               ? desk_choose(title, initial, luaL_optstring(L, 4, ""), text)
+               : desk_ask(mode, title, initial, text);
   if (rc == 1)
     lua_pushstring(L, text);
   else
@@ -385,13 +397,17 @@ static int poll(lua_State *L) {
     return luaL_error(L, "Окно закрыто");
   static const char *names[] = {"",        "click",  "key",   "wheel",
                                 "focus",   "size",   "close", "drag",
-                                "release", "double", "result"};
+                                "release", "double", "result", "move", "drop"};
   lua_pushstring(L, (unsigned)e.kind < sizeof(names) / sizeof(names[0])
                         ? names[e.kind]
                         : "unknown");
   lua_pushinteger(L, e.value);
   lua_pushinteger(L, e.x);
   lua_pushinteger(L, e.y);
+  if (e.kind == DESK_DROP) {
+    lua_pushstring(L, desk_drop_path());
+    return 5;
+  }
   return 4;
 }
 void open_json(lua_State *L);
@@ -423,6 +439,8 @@ void open_sdk(lua_State *L) {
                                  {"lines", lines},     {"istext", istext},
                                  {"clip", clip},       {"add", add},
                                  {"control", control}, {"resize", resize},
+                                 {"accept", accept},   {"hint", hint},
+                                 {"document", document},
                                  {"ask", ask},         {"launch", launch},
                                  {"open", open_path},  {"terminal", terminal},
                                  {"bitmap", bitmap},   {"changes", changes},
@@ -446,7 +464,7 @@ void open_sdk(lua_State *L) {
       FIELD(DISK),     FIELD(BRUSH),    FIELD(ERASER),    FIELD(FILL),
       FIELD(LINE),     FIELD(BOX),      FIELD(SELECTION), FIELD(OVAL),
       FIELD(PICKER),   FIELD(ALERT),    FIELD(CONFIRM),   FIELD(PROMPT),
-      FIELD(OPEN),     FIELD(SAVE)
+      FIELD(OPEN),     FIELD(SAVE),     FIELD(TABS)
 #undef FIELD
   };
   for (unsigned i = 0; i < sizeof(constants) / sizeof(*constants); i++) {

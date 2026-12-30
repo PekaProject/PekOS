@@ -52,6 +52,23 @@ unsigned free_memory(void);
 
 int utf8_get(const char **src);
 int utf8_put(char *dst, unsigned ch);
+static inline int text_lower(int ch) {
+    if ((ch>='A' && ch<='Z') || (ch>=0x410 && ch<=0x42f)) return ch+32;
+    return ch==0x401?0x451:ch;
+}
+
+static inline int text_contains(const char *text,const char *pattern) {
+    if (!*pattern) return 1;
+    while (*text) {
+        const char *a=text,*b=pattern;
+        while (*a && text_lower(utf8_get(&a))==text_lower(utf8_get(&b))) {
+            if (!*b) return 1;
+        }
+        utf8_get(&text);
+    }
+    return 0;
+}
+
 int local_glyph(unsigned ch);
 const d2_glyph *lookup_glyph(unsigned ch,int *width);
 int cell_width(unsigned ch);
