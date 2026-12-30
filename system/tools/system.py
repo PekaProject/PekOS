@@ -27,6 +27,7 @@ APPS = {
     "clock": ("Часы", "clock"),
     "notepad": ("Блокнот", "edit"),
     "paint": ("Рисование", "paint"),
+    "video": ("Видео", "image"),
     "view": ("Просмотр", "image"),
     "player": ("Проигрыватель", "sound"),
     "guide": ("Гайд", "help"),
@@ -273,7 +274,13 @@ def programs():
         True,
     )
     for app in sorted(desk.glob("apps/*.c")):
-        extra, ram = [], 65536
+        extra, ram, stack, flags = [], 65536, 32768, ()
+        if app.stem == "video":
+            extra = [
+                desk / "video" / f"{m}.c" for m in ("player", "stream", "mpeg1", "mp2")
+            ]
+            ram, stack = 4194304, 131072
+            flags = ("-O1", "-fwrapv", "--no-printf-float")
         if app.stem == "notepad":
             extra, ram = (
                 [src / f"{m}.c" for m in ("document", "text", "errors")],
@@ -294,8 +301,8 @@ def programs():
             "desk-" + app.stem,
             (app, *extra),
             ram,
-            32768,
-            (),
+            stack,
+            flags,
             (*APPS.get(app.stem, (app.stem, "program")), "window"),
         )
 
@@ -362,6 +369,7 @@ def auxiliary():
     yield "SYS/COAST.PWA", src / "coast.pwa"
     yield "SYS/OPEN.INI", src / "open.ini"
     yield "SYS/STOCK.INI", src / "stock.ini"
+    yield "SYS/LICENSES/PL_MPEG.TXT", ROOT / "system/desk/video/LICENSE-PL_MPEG.txt"
     yield "SYS/LICENSES/LUA.TXT", ROOT / "core/lua/COPYRIGHT"
     yield "SYS/LICENSES/PEKA.TXT", ROOT / "LICENSE"
     yield "SYS/LICENSES/ASSETS.TXT", ROOT / "system/ASSETS.md"
@@ -401,6 +409,8 @@ def build(compile_guest, demo=False):
             headers.extend((ROOT / "system/dev/compat").glob("*.h"))
         if app.name.startswith("desk") or app.name == "setup":
             headers.extend((ROOT / "system/desk").glob("*.h"))
+        if app.name == "desk-video":
+            headers.extend((ROOT / "system/desk/video").glob("*.h"))
         if app.name in ("desk", "setup"):
             flags = (*flags, "-I", str(BUILD))
             headers.append(artwork)

@@ -129,6 +129,7 @@ static int resolve_icon(const char *path,int type,char *caption) {
     if (has_extension(name,"C") || has_extension(name,"H") || has_extension(name,"LUA")) return ICON_CODE;
     if (has_extension(name,"BAT")) return ICON_TERM;
     if (has_extension(name,"BMP") || has_extension(name,"PNG")) return ICON_IMAGE;
+    if (has_extension(name,"MPG") || has_extension(name,"MPEG")) return ICON_IMAGE;
     if (has_extension(name,"WAV")) return ICON_SOUND;
     return ICON_TEXT;
 }

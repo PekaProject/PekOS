@@ -79,6 +79,19 @@ You can let Files write `package.app` for you. Give the executable the same base
 
 [Player](../system/desk/apps/player.c) plays 8- and 16-bit PCM WAV files, mono or stereo, from 4 to 48 kHz. Ctrl + O adds a recording. Del or the cross removes it from the queue and leaves the file on disk. Drag the slider or press Left or Right to seek in five-second steps. Space pauses playback and releases the sound card.
 
+[Video](../system/desk/apps/video.c) opens MPG and MPEG files containing an MPEG-1 program stream at 320×200 and 25 fps. Optional MP2 audio can be mono or stereo at 32, 44.1 or 48 kHz. Remove Video in Programs. A regular update preserves that choice.
+
+Ctrl + O opens a file. Space pauses playback. Left and Right seek five seconds. Up and Down adjust volume and M toggles mute. Press F or double-click the picture for fullscreen playback. Move the pointer to see the controls. Esc returns to the window.
+
+<details>
+<summary>Convert a video with FFmpeg</summary>
+
+```sh
+ffmpeg -i input.mp4 -vf "fps=25,scale=320:200:force_original_aspect_ratio=decrease,pad=320:200:(ow-iw)/2:(oh-ih)/2,setsar=1" -c:v mpeg1video -q:v 5 -g 12 -bf 0 -c:a mp2 -ar 32000 -ac 2 -b:a 128k -f mpeg movie.mpg
+```
+
+</details>
+
 **Calculator** accepts a decimal point or comma. Ctrl + C copies the result and Ctrl + V pastes a number. In **Clock**, Enter starts or stops the stopwatch, Ctrl + C copies its reading and Del resets it.
 
 ### Guide and Demo

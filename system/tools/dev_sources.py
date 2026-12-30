@@ -196,7 +196,14 @@ class Sources:
         result = self.link("cc", objs, 8388608, 262144, compiler="$(CC)", library=lib)
         self.finish("cc.mk", result)
 
+    def app_headers(self):
+        # The Lua runtime shares its window bindings with the system build.
+        self.groups["APP_HEADERS"] = set(
+            self.prerequisites("C:/APPS/DEV/INCLUDE/desk.h", [])
+        )
+
     def lua(self, modules):
+        self.app_headers()
         for path in [
             *modules,
             *sorted((ROOT / "core/lua").rglob("*.h")),
@@ -259,7 +266,7 @@ class Sources:
         aux = list(system.auxiliary())
         for p in [
             *sorted((ROOT / "system/os").glob("*.h")),
-            *sorted((ROOT / "system/desk").glob("*.h")),
+            *sorted((ROOT / "system/desk").rglob("*.h")),
             *(p for a in apps for p in a.modules),
             *(p for _, p in aux),
             ROOT / "computer/licenses/OFL-Unifont.txt",
@@ -270,6 +277,7 @@ class Sources:
             "DESKTOP_HEADERS": set(self.prerequisites("desk/ui.h", ["out"])),
             "SYSTEM_HEADERS": set(self.prerequisites("os/system.h", [])),
         }
+        self.app_headers()
         self.add(ROOT / "system/desk/icons.txt")
         common = ("-Idev", "-DD2_GUEST")
         gen = self.link(
@@ -298,6 +306,8 @@ class Sources:
                     tag = "lua_" + p.stem
                     if p.name == "main.c":
                         flags, tag = (*flags, "-DPEK_RUNTIME"), "runtime_main"
+                if app.name == "desk-video":
+                    tag = "video_" + p.stem
                 if p.name == "utility.c" or (
                     p.name in ("console.c", "fs.c") and app.name == "kernel"
                 ):
