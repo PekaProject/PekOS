@@ -16,13 +16,19 @@ Double-click the title bar to maximize or restore a window. Resizable applicatio
 
 If your computer supports Shared USB, insert a drive to share files with the host. Select the drive or open its properties to find the shared folder path.
 
-Open Computer. The left and right arrows take you through the folders you've visited in this window. Each window has its own history. Use the up arrow or Backspace for the parent directory and the disk button for a list of drives.
+Open Computer. The left and right arrows take you through the folders you've visited in this tab. Each tab has its own history. Use the up arrow or Backspace for the parent directory and the disk button for a list of drives.
+
+Click **+** to open the current folder in a new tab. To open another folder, right-click it and choose **Open in new tab**. Each window holds up to six tabs. The close button in the window title bar closes all its tabs.
+
+Select a file and press Space to preview text, BMP or PNG. Use ← and → to browse files and the mouse wheel to scroll text. The preview shows the first 8 KiB of text. Open PNG images over 524,288 pixels in the viewer.
 
 Press Ctrl + L to enter a folder or file path such as `C:/autoexec.bat`. Right-click a file to copy its full path.
 
 | Keys | Action in Files |
 | --- | --- |
 | Ctrl+click, Shift+click, Ctrl+A | Toggle one item, select a range, select all |
+| Ctrl+T, Tab, Ctrl+W | Open a tab, switch to the next tab, close the current tab. Closing the last tab closes the window |
+| Space, Enter, Esc | Toggle preview, open the file in its application, leave preview |
 | Ctrl+N, Ctrl+F, Esc | Open a second window here, search subdirectories, leave search. Try a partial name, `*.txt` or `a?.d2` |
 | F2, F5, F7 | Rename, refresh, create a folder |
 | Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste. Copy across volumes, move within a volume |

@@ -124,7 +124,7 @@ void choose_program(const char *title,const char *initial,void (*done)(const cha
     dialog.program=1;
 }
 
-int modal(void) { return dialog.text[0] || copying() || file_dialog(); }
+int modal(void) { return dialog.text[0] || copying() || file_dialog() || preview_active(); }
 
 static void accepted(const char *s) { (void)s; }
 
@@ -641,6 +641,7 @@ static void draw(void) {
     if (dirty || !moved) taskbar(active);
     drop_draw();
     if (file_menu) file_menu_draw();
+    if (preview_active()) preview_draw();
     if (file_dialog()) file_dialog_draw();
     if (copying()) copy_draw();
     if (dialog.text[0]) draw_dialog();
@@ -769,6 +770,11 @@ static void mouse(const d2_mouse_event *e) {
         if (clicked&1) copy_input(0,x,y);
         return;
     }
+    if (!dialog.text[0] && preview_active()) {
+        if (clicked&1) preview_input(0,x,y);
+        else if (e->wheel) preview_input(e->wheel>0?D2_UP_ARROW:D2_DOWN_ARROW,0,0);
+        return;
+    }
     if (!dialog.text[0] && file_dialog()) {
         if (clicked&1) {
             int twice=last_click && now-last_click<425 && abs(last_x-x)<=4 && abs(last_y-y)<=4;
@@ -883,6 +889,7 @@ static void keyboard(int k) {
     }
     if (copying()) { copy_input(k,0,0); return; }
     if (file_dialog()) { file_dialog_input(k,0,0,0); return; }
+    if (preview_active()) { preview_input(k,0,0); return; }
     if (k==27 && dropping()) { cancel_drag(); return; }
     if (file_menu) { file_menu_input(k,0,0,0); return; }
     Window *v=front();
@@ -901,7 +908,9 @@ static void keyboard(int k) {
     }
     if (k==prefs.key[SWITCH_KEY]) cycle();
     else if (k==prefs.key[HELP_KEY]) open_guide(v?v->type:-1);
-    else if (k==prefs.key[CLOSE_KEY] && v) request_close(v);
+    else if (k==prefs.key[CLOSE_KEY] && v) {
+        if (v->type!=FILES || !close_tab(v)) request_close(v);
+    }
     else if (k==prefs.key[TERM_KEY]) open_window(TERM);
     else if (k==prefs.key[FILES_KEY] && !(k==5 && v && (v->type==FILES || v->type==CLIENT)))
         open_window(FILES);

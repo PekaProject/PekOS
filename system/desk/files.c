@@ -1,30 +1,10 @@
-#include "ui.h"
+#include "files.h"
 #include "../os/package.h"
 #include "../os/commands.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-
-typedef struct {
-    d2_dirent file;
-    int icon,marked,app;
-    char *caption;
-    char *parent;
-} Item;
-
-enum { VISITS=12 };
-
-typedef struct {
-    Item *items;
-    int count,allocated,chosen,first,list,disks,error,stale;
-    int sort,descending,anchor,marked;
-    unsigned capacity,generation,free_entries,revision,checked,media[VOLUMES];
-    char path[LINE],pattern[LINE],original[LINE];
-    char history[VISITS][LINE];
-    int current,last;
-    int bin,preview;
-} Folder;
 
 /* A modal dialog owns all input. */
 static Folder *pending;
@@ -35,7 +15,7 @@ static Window desk_window;
 static void view_menu(Window *v);
 static void drag_files(Window *v,int x,int y);
 
-enum { CREATE_TEXT=0x120000,OPEN_WITH,TOGGLE_LIST,SORT_NAME,SORT_SIZE,SORT_TYPE,ARRANGE,DISPLAY,CONTENTS,EMPTY_BIN,INSTALL,RUN_LUA,COPY_PATH };
+enum { CREATE_TEXT=0x120000,OPEN_WITH,TOGGLE_LIST,SORT_NAME,SORT_SIZE,SORT_TYPE,ARRANGE,DISPLAY,CONTENTS,EMPTY_BIN,INSTALL,RUN_LUA,COPY_PATH,OPEN_TAB };
 static int selected(const Folder *f,int i) {
     return i>=0 && i<f->count && (f->marked?f->items[i].marked:i==f->chosen);
 }
@@ -164,6 +144,11 @@ static int list_dir(Folder *f,char *dir,int depth) {
     return cursor;
 }
 
+static void folder_title(Window *v,Folder *f) {
+    strcpy(v->title,f->bin?"Корзина":"Файлы");
+    v->icon=f->bin?ICON_TRASH:ICON_FOLDER;
+}
+
 static void read_dir(Folder *f) {
     reset(f);
     f->stale=f->error=f->capacity=0;
@@ -171,10 +156,7 @@ static void read_dir(Folder *f) {
     f->bin=!f->disks && !strcasecmp(f->path,trash);
     f->preview=-1;
     f->original[0]=0;
-    for (int i=0;i<WINDOWS;i++) if (windows[i].state==f && windows[i].used) {
-        strcpy(windows[i].title,f->bin?"Корзина":"Файлы");
-        windows[i].icon=f->bin?ICON_TRASH:ICON_FOLDER;
-    }
+    for (int i=0;i<WINDOWS;i++) if (windows[i].state==f && windows[i].used) folder_title(windows+i,f);
     dirty=1;
     if (f->disks) {
         static const int order[]={C,DATA_D,A,SHARED_S,SHARED_T};
@@ -206,8 +188,8 @@ static void read_dir(Folder *f) {
     if (f->first>=f->count) f->first=0;
 }
 
-static void check_media(Folder *f) {
-    if (now-f->checked<800 || modal() || copy_running()) return;
+static void check_media(Folder *f,int switching) {
+    if (!switching && (now-f->checked<800 || modal() || copy_running())) return;
     f->checked=now;
     if (f->disks) {
         int drive=0;
@@ -215,7 +197,7 @@ static void check_media(Folder *f) {
         if (drive==VOLUMES) return;
     } else {
         int drive=d2_drive_index(*f->path);
-        if (drive==A || drive==C || drive<0) return;
+        if (drive<0 || (!switching && (drive==A || drive==C))) return;
         d2_drive d;
         int err=d2_disk_info(drive,&d);
         if (err==-19 || (!err && d.generation!=f->generation)) {
@@ -231,7 +213,8 @@ static void check_media(Folder *f) {
 void folder_changed(void) {
     for (int i=0;i<WINDOWS;i++) {
         Window *v=windows+i;
-        if (v->used && v->type==FILES && v->state) ((Folder *)v->state)->stale=1;
+        if (v->used && v->type==FILES && v->state)
+            for (Folder *f=first_tab(v->state);f;f=f->next) f->stale=1;
     }
     shortcuts_changed();
     programs_changed();
@@ -330,7 +313,7 @@ static int as_list(const Window *v) {
     return mode?mode>0:v->w<336 || v->w==W/2-10;
 }
 static int cols(const Window *v) { return as_list(v)?1:max(1,(v->w-10)/GRID_W); }
-static int rows(const Window *v) { return max(1,(v->h-TOP-FOOT)/(as_list(v)?ROW_H:GRID_H)); }
+static int rows(const Window *v) { return max(1,(v->h-tab_height(v->state)-TOP-FOOT)/(as_list(v)?ROW_H:GRID_H)); }
 
 static void scroll_to(Window *v,int row) {
     Folder *f=v->state;
@@ -343,6 +326,23 @@ static void reveal(Window *v) {
     int n=cols(v);
     if (f->chosen<f->first) scroll_to(v,f->chosen/n);
     else if (f->chosen>=f->first+n*rows(v)) scroll_to(v,f->chosen/n-rows(v)+1);
+}
+
+void activate_tab(Window *v,Folder *f) {
+    cancel_drag();
+    v->state=f;
+    if (f->stale) read_dir(f);
+    else check_media(f,1);
+    folder_title(v,f);
+    scroll_to(v,f->first/cols(v));
+    dirty=1;
+}
+
+void free_folder(Folder *f) {
+    if (pending==f) pending=NULL;
+    reset(f);
+    free(f->items);
+    free(f);
 }
 
 const char *plural(int n) {
@@ -369,20 +369,23 @@ static void draw_files(Window *v) {
     line(up_x,t-5,up_x-4,t-1,INK);
     line(up_x,t-5,up_x+4,t-1,INK);
     if (f->bin) {
-        int narrow=w<335;
+        int narrow=w<365;
         int rw=narrow?102:116,cw=narrow?96:144;
         if (f->chosen>=0) button(x+57,y+30,rw,"Восстановить",0);
         else middle(x+57+rw/2,y+33,"Восстановить",SHADE,rw);
-        if (f->count) button(x+w-10-cw,y+30,cw,narrow?"Очистить":"Очистить корзину",0);
+        if (f->count) button(x+w-38-cw,y+30,cw,narrow?"Очистить":"Очистить корзину",0);
     } else {
-        tile(x+80,y+30,w-126,22,CANVAS,2);
+        tile(x+80,y+30,w-152,22,CANVAS,2);
         icon(x+87,y+33,f->disks?ICON_PC:shared_drive(d2_drive_index(*f->path))?ICON_USB:ICON_DRIVE,1);
         const char *where=f->disks?"Компьютер":f->path;
-        while (*where && text_width(where)>w-166) utf8_get(&where);
-        label(x+111,y+33,where,INK,w-166,0);
+        while (*where && text_width(where)>w-192) utf8_get(&where);
+        label(x+111,y+33,where,INK,w-192,0);
         if (as_list(v)) tile(x+w-43,y+30,39,22,TINT,2);
         label(x+w-36,y+33,"Вид",INK,32,0);
     }
+    draw_tabs(v);
+    y+=tab_height(f);
+    h-=tab_height(f);
     rect(x+1,y+56,w-2,1,EDGE);
     rect(x+1,y+57,w-2,h-57-FOOT,CANVAS);
     if (f->error==-61 && d2_drive_index(*f->path)==DATA_D) {
@@ -465,6 +468,18 @@ static int same_volume(Folder *f) {
         error_box(FS_CHANGED);
         return 0;
     }
+    return 1;
+}
+
+int preview_select(Window *v,int step,char *path) {
+    Folder *f=v->state;
+    if (f->bin || f->disks || f->chosen<0 || !same_volume(f)) return 0;
+    int i=f->chosen;
+    if (step) do {
+        i=(i+step+f->count)%f->count;
+    } while (i!=f->chosen && f->items[i].file.type==FS_DIR);
+    if (f->items[i].file.type!=FS_FILE || !entry_path(f,i,path)) return 0;
+    if (step) { single(f,i); reveal(v); }
     return 1;
 }
 
@@ -611,6 +626,7 @@ static void install_app(Folder *source) {
 static int item_at(Window *v,int x,int y) {
     Folder *f=v->state;
     int n=cols(v);
+    y-=tab_height(f);
     if (x<8 || y<TOP || x>=v->w-8 || y>=v->h-FOOT) return -1;
     if (!as_list(v) && (x-8)/GRID_W>=n) return -1;
     int i=as_list(v)?(y-TOP)/ROW_H:(y-TOP)/GRID_H*n+(x-8)/GRID_W;
@@ -622,7 +638,13 @@ static void action(Window *v,int key) {
     int n=cols(v),lines=rows(v);
     pending=f;
     if (f->bin && (key==D2_F2 || key==D2_F7 || key==CREATE_TEXT || key==6 || key==4)) return;
-    if (key==ARRANGE) arrange_icons();
+    if (key==20 && v!=&desk_window) new_tab(v,NULL);
+    else if (key==OPEN_TAB && f->chosen>=0) {
+        if (f->disks) new_tab(v,f->items[f->chosen].file.name);
+        else if (selected_path(f,operation) && same_volume(f)) new_tab(v,operation);
+    } else if (key==9 && tab_height(f)) activate_tab(v,f->next?f->next:first_tab(f));
+    else if (key==' ' && v!=&desk_window) preview_begin(v);
+    else if (key==ARRANGE) arrange_icons();
     else if (key==DISPLAY) open_window(SETTINGS);
     else if (key==EMPTY_BIN) empty_trash();
     else if (key==CONTENTS && selected_path(f,operation)) open_folder(operation);
@@ -710,20 +732,26 @@ void files(Window *v,int op,int a,int b) {
     if (!f) return;
     if (op==CLOSE) {
         if (v==menu_owner) { file_menu=0; menu_owner=NULL; }
-        if (pending==f) pending=NULL;
-        reset(f);
-        free(f->items);
-        free(f);
+        preview_end(v);
+        f=first_tab(f);
+        while (f) {
+            Folder *next=f->next;
+            free_folder(f);
+            f=next;
+        }
         v->state=NULL;
         return;
     }
     int w=v->w,h=v->h,n=cols(v),lines=rows(v);
-    if (op==TICK && !v->hidden) check_media(f);
+    int bar=tab_height(f);
+    if (op==TICK && !v->hidden) check_media(f,0);
     else if (op==DRAW) draw_files(v);
     else if (op==RESIZE) { scroll_to(v,f->first/n); if (f->chosen>=0) reveal(v); }
     else if (op==WHEEL) scroll_to(v,f->first/n-a*(as_list(v)?3:1));
     else if (op==PRESS || op==DOUBLE) {
-        if (inside(a,b,4,29,24,24)) {
+        if (b>=TAB_Y && b<TAB_Y+bar) press_tab(v,a);
+        else if (inside(a,b,plus_x(v),30,24,22)) action(v,20);
+        else if (inside(a,b,4,29,24,24)) {
             if (f->disks || f->pattern[0]) navigate(f,f->path);
             else if (f->current) visit(f,f->history[f->current-1],f->current-1);
         } else if (inside(a,b,f->bin?28:52,29,24,24)) up(f);
@@ -732,15 +760,15 @@ void files(Window *v,int op,int a,int b) {
                 visit(f,f->history[f->current+1],f->current+1);
         }
         else if (f->bin && b<57) {
-            int rw=w<335?102:116,cw=w<335?96:144;
+            int rw=w<365?102:116,cw=w<365?96:144;
             if (inside(a,b,57,30,rw,21) && f->chosen>=0) action(v,18);
-            else if (inside(a,b,w-10-cw,30,cw,21)) empty_trash();
+            else if (inside(a,b,w-38-cw,30,cw,21)) empty_trash();
         } else if (inside(a,b,82,30,25,22)) { f->disks=1; f->chosen=-1; f->first=f->pattern[0]=0; read_dir(f); }
-        else if (inside(a,b,107,30,w-153,22)) action(v,12);
+        else if (inside(a,b,107,30,w-179,22)) action(v,12);
         else if (inside(a,b,w-44,30,41,22)) view_menu(v);
-        else if (inside(a,b,8,57,w-16,h-83)) {
+        else if (inside(a,b,8,57+bar,w-16,h-83-bar)) {
             if (f->count>n*lines && a>=w-9) {
-                scroll_to(v,(b-57)*((f->count+n-1)/n-lines+1)/(h-83));
+                scroll_to(v,(b-57-bar)*((f->count+n-1)/n-lines+1)/(h-83-bar));
                 return;
             }
             int next=item_at(v,a,b);
@@ -815,12 +843,17 @@ static void context(Window *v,int x,int y) {
         show_menu(v,x,y,0);
         return;
     }
-    if (f->chosen>=0 && f->marked<=1) item("Открыть","Enter",13);
+    if (f->chosen>=0 && f->marked<=1) {
+        item("Открыть","Enter",13);
+        Item *e=f->items+f->chosen;
+        if (!desk && e->file.type==FS_DIR && !e->app) item("В новой вкладке","",OPEN_TAB);
+    }
     if (!f->disks && !f->error) {
         if (f->chosen>=0) {
             if (f->marked<=1 && f->items[f->chosen].file.type==FS_FILE && selected_path(f,operation)) {
                 if (d2_lua_path(operation)) item("Запустить","",RUN_LUA);
                 if (!has_extension(operation,"D2")) item("Открыть с помощью","",OPEN_WITH);
+                if (!desk && can_preview(f->items+f->chosen)) item("Просмотр","Пробел",' ');
             }
             item("Копировать","Ctrl+C",3);
             item("Вырезать","Ctrl+X",24);
@@ -846,6 +879,7 @@ static void context(Window *v,int x,int y) {
                 item("Текстовый документ","",CREATE_TEXT);
             }
             item("Найти","Ctrl+F",6);
+            item("Новая вкладка","Ctrl+T",20);
             item("Новое окно","Ctrl+N",14);
         }
     }
@@ -855,7 +889,8 @@ static void context(Window *v,int x,int y) {
 }
 
 void file_context(Window *v,int x,int y) {
-    if (!inside(x,y,v->x+8,v->y+57,v->w-16,v->h-83)) return;
+    int bar=tab_height(v->state);
+    if (!inside(x,y,v->x+8,v->y+57+bar,v->w-16,v->h-83-bar)) return;
     Folder *f=v->state;
     int clicked=item_at(v,x-v->x,y-v->y);
     if (!selected(f,clicked)) single(f,clicked);
@@ -973,8 +1008,8 @@ void program_drag(const char *path,int packaged,int icon,const char *name,int x,
 static void drag_files(Window *v,int x,int y) {
     Folder *f=v->state;
     int i=f->chosen-f->first;
-    if (as_list(v)) start_drag(v,-1,x,y,v->x+25,v->y+TOP+i*ROW_H+6,1);
-    else start_drag(v,-1,x,y,v->x+52+i%cols(v)*GRID_W,v->y+TOP+6+i/cols(v)*GRID_H,0);
+    if (as_list(v)) start_drag(v,-1,x,y,v->x+25,v->y+tab_height(f)+TOP+i*ROW_H+6,1);
+    else start_drag(v,-1,x,y,v->x+52+i%cols(v)*GRID_W,v->y+tab_height(f)+TOP+6+i/cols(v)*GRID_H,0);
     drop.collapse=!modifiers && f->marked>1;
 }
 
@@ -1018,7 +1053,7 @@ static void drop_files(Window *from,int x,int y) {
     if (to) {
         Folder *f=to->state;
         int b=y-to->y;
-        if (!f || f->stale || f->error || b<57 || b>=to->h-FOOT) return;
+        if (!f || f->stale || f->error || b<57+tab_height(f) || b>=to->h-FOOT) return;
         if (f->disks) {
             if (hit<0) return;
             strcpy(dir,f->items[hit].file.name);
@@ -1129,9 +1164,9 @@ void drop_draw(void) {
         if ((desk?'C':f->path[0])!=drive) copy=1;
         if (hit>=0) {
             int i=hit-target->first;
-            if (as_list(to)) outline(to->x+7,to->y+TOP+i*ROW_H,to->w-14,29);
-            else outline(to->x+8+i%cols(to)*GRID_W,to->y+TOP+i/cols(to)*GRID_H,88,65);
-        } else if (bin) outline(to->x+3,to->y+57,to->w-6,to->h-60-FOOT);
+            if (as_list(to)) outline(to->x+7,to->y+tab_height(target)+TOP+i*ROW_H,to->w-14,29);
+            else outline(to->x+8+i%cols(to)*GRID_W,to->y+tab_height(target)+TOP+i/cols(to)*GRID_H,88,65);
+        } else if (bin) outline(to->x+3,to->y+57+tab_height(target),to->w-6,to->h-60-FOOT-tab_height(target));
     }
     int w=max(48,text_width(text)+14);
     int x=drop.u+drop.dx,y=drop.v+drop.dy;

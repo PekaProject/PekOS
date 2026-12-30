@@ -258,6 +258,7 @@ def programs():
         "text",
         "tty",
         "stream",
+        "png",
         "build",
     )
     units = (*sorted(desk.glob("*.c")), *(src / f"{m}.c" for m in shared))
